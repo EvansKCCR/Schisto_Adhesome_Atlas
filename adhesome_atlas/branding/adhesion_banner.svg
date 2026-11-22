@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" fill="none">
+  <defs>
+    <linearGradient id="receptor" x1="650" y1="80" x2="840" y2="410" gradientUnits="userSpaceOnUse"><stop stop-color="#ffbf67"/><stop offset=".52" stop-color="#ed779d"/><stop offset="1" stop-color="#9d68dc"/></linearGradient>
+    <linearGradient id="membrane" x2="0" y2="1"><stop stop-color="#f0a7d3"/><stop offset="1" stop-color="#8f63bd"/></linearGradient>
+    <pattern id="lipids" width="28" height="90" patternUnits="userSpaceOnUse"><path d="M8 14v25m9-25v25M8 76V51m9 25V51" stroke="#dca4e1" stroke-width="3"/><circle cx="13" cy="10" r="9" fill="url(#membrane)"/><circle cx="13" cy="80" r="9" fill="url(#membrane)"/></pattern>
+    <radialGradient id="halo"><stop stop-color="#ba55b1" stop-opacity=".35"/><stop offset="1" stop-color="#ba55b1" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="790" cy="255" rx="350" ry="300" fill="url(#halo)"/>
+  <g opacity=".3" stroke="#e1bbef" stroke-width="2"><path d="M410 40Q620 130 800 40T1170 55M400 65Q630 155 810 65T1170 80M430 90Q650 180 830 90T1190 105"/></g>
+  <g transform="rotate(-12 780 260)"><rect x="380" y="225" width="850" height="90" fill="url(#lipids)" opacity=".65"/>
+  <path d="M733 351V220c0-57-84-50-84-101 0-32 27-48 58-38 29 10 51 38 71 70" stroke="#4a204d" stroke-width="37" stroke-linecap="round"/>
+  <path d="M733 351V220c0-57-84-50-84-101 0-32 27-48 58-38 29 10 51 38 71 70" stroke="url(#receptor)" stroke-width="28" stroke-linecap="round"/>
+  <path d="M786 349V211c0-37 49-51 49-85 0-22-21-39-42-25-15 10-21 28-21 45" stroke="#4a204d" stroke-width="33" stroke-linecap="round"/>
+  <path d="M786 349V211c0-37 49-51 49-85 0-22-21-39-42-25-15 10-21 28-21 45" stroke="url(#receptor)" stroke-width="24" stroke-linecap="round"/>
+  <g stroke="#9eeafa" stroke-width="4" opacity=".65"><path d="m735 362-48 61 99 38 88-54-87-45m0 0-1 99m-99-38-69 55m256-71 106 61"/></g>
+  <g fill="#94e5ed" stroke="#dbfdff" stroke-width="2"><ellipse cx="735" cy="365" rx="25" ry="13"/><circle cx="687" cy="423" r="17"/><ellipse cx="786" cy="461" rx="24" ry="13"/><circle cx="874" cy="407" r="15"/></g></g>
+  <g stroke="#c48ae4" stroke-width="7" stroke-linecap="round" opacity=".35"><path d="m495 510 610-35M495 527l610-35"/></g>
+  <g fill="#e5bbef" opacity=".3"><circle cx="510" cy="168" r="5"/><circle cx="974" cy="136" r="7"/><circle cx="938" cy="389" r="4"/><circle cx="590" cy="377" r="5"/></g>
+</svg>

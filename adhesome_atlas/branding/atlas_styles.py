@@ -54,24 +54,28 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 [data-testid="stMarkdownContainer"] a{color:var(--atlas-primary);text-underline-offset:3px}
 [data-testid="stMarkdownContainer"] a:hover{color:var(--atlas-violet)}
 iframe{max-width:100%;border-radius:6px}
-.atlas-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,.34fr);gap:clamp(18px,3vw,36px);padding:clamp(16px,3vw,36px);border-radius:8px;background:var(--atlas-deep) linear-gradient(118deg,#10132f,#282052);color:#edf0ff;border-bottom:3px solid var(--atlas-accent)}
-.atlas-hero h1{color:#fff;font-size:clamp(1.9rem,2.5vw,2.7rem);line-height:1.15;margin:0 0 18px;letter-spacing:-.025em;max-width:850px}
-.atlas-hero h2{font-size:1rem;color:var(--atlas-cyan);margin:0 0 8px;letter-spacing:0;font-weight:700}
-.atlas-hero h1,.atlas-hero h2{padding:0!important;font-family:var(--atlas-font)!important}
-.atlas-section-heading h2{padding:0!important;font-family:var(--atlas-font)!important}
-.atlas-sidebar-brand strong,.identity-title{font-family:var(--atlas-font)!important}
-[data-testid="stAppViewContainer"] .atlas-hero p{color:inherit;font-size:1rem;line-height:1.6;margin:0;max-width:850px}
-.atlas-hero-meta{display:flex;gap:14px;align-items:center;margin-top:18px;font-size:14px}
-.atlas-hero-meta a{display:inline-flex;align-items:center;gap:16px;background:var(--atlas-cyan);color:var(--atlas-deep)!important;border-radius:5px;text-decoration:none;padding:10px 16px;font-weight:650}
+/* Institutional masthead and editorial scientific banner. */
+.atlas-hero{position:relative;isolation:isolate;overflow:hidden;min-height:330px;display:flex;align-items:center;padding:clamp(28px,4vw,58px);border-radius:8px;background:#301331 linear-gradient(115deg,#301331 10%,#512456 65%,#663875);border-bottom:3px solid var(--atlas-accent);color:#fff}
+.atlas-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:-2;pointer-events:none}
+.atlas-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#301331 0%,rgba(48,19,49,.92) 33%,rgba(48,19,49,.2) 70%,transparent);z-index:-1;pointer-events:none}
+.atlas-hero-copy{max-width:660px;width:65%}
+.atlas-hero h1{color:#fff;font-size:clamp(2.15rem,4vw,4.15rem);line-height:1.06;margin:0 0 20px;letter-spacing:-.04em;font-weight:800;padding:0!important;font-family:var(--atlas-font)!important}
+[data-testid="stAppViewContainer"] .atlas-hero p{color:#f6eaf8;font-size:clamp(1rem,1.35vw,1.2rem);line-height:1.55;margin:0;max-width:470px}
+.atlas-hero-meta{display:flex;gap:14px;align-items:center;margin-top:26px;font-size:14px}
+.atlas-hero-meta a{display:inline-flex;align-items:center;gap:24px;background:var(--atlas-cyan);color:var(--atlas-deep)!important;border-radius:5px;text-decoration:none;padding:12px 20px;font-weight:700}
 .atlas-hero-meta a:hover{background:#b2f4ff}
 .atlas-hero-meta a:focus-visible{outline-color:var(--atlas-cyan)!important}
-.atlas-hero-stats{align-self:center;display:grid;grid-template-columns:1fr 1fr;gap:11px;position:relative}
-.atlas-hero-stat{border:1px solid var(--atlas-line);border-top:3px solid var(--atlas-cyan);padding:16px 14px;background:#fff;border-radius:5px}
+.atlas-about{padding:24px 0 8px;max-width:1150px}
+.atlas-about h2{font-size:1.5rem;margin:0 0 12px;padding:0!important}
+.atlas-about p{margin:0;line-height:1.75!important}
+.atlas-hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 8px}
+.atlas-hero-stat{border:1px solid var(--atlas-line);border-top:3px solid var(--atlas-cyan);padding:18px 20px;background:#fff;border-radius:5px}
 .atlas-hero-stat:nth-child(2){border-top-color:var(--atlas-violet)}
 .atlas-hero-stat:nth-child(3){border-top-color:var(--atlas-accent)}
 .atlas-hero-stat:nth-child(4){border-top-color:var(--atlas-amber)}
 .atlas-hero-stat strong{display:block;font-size:clamp(1.8rem,2.3vw,2.65rem);font-weight:700;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--atlas-deep)}
 .atlas-hero-stat span{display:block;font-size:13px;color:var(--atlas-text);margin-top:8px;font-weight:600}
+@media(max-width:760px){.atlas-hero{min-height:310px;padding:26px 22px}.atlas-hero-copy{width:100%;max-width:440px}.atlas-hero-art{opacity:.35;object-position:65% center}.atlas-hero:after{background:linear-gradient(90deg,#301331dd,#30133155)}.atlas-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.atlas-hero h1{font-size:clamp(2rem,7vw,3rem)}}
 .atlas-section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:4px 0}
 .atlas-section-heading h2{font-size:1.5rem;margin:0 0 5px}
 .atlas-section-heading p{font-size:.9rem!important;color:var(--atlas-muted)!important;margin:0}
@@ -179,10 +183,14 @@ def apply_style():
 def introduction_hero(candidates,app_url=''):
     from html import escape
     from navigation import hypothesis_url
+    from pathlib import Path
+    import base64
+    artwork = base64.b64encode(Path(__file__).with_name('adhesion_banner.svg').read_bytes()).decode('ascii')
     stats=[('Candidates',len(candidates)),('Species',candidates.species.nunique()),('Family labels',candidates.family.nunique()),('Orthogroups',candidates.loc[candidates.orthogroup.ne(''),'orthogroup'].nunique())]
     cards=''.join(f'<div class="atlas-hero-stat"><strong>{value:,}</strong><span>{escape(label)}</span></div>' for label,value in stats)
     st.markdown('''<section class="atlas-hero" aria-label="About the Schisto-Adhesome Atlas">
-<div><h1>Schisto-Adhesome Atlas</h1>
-<h2>About the Schisto-Adhesome Atlas</h2><p>The <strong>Schisto-Adhesome Atlas</strong> is an interactive platform for exploring adhesion-associated proteins across medically important <em>Schistosoma</em> species. It integrates protein annotations, orthology, phylogeny, conserved domains and motif exploration to reveal evolutionary relationships, parasite-specific features and potential functional interaction modules. By connecting comparative bioinformatics with experimental prioritization, the Atlas supports the discovery of candidate drug targets, vaccine antigens and biomarkers for schistosomiasis research.</p>
-<div class="atlas-hero-meta"><a href="'''+escape(hypothesis_url(app_url),quote=True)+'''" target="_self">Explore the adhesome <span aria-hidden="true">↗</span></a></div></div>
-<div class="atlas-hero-stats" aria-label="Catalogue summary">'''+cards+'</div></section>',unsafe_allow_html=True)
+<img class="atlas-hero-art" src="data:image/svg+xml;base64,'''+artwork+'''" alt="" aria-hidden="true">
+<div class="atlas-hero-copy"><h1>Schisto-Adhesome<br>Atlas</h1><p>Explore the molecular architecture of adhesion in <em>Schistosoma</em>.</p>
+<div class="atlas-hero-meta"><a href="'''+escape(hypothesis_url(app_url),quote=True)+'''" target="_self">Explore the adhesome <span aria-hidden="true">↗</span></a></div></div></section>
+<section class="atlas-about" aria-label="About the Atlas"><h2>About the Schisto-Adhesome Atlas</h2><p>The <strong>Schisto-Adhesome Atlas</strong> is an interactive platform for exploring adhesion-associated proteins across medically important <em>Schistosoma</em> species. It integrates protein annotations, orthology, phylogeny, conserved domains and motif exploration to reveal evolutionary relationships, parasite-specific features and potential functional interaction modules. By connecting comparative bioinformatics with experimental prioritization, the Atlas supports the discovery of candidate drug targets, vaccine antigens and biomarkers for schistosomiasis research.</p>
+</section><div class="atlas-hero-stats" aria-label="Catalogue summary">'''+cards+'</div>',unsafe_allow_html=True)

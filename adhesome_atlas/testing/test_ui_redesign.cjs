@@ -54,7 +54,7 @@ async function main(){
   });
   fs.writeFileSync(path.join(output,'synergy-theme-initial.json'),JSON.stringify(theme,null,2));
   await page.screenshot({path:path.join(output,'synergy-theme-initial.png'),animations:'disabled'});
-  assert.equal(theme.page,'rgb(255, 255, 255)');assert.equal(theme.hero,'rgb(17, 19, 56)');
+  assert.equal(theme.page,'rgb(255, 255, 255)');assert.equal(theme.hero,'rgb(48, 19, 49)');
   assert.match(theme.heroImage,/^linear-gradient/);
   assert.equal(theme.line,'rgb(189, 45, 119)');assert(contrast(theme.text,theme.hero)>=7);
   assert.equal(theme.button.background,'rgb(105, 233, 255)');
