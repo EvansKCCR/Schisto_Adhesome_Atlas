@@ -85,6 +85,7 @@ TABLE_HEADERS={
 }
 REFERENCE_HOST=r'(?:doi\.org|(?:pubmed|pmc)\.ncbi\.nlm\.nih\.gov)'
 CITATION_PATTERN=rf'\[([^\]\n]+)\]\((https://{REFERENCE_HOST}/[^\s)]+)\)|\(([^()\n]+)\)\[(https://{REFERENCE_HOST}/[^\]\s]+)\]'
+ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\(\?view=Orthology&orthogroup=(?P<group_id>OG\d{7})\)')
 ROADMAP_OBJECTIVE_END=r'\b(?:discovery|target|mechanism|characterization|validation|investigation|evaluation)'
 
 
@@ -187,8 +188,12 @@ def load_brief(path):
         for index,line in enumerate(chunk.splitlines()):
             if table_start<=index<table_end or not line.strip() or line.removeprefix('- ')==count_line or line.startswith('- Key orthogroups:') or line.startswith('- Representative') or re.match(r'- (?:Two|Three) S\. mansoni',line):continue
             evidence.append(line.removeprefix('- '))
+        group_labels={}
+        for link in ORTHOGROUP_LINK.finditer(chunk):
+            group_labels.setdefault(link['group_id'],link['group_label'])
         features.append({**spec,'metrics':metrics,'count_text':count_line,
             'orthogroups':list(dict.fromkeys(re.findall(r'OG\d{7}',chunk))),
+            'orthogroup_labels':group_labels,
             'proteins':list(dict.fromkeys(re.findall(r'Smp_\d+',chunk))),
             'evidence':evidence,'assignments':assignments})
     additional=_tabular(text,'Candidate family')
@@ -289,20 +294,32 @@ def available_families(families,candidates):
     return sorted(name for name in set(candidates.family) if family_key(name) in wanted)
 
 
+def orthogroup_link(identifier,candidates,base,label=''):
+    members=candidates.loc[candidates.orthogroup.eq(identifier),'family']
+    if members.empty:
+        return f'<span class="research-unavailable">{escape(label or "Orthogroup")} · unavailable</span>'
+    if not label:
+        labels=members.value_counts()
+        label=str(labels.index[0]) if len(labels) else 'Orthogroup assignments'
+    return _link(label,target_url(base,'Orthology',orthogroup=identifier),'orthogroup',
+                 'Open orthogroup assignments and members')
+
+
 def rich_text(text,candidates,base,registry=None):
     """Safe inline links to exact records, orthogroups and publications."""
     protein_pattern=r'(?:[A-Za-z]+__)?(?:Smp_|MS3_|EWB00_|SBOV2_|SCUR1_|SINT2_|SRDH2_)\d+(?:\.\d+)?'
-    pattern=CITATION_PATTERN+r'|`?(?:OG\d{7}|'+protein_pattern+r')`?'
-    parts=[];end=0;groups=set(candidates.orthogroup)
+    pattern=CITATION_PATTERN+'|'+ORTHOGROUP_LINK.pattern+r'|`?(?:OG\d{7}|'+protein_pattern+r')`?'
+    parts=[];end=0
     for match in re.finditer(pattern,text):
         parts.append(escape(text[end:match.start()]))
         token=match[0].strip('`')
-        if match[1] or match[3]:
+        if match['group_id']:
+            parts.append(orthogroup_link(match['group_id'],candidates,base,match['group_label']))
+        elif match[1] or match[3]:
             label,url=(match[1],match[2]) if match[1] else (match[3],match[4])
             parts.append(f'<a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} ↗</a>')
         elif re.fullmatch(protein_pattern,token):parts.append(protein_links(token,candidates,base,registry))
-        elif token in groups:parts.append(_link(token,target_url(base,'Orthology',orthogroup=token),'orthogroup','Open orthogroup assignments and members'))
-        else:parts.append(f'<span class="research-unavailable">{escape(token)} · unavailable</span>')
+        else:parts.append(orthogroup_link(token,candidates,base))
         end=match.end()
     from scientific_text import scientific_html
     parts.append(escape(text[end:]));return scientific_html(''.join(parts))
@@ -356,7 +373,8 @@ def priority_trace(brief,candidates,registry):
                     row['orthogroups'],row['families']) for row in brief['additional'])
     for row in brief['roadmap']:
         label=row['Candidate or orthogroup']
-        targets.append((label,re.findall(r'(?:[A-Za-z]+__)?(?:Smp|SBOV2)_\d+',label),re.findall(r'OG\d{7}',label),()))
+        display=ORTHOGROUP_LINK.sub(lambda match:match['group_label'],label)
+        targets.append((display,re.findall(r'(?:[A-Za-z]+__)?(?:Smp|SBOV2)_\d+',label),re.findall(r'OG\d{7}',label),()))
     rows=[]
     for label,proteins,groups,families in targets:
         ids={pid for accession in proteins for pid in protein_matches(candidates,accession).sequence_id}
@@ -388,11 +406,14 @@ def feature_card(feature,candidates,base,registry=None):
     evidence=''.join('<p>'+render(p)+'</p>' for p in feature['evidence'])
     for row in feature['assignments']:
         evidence+='<p>'+render(' · '.join(row.values()))+'</p>'
+    group_labels=feature.get('orthogroup_labels',{})
+    group_links=' '.join(orthogroup_link(group,candidates,base,group_labels.get(group,''))
+                         for group in feature['orthogroups'])
     return (f'<article class="research-card" aria-label="{escape(feature["label"])}">'
         f'<h3>{escape(feature["label"])}</h3><div class="research-metrics">{metrics}</div>'
         f'<p class="research-objective">{escape(feature["objective"])}</p>'
         f'<div class="research-card-label">Explore families</div><div class="research-links">{family_links(feature["families"],candidates,base)}</div>'
-        f'<div class="research-card-label">Key orthogroups</div><div class="research-links">{render(" · ".join(feature["orthogroups"]))}</div>'
+        f'<div class="research-card-label">Explore groups by family or protein</div><div class="research-links">{group_links}</div>'
         f'<div class="research-card-label">Representative proteins · <em>S. mansoni</em></div><div class="research-links">{render(" · ".join(feature["proteins"]))}</div>'
         f'<div class="research-next"><span>Next investigation</span><p>{escape(feature["next"])}</p></div>'
         f'<details><summary>Evidence & interpretation</summary><div class="research-evidence"><span class="research-tag published">Published evidence / research context</span>{evidence}<p>{_reference_links(registry,feature["families"],candidates)}</p></div></details></article>')

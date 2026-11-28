@@ -53,7 +53,7 @@ The atlas supports mouse, touch, and keyboard navigation. Candidate selection, n
 
 Family panels display matching candidates with A/B/C/D grade distributions. The dossier records the audited support designation separately. Nodes without candidate proteins display a clear empty-state message. Non-selected network elements remain visible but are visually de-emphasized.
 
-The revised Parvin family has 11 proteins across OG0000655 (ten) and OG0006788 (one). OG0000655 also contains candidates annotated separately as incomplete parvin or as parvin-related proteins with an N-terminal ClpP-like region.
+The revised Parvin family has 11 proteins across [Parvin · Smp_171530](?view=Orthology&orthogroup=OG0000655) (ten) and [Parvin · EWB00_003287](?view=Orthology&orthogroup=OG0006788) (one). [Parvin · Smp_171530](?view=Orthology&orthogroup=OG0000655) also contains candidates annotated separately as incomplete parvin or as parvin-related proteins with an N-terminal ClpP-like region.
 
 ## User Experience
 
