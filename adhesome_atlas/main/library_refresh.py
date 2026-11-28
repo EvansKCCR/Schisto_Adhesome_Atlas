@@ -13,12 +13,14 @@ import tempfile
 import pandas as pd
 from atlas_paths import candidate_workbook, consensus_root
 
-VERSION='library-refresh-6'
+VERSION='library-refresh-7'
 EDGE_FILE='Schistosome_human_reference_family_edges.csv'
 INVENTORY_FILE='Schistosome_adhesome_family_inventory.csv'
 MEMBERS_FILE='Schistosome_adhesome_candidate_node_members.csv'
 MODULE_FILE='family_module_annotations.csv'
-DERIVED_FILES={EDGE_FILE,INVENTORY_FILE,MEMBERS_FILE}
+CONSENSUS_EXPORTS={'nodes':'atlas_consensus_orthogroup_nodes.tsv','edges':'atlas_consensus_reference_edges.tsv'}
+ORTHOGROUP_EXPORT='atlas_orthogroup_statistics.tsv'
+DERIVED_FILES={EDGE_FILE,INVENTORY_FILE,MEMBERS_FILE,ORTHOGROUP_EXPORT,*CONSENSUS_EXPORTS.values()}
 UNRESOLVED='Unassigned/unresolved'
 EDGE_COLUMNS=['family_A','family_B','human_reference_pairs','original_rows','human_symbol_pairs',
     'interaction_types','effects','PMIDs','data_sources','evidence_interpretation']
@@ -176,16 +178,23 @@ def _write_changed(path,body):
 
 def refresh_derived(candidates,root,persist=True):
     """One coherent in-memory snapshot; disk mirrors are optional on read-only hosts."""
-    from functional_categories import support_state,SUMMARY_FILE
+    from functional_categories import CURATED_CLASSIFICATION,support_state,SUMMARY_FILE
     root=Path(root);net=consensus_root(root)
     raw_bytes=(net/'interactions.csv').read_bytes();cross_bytes=(net/'Schistosome_human_gene_family_crosswalk.csv').read_bytes()
     edges,diagnostics=_cached_reference(raw_bytes,cross_bytes)
     crosswalk=_csv(cross_bytes);groups=module_annotations(root,candidates.family);species=sorted(candidates.species.unique());inventory=[]
     symbol_map=crosswalk.assign(family_key=crosswalk.candidate_family.map(family_key)).groupby('family_key').human_symbol.agg(lambda s:';'.join(sorted(set(s)))).to_dict()
-    counts=candidates[['family','sequence_id','species','grade']].assign(support=support_state(candidates))
+    labels=[field for field in ['protein_name',*CURATED_CLASSIFICATION] if field in candidates]
+    fields=[field for field in ['family','sequence_id','species','grade','module','module_basis',*labels] if field in candidates]
+    counts=candidates[fields].assign(support=support_state(candidates))
     for family,group in counts.groupby('family',sort=True):
         supported=group.support.isin(['specific supported','broad supported'])
-        row=dict(family=family,visual_group=(groups.get(family) or UNRESOLVED) if supported.any() else UNRESOLVED,
+        category=groups.get(family)
+        if not category and {'module','module_basis'}<=set(group):
+            placed=group.loc[supported&group.module_basis.eq('Curated workbook tier or functional role'),'module']
+            placements=set(placed.dropna())-{UNRESOLVED}
+            if len(placements)==1:category=next(iter(placements))
+        row=dict(family=family,visual_group=(category or UNRESOLVED) if supported.any() else UNRESOLVED,
             assignment_records=len(group),total=group.sequence_id.nunique(),
             supported_proteins=group.loc[supported,'sequence_id'].nunique(),
             unsupported_proteins=group.loc[~supported,'sequence_id'].nunique(),
@@ -194,11 +203,13 @@ def refresh_derived(candidates,root,persist=True):
         row.update({name:group.loc[group.species.eq(name),'sequence_id'].nunique() for name in species});inventory.append(row)
         row.update({'support_'+state.replace(' ','_'):int(count)
                     for state,count in group.drop_duplicates('sequence_id').support.value_counts().items()})
+        row.update({field:' | '.join(sorted(set(group.loc[supported,field].dropna().astype(str))-{''})) for field in labels})
     inventory=pd.DataFrame(inventory)
     members=candidates[['species','sequence_id','family','grade','assignment_confidence','family_decision','architecture']].rename(
         columns={'sequence_id':'protein_id','family':'putative_audited_family','architecture':'Pfam_architecture'})
     for field in ['protein_name','orthogroup','family_support_level','annotation_resolution',
-                  'annotation_notes','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0','module']:
+                  'annotation_notes','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0','module',
+                  *CURATED_CLASSIFICATION,'Classification_basis','Review_status']:
         if field in candidates:members[field]=candidates[field].values
     primary=[candidate_workbook(root),net/'interactions.csv',net/'Schistosome_human_gene_family_crosswalk.csv']
     if (net/MODULE_FILE).exists():primary.append(net/MODULE_FILE)

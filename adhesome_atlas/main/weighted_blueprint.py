@@ -1,0 +1,154 @@
+"""Spatial overview of the conceptual adhesome in network_blueprint.txt."""
+from html import escape
+import re
+from textwrap import wrap
+
+import networkx as nx
+import plotly.graph_objects as go
+
+
+NODE = re.compile(r'^(\w+)\["([^"]+)"\]$')
+LINK = re.compile(r'^(\w+)\s+(-->|---|-\.(.*?)\.->)\s+(\w+)$')
+PALETTE = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
+CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
+
+# Match only roles explicitly represented by a named blueprint node. Additional
+# source roles remain available in the candidate-pair view.
+ROLE_GROUPS = {
+    'ECM3':'ADAM','ITGA':'ITGA','ITGB':'ITGB','TLN':'TLN TLN_PARTIAL','KIND':'KINDLIN',
+    'VCL':'VCL','PXN':'PAX_CAND','FAK':'FAK','SRC':'SRC SYK','ILK':'ILK','PINCH':'PINCH',
+    'PARVIN':'PARVIN','ACTN':'ACTN','VASP':'VASP','CFL':'COFILIN','PROF':'PROFILIN','ACT':'ACTIN',
+    'MYO2':'MYOII','MYOU':'MYO_UNCONV','SRCIN1':'SRCIN1','PI3K':'PI3K','PIP5K':'PIPK',
+    'GITPIX':'GIT PIX_PARTIAL','DOCK':'DOCK',
+}
+BRANCH_GROUPS = {
+    'LIPID':'Lipid-signaling branch',
+    'MECH':'Mechanosensing and mechanotransduction branch',
+    'ACTBR':'Actin cytoskeleton organization branch',
+    'MT':'Microtubule organization and trafficking branch',
+    'SURV':'Survival and proliferation branch',
+    'ENDO':'Endocytic and recycling trafficking branch',
+    'IFA':'Intermediate filament anchorage branch',
+}
+
+
+def parse_blueprint(source):
+    layers, nodes, links, anchors = {}, {}, [], {}
+    layer = ''
+    for raw in source.splitlines():
+        line = raw.strip()
+        if not line or line.startswith(('%%','flowchart ')):
+            continue
+        if line.startswith('subgraph '):
+            match = NODE.fullmatch(line.removeprefix('subgraph '))
+            if match is None:
+                raise ValueError(f'Unrecognized blueprint layer {line}')
+            layer,label=match.groups()
+            if layer!='Anchors':layers[layer]=label
+        elif line=='end':
+            layer=''
+        elif match:=NODE.fullmatch(line):
+            identifier,label=match.groups()
+            if layer=='Anchors':anchors[identifier]=label
+            elif layer in layers:nodes[identifier]=(layer,label)
+            else:raise ValueError(f'Blueprint node {identifier} has no layer')
+        elif match:=LINK.fullmatch(line):
+            start,arrow,label,end=match.groups()
+            if start!=end:links.append((start,end,arrow!='---',label or ''))
+        else:
+            raise ValueError(f'Unrecognized blueprint statement {line}')
+    if not nodes or not layers:
+        raise ValueError('The blueprint needs layers and nodes.')
+    anchor_members={key:[] for key in anchors}
+    routes=[]
+    for start,end,directed,relation in dict.fromkeys(links):
+        if start in nodes and end in anchors and relation=='defines':
+            anchor_members[end].append(start)
+        elif start in nodes and end in nodes:
+            routes.append((start,end,directed,relation))
+        else:
+            raise ValueError(f'Blueprint link {start}–{end} has an unknown endpoint.')
+    return layers,nodes,routes,{anchors[key]:members for key,members in anchor_members.items()}
+
+
+def blueprint_positions(layers, nodes):
+    positions, bands = {}, {}
+    top = 0
+    for layer in layers:
+        members=[identifier for identifier,(band,_) in nodes.items() if band==layer]
+        if layer=='L3':
+            order={key:i for i,key in enumerate(CORE_ORDER)}
+            members.sort(key=lambda key:order.get(key,len(order)))
+        columns=3 if layer=='L3' else 4
+        rows=[members[index:index+columns] for index in range(0,len(members),columns)]
+        bottom=top-1.20-1.12*len(rows)
+        bands[layer]=(top,bottom)
+        for index,row in enumerate(rows):
+            for column,identifier in enumerate(row):
+                positions[identifier]=(100*(column+.5)/len(row),top-1.28-1.12*index)
+        top=bottom-.20
+    return positions,bands
+
+
+def active_routes(routes, focus, downstream):
+    graph=nx.DiGraph()
+    for start,end,directed,_ in routes:
+        graph.add_edge(start,end)
+        if not directed:graph.add_edge(end,start)
+    result={route for route in routes if focus in route[:2]}
+    if focus in graph and downstream:
+        reached=nx.descendants(graph,focus)|{focus}
+        result.update(route for route in routes if set(route[:2])<=reached)
+    return result
+
+
+def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False):
+    positions,bands=blueprint_positions(layers,nodes)
+    active=active_routes(routes,focus,downstream)
+    highlighted={focus}|{node for route in active for node in route[:2]}
+    fig=go.Figure()
+    colors={layer:PALETTE[index%len(PALETTE)] for index,layer in enumerate(layers)}
+    for layer,label in layers.items():
+        top,bottom=bands[layer]
+        fig.add_shape(type='rect',x0=0,x1=100,y0=bottom,y1=top,layer='below',
+                      fillcolor='#f7f8fb',line={'width':1,'color':'#e0e2ee'})
+        fig.add_annotation(x=1,y=top-.37,text=f'<b>{escape(label)}</b>',showarrow=False,
+                           xanchor='left',font={'size':14,'color':colors[layer]})
+    for route in routes:
+        start,end,directed,relation=route
+        x,y=positions[start];tx,ty=positions[end]
+        selected=route in active
+        color='#ad472e' if selected and relation=='negative regulation' else '#4d4791' if selected else '#979ab4'
+        dx,dy=tx-x,ty-y
+        if abs(dy)<.05:
+            bow=.32 if dx>0 else -.26
+            xs=[x,x+dx*.22,x+dx*.78,tx];ys=[y,y+bow,ty+bow,ty]
+        else:
+            xs=[x,x,tx,tx];ys=[y,y+dy*.23,y+dy*.77,ty]
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',showlegend=False,
+                      opacity=1 if selected else .12 if focus else .42,
+                      name=relation or ('Association' if directed else 'Undirected association'),
+                      hovertemplate=f'{escape(nodes[start][1])} {"→" if directed else "—"} {escape(nodes[end][1])}<extra>%{{fullData.name}}</extra>',
+                      line={'color':color,'width':2.15 if selected else 1,'dash':'dash' if relation else 'solid','shape':'spline'}))
+        if selected and directed:
+            fig.add_annotation(x=tx,y=ty,ax=xs[2],ay=ys[2],xref='x',yref='y',axref='x',ayref='y',
+                               text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=1.55,standoff=8)
+    for layer,color in colors.items():
+        keys=[identifier for identifier,(band,_) in nodes.items() if band==layer]
+        if not keys:continue
+        labels=['<br>'.join(escape(line) for line in wrap(nodes[key][1].replace('<br/>',' '),26)) for key in keys]
+        coords=[positions[key] for key in keys]
+        counts=[candidate_counts.get(key,0) for key in keys]
+        fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],mode='markers+text',showlegend=False,
+            text=labels,textposition='bottom center',textfont={'size':13,'color':'#000'},customdata=keys,
+            hovertext=[f'{label}<br>{count} scored candidates in scope' if count else f'{label}<br>Blueprint context' for label,count in zip(labels,counts)],
+            hoverinfo='text',marker={'color':['#29175f' if key==focus else color for key in keys],
+              'symbol':['circle' if count else 'circle-open' for count in counts],
+              'size':[19 if key==focus else 13 for key in keys],
+              'opacity':[1 if not focus or key in highlighted else .26 for key in keys],
+              'line':{'width':2}}))
+    bottom=min(low for _,low in bands.values())
+    fig.update_layout(height=int(62*-bottom)+36,clickmode='event+select',dragmode='pan',
+        margin={'l':8,'r':8,'t':8,'b':10},paper_bgcolor='white',plot_bgcolor='white',font_color='#000',
+        xaxis={'visible':False,'range':[0,100]},yaxis={'visible':False,'range':[bottom-.05,.05]})
+    return fig

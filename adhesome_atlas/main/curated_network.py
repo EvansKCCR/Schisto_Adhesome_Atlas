@@ -12,9 +12,10 @@ from reconstruction import topology,network_matrices
 from consensus_view import build_view_model,consensus_network_html,layout_table,layout_signature
 from topological_clustering import clustering_panel
 from library_refresh import reference_family_edges,family_key
+from functional_categories import CURATED_CLASSIFICATION,assigned_context,supported_mask
 
 NET=consensus_root(ROOT)
-PROJECTION_VERSION='consensus-projection-4'
+PROJECTION_VERSION='consensus-projection-5'
 
 def build_consensus(candidates,reference=None):
     reference=reference_family_edges(ROOT) if reference is None else reference.copy()
@@ -26,8 +27,13 @@ def build_consensus(candidates,reference=None):
       grades=('grade',join)).reset_index().rename(columns={'orthogroup':'identifier'})
     nodes['node']=nodes.identifier
     # Keep all node members; transfer family edges only through supported identities.
-    from functional_categories import supported_mask
     eligible=members[supported_mask(members)].copy()
+    for label,field in {'Supported protein names':'candidate_annotation',
+                        **{label:field for field,label in CURATED_CLASSIFICATION.items()}}.items():
+        if field in eligible:
+            value=assigned_context(eligible[field]).replace('',pd.NA)
+            nodes[label]=nodes.identifier.map(value.groupby(eligible.orthogroup).agg(join)).fillna('')
+    nodes['Supported members']=nodes.identifier.map(eligible.groupby('orthogroup').sequence_id.nunique()).fillna(0).astype(int)
     eligible['_family_key']=eligible.family.map(family_key)
     eligible=eligible[~eligible._family_key.isin(['','unassigned','unresolved','unknown'])]
     membership={(key,group):frame for (key,group),frame in eligible.groupby(['_family_key','orthogroup'])}
@@ -50,10 +56,12 @@ def build_consensus(candidates,reference=None):
               shared_species=' | '.join(shared),shared_species_count=len(shared),
               evidence='Metazoan reference family projection',relation=row['interaction_types'],effects=row['effects'],
               reference_pairs=row['human_reference_pairs'],reference_rows=row['original_rows'],PMIDs=row['PMIDs'],
-              sources=row['data_sources'],reference_symbols=row['human_symbol_pairs'],source_candidates=join(first.sequence_id),target_candidates=join(second.sequence_id)))
+              sources=row['data_sources'],reference_symbols=row['human_symbol_pairs'],source_candidates=join(first.sequence_id),target_candidates=join(second.sequence_id),
+              source_protein_names=join(first.candidate_annotation),target_protein_names=join(second.candidate_annotation)))
     edges=pd.DataFrame(records,columns=['node1_string_id','node2_string_id','source_family','target_family',
         'reference_source_family','reference_target_family','shared_species','shared_species_count',
-        'evidence','relation','effects','reference_pairs','reference_rows','PMIDs','sources','reference_symbols','source_candidates','target_candidates']).drop_duplicates()
+        'evidence','relation','effects','reference_pairs','reference_rows','PMIDs','sources','reference_symbols','source_candidates','target_candidates',
+        'source_protein_names','target_protein_names']).drop_duplicates()
     return nodes,edges,members
 
 def consensus_panel(candidates,literature=None):

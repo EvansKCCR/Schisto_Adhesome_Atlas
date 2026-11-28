@@ -5,6 +5,7 @@ import math
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from functional_categories import CURATED_CLASSIFICATION,assigned_context
 
 SPECIES=['S. mansoni','S. japonicum','S. haematobium','S. bovis','S. curassoni',
          'S. intercalatum','S. rodhaini']
@@ -20,6 +21,8 @@ NUMERIC=['Supported copies','Total candidates','Species with supported identity'
 SUMMARY=['Orthogroup','Copy profile','Supported family identity','Supported copies','Total candidates',
          'Species with supported identity','Classification','Specific supported','Broad supported',
          *GRADE_COLUMNS]
+WORKBOOK_FIELDS={'candidate_annotation':'Supported protein names',
+                 **CURATED_CLASSIFICATION}
 CLASSIFICATIONS=['Complete supported identity','Partial supported identity','No supported identity']
 COLORS=dict(zip(CLASSIFICATIONS,['#08743f','#c58b00','#70817a']))
 GREEN='#08743f';GOLD='#e6b62c';GRAY='#cbd7cf'
@@ -29,7 +32,9 @@ def catalogue_statistics(candidates):
     """Count audited protein copies once per species and orthogroup."""
     from functional_categories import SUPPORT_STATES,support_state
 
-    copies=candidates[['orthogroup','species','sequence_id','family','grade','family_support_level']].copy()
+    copies=candidates.reindex(columns=['orthogroup','species','sequence_id','family','grade','family_support_level',
+                                     *WORKBOOK_FIELDS]).copy()
+    for field in WORKBOOK_FIELDS:copies[field]=assigned_context(copies[field])
     copies['orthogroup']=copies.orthogroup.fillna('').str.strip()
     copies=copies[copies.orthogroup.ne('')].copy()
     if not copies.species.isin(SPECIES_FULL.values()).all():
@@ -67,14 +72,16 @@ def catalogue_statistics(candidates):
             'Supported family counts':'; '.join(f'{family} ({families[family]})' for family in sorted(families.index)),
             'All candidate family labels':'; '.join(f'{family} ({count})' for family,count in
                 group.family.value_counts().sort_index().items()),
+            **{label:'; '.join(sorted(set(supported[field])-{''})) for field,label in WORKBOOK_FIELDS.items()},
         })
     return pd.DataFrame(rows,columns=SUMMARY+COPY_COLUMNS+SPECIES_SUPPORT_COLUMNS+state_columns+
-                        ['Supported family counts','All candidate family labels'])
+                        ['Supported family counts','All candidate family labels',*WORKBOOK_FIELDS.values()])
 
 
 def catalogue_exact_profiles(catalogue):
     """Select equal, nonzero copy profiles across all seven species."""
-    fields=SUMMARY+COPY_COLUMNS+SPECIES_SUPPORT_COLUMNS+['Supported family counts']
+    fields=SUMMARY+COPY_COLUMNS+SPECIES_SUPPORT_COLUMNS+['Supported family counts',
+        *[label for label in WORKBOOK_FIELDS.values() if label in catalogue]]
     exact=catalogue.loc[catalogue['Copy profile'].ne(''),fields].copy()
     exact=exact.sort_values([COPY_COLUMNS[0],'Orthogroup'],ignore_index=True)
     sources={'all':exact.copy()}
@@ -182,7 +189,8 @@ def filter_groups(frame,*,species=(),families=(),profiles=(),classifications=(),
                     **{f'Grade {grade} support':column for grade,column in zip(GRADES,GRADE_COLUMNS)}}.get(support)
     if support_column:chosen=chosen[chosen[support_column].gt(0)]
     if query:
-        chosen=chosen[chosen[SUMMARY].astype(str).apply(lambda col:col.str.contains(query,case=False,regex=False)).any(axis=1)]
+        fields=[col for col in SUMMARY+list(WORKBOOK_FIELDS.values()) if col in chosen]
+        chosen=chosen[chosen[fields].astype(str).apply(lambda col:col.str.contains(query,case=False,regex=False)).any(axis=1)]
     return chosen.reset_index(drop=True)
 
 

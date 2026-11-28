@@ -33,7 +33,7 @@ from candidate_profiles import profile_payload,candidate_map_html,atlas_url
 from research_priorities import apply_target_route
 from library_refresh import refresh_family_html
 from source_watch import reconcile_selections,watch_sources
-from functional_categories_view import functional_category_panel
+from functional_categories_view import component_summary_panel,functional_category_panel
 from navigation import PAGES,HYPOTHESIS_PAGE,hypothesis_url
 from literature import CROSSWALK,build_registry
 from literature_view import evidence_panel,registry_panel,interaction_panel
@@ -223,16 +223,7 @@ elif page=='Components':
             family=st.selectbox('Explore literature by family',available)
             evidence_panel(literature,family)
     elif view in ['Summary statistics','Summary graphs','Comparative lab']:
-        counts=selected.groupby(['species','family']).sequence_id.nunique().reset_index(name='Proteins')
-        if view=='Summary statistics':
-            table(selected.groupby(['species','support_category','grade','assignment_confidence']).sequence_id.nunique().reset_index(name='Candidates'))
-        elif view=='Summary graphs':
-            if len(counts):plotly_chart(px.bar(counts,x='family',y='Proteins',color='species'),width='stretch')
-            if len(selected):plotly_chart(px.treemap(selected.groupby(['module','family']).size().reset_index(name='Proteins'),path=['module','family'],values='Proteins',color='module'),width='stretch')
-        else:
-            matrix=counts.pivot(index='family',columns='species',values='Proteins').fillna(0)
-            if len(matrix):plotly_chart(px.imshow(matrix,aspect='auto',height=max(500,len(matrix)*23),title='Family repertoire across species'),width='stretch')
-            download(matrix.reset_index(),'family_species_counts.csv')
+        component_summary_panel(selected,view)
     elif view=='Candidate prioritization':
         st.write('Rank candidates by the selection priority, grade or evidence scores recorded in the current library. Candidate records retain their domain architecture, topology, orthology and motif evidence.')
         metrics=['total_score_0_10','domain_score_0_4','orthology_score_0_3','orthology_raw_score_0_3','motif_score_0_2','localization_score_0_1','Selection_priority','grade']

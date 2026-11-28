@@ -4,11 +4,11 @@ import hashlib
 import re
 from zipfile import ZipFile
 import pandas as pd
-from library_refresh import DERIVED_FILES,module_annotations,refresh_derived
-from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, candidate_workbook
+from library_refresh import CONSENSUS_EXPORTS, DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
+from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, candidate_workbook, consensus_root
 from motif_library import load_specific, motif_rows
 ROOT=Path(__file__).resolve().parents[1]
-SCHEMA_VERSION='atlas-data-8'
+SCHEMA_VERSION='atlas-data-9'
 CANDIDATE_FILE=CANDIDATE_WORKBOOK
 CANDIDATE_SHEET='Audited_family_assignment'
 CDD_FILE=f'{MAIN_LIBRARY}/NCBI_CDD.xlsx'
@@ -82,12 +82,14 @@ def fingerprint(root=None):
     files=source_files() if base==ROOT else [p for folder in ['files','family_specific_candidate_fasta','resource_library','adhesome_network','orthology','Phylogeny','family_phylogeny'] for p in (base/folder).rglob('*') if p.is_file()]+[p for p in base.glob('*.md')]+[p for p in (base/'notes').glob('*.md')]
     # Generated mirrors cannot trigger a self-refresh cycle; primary inputs still do.
     signature=[]
+    content_sensitive={candidate_workbook(base).relative_to(base).as_posix(),
+                       'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}
     for path in sorted(files):
         if path.name in DERIVED_FILES or path.name.startswith('~$') or path.suffix.lower() in {'.tmp','.pyc'}:continue
         try:stat=path.stat()
         except FileNotFoundError:continue  # An atomic save may temporarily replace a file.
         name=path.relative_to(base).as_posix();digest=''
-        if name in {CANDIDATE_FILE,'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}:
+        if name in content_sensitive:
             try:digest=hashlib.sha256(path.read_bytes()).hexdigest()
             except OSError:digest='pending-save'  # The loader's retry state handles locked files.
         signature.append((name,stat.st_mtime_ns,stat.st_size,digest))
@@ -112,7 +114,7 @@ def remove_absence_flags(frame):
 
 def adapt_candidate_library(frame, root=ROOT):
     """Adapt the audited workbook to existing Atlas field names."""
-    from functional_categories import assign_modules, support_state
+    from functional_categories import UNASSIGNED,assign_modules,support_state,workbook_categories
 
     df=normalize_audit_columns(remove_absence_flags(frame))
     family_columns=('putative_audited_family','putative_audited_family_new') if 'Review_status' in df else ('putative_audited_family_new','putative_audited_family')
@@ -145,8 +147,11 @@ def adapt_candidate_library(frame, root=ROOT):
     df['family_assignment_basis']=df.family_decision
     df['assignment_interpretation']=df.protein_name.fillna(df.family)
     df['module']=assign_modules(df,module_annotations(root,df.family))
-    df['module_basis']='Supported family functional category; localization predictions retained independently'
-    df.loc[df.module.eq('Unassigned/unresolved'),'module_basis']='No supported family-category assignment'
+    fallback=workbook_categories(df).where(df.module.eq(UNASSIGNED))
+    df['module']=fallback.combine_first(df.module)
+    df['module_basis']='Supported family functional category'
+    df.loc[df.module.eq(UNASSIGNED),'module_basis']='No supported family-category assignment'
+    df.loc[fallback.notna(),'module_basis']='Curated workbook tier or functional role'
     return df
 
 
@@ -186,6 +191,17 @@ def load():
     derived=refresh_derived(df,ROOT)
     df.attrs['library_refresh']=derived['provenance']
     df.attrs['library_storage_error']=derived['storage_error']
+    if not derived['storage_error']:
+        from curated_network import build_consensus
+        from orthogroup_statistics import catalogue_statistics
+        nodes,edges,_=build_consensus(df,derived['reference'])
+        net=consensus_root(ROOT)
+        exports={ROOT/'orthology'/ORTHOGROUP_EXPORT:catalogue_statistics(df),
+                 net/CONSENSUS_EXPORTS['nodes']:nodes,net/CONSENSUS_EXPORTS['edges']:edges}
+        try:
+            for path,frame in exports.items():_write_changed(path,frame.to_csv(sep='\t',index=False,lineterminator='\n'))
+        except OSError as error:
+            df.attrs['library_storage_error']=str(error)
     sequences={};members=[];conflicts=[]
     def add_records(records,source):
         for key,seq in records.items():

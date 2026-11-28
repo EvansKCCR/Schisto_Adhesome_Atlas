@@ -11,6 +11,8 @@ import streamlit as st
 from atlas_paths import WEIGHTED_LIBRARY
 from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
+from functional_categories import CURATED_CLASSIFICATION
+from weighted_blueprint import BRANCH_GROUPS,ROLE_GROUPS,blueprint_figure,parse_blueprint
 
 NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
 EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
@@ -94,14 +96,22 @@ def build_weighted_network(root, candidates, motifs):
     catalogue = candidates.drop_duplicates('sequence_id').set_index('sequence_id')
     missing = set(nodes.protein_id) - set(catalogue.index)
     endpoints = set(edges[SOURCE]) | set(edges[TARGET])
-    if missing or endpoints - set(nodes.protein_id):
-        raise ValueError('Weighted source IDs do not resolve to the current catalogue and node table.')
+    if endpoints - set(nodes.protein_id):
+        raise ValueError('Weighted edge IDs do not resolve to the scored node table.')
+    stale_edges=edges[SOURCE].isin(missing)|edges[TARGET].isin(missing)
+    nodes=nodes[~nodes.protein_id.isin(missing)].copy()
+    edges=edges[~stale_edges].copy()
+    nodes.attrs.update(stale_nodes=len(missing),stale_edges=int(stale_edges.sum()))
+    if 'Final_conservation_selection' not in catalogue:
+        nodes=nodes.drop(columns='Current_final_selection',errors='ignore')
     for col, field in [('Species','species'),('Orthogroup','orthogroup'),('putative_audited_family','family'),
                        ('protein_name','candidate_annotation'),('Review_status','Review_status'),
                        ('Length_aa','length'),('Current_adhesome_tier','Adhesome_tier'),
                        ('Current_final_selection','Final_conservation_selection'),('Library_grade','grade'),
-                       ('Library_assignment_confidence','assignment_confidence')]:
-        nodes[col] = nodes.protein_id.map(catalogue[field])
+                       ('Library_assignment_confidence','assignment_confidence'),
+                       ('Family support','support_category'),
+                       *[(label,field) for field,label in CURATED_CLASSIFICATION.items() if field!='Adhesome_tier']]:
+        if field in catalogue:nodes[col] = nodes.protein_id.map(catalogue[field])
     if not edges[SOURCE].map(catalogue.species).eq(edges.Species).all() or not edges[TARGET].map(catalogue.species).eq(edges.Species).all():
         raise ValueError('Weighted edge species do not match their candidate endpoints.')
     for field in ('architecture','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0',
@@ -110,8 +120,10 @@ def build_weighted_network(root, candidates, motifs):
         if field in catalogue:
             nodes[field] = nodes.protein_id.map(catalogue[field])
     for prefix, column in [('Source',SOURCE),('Target',TARGET)]:
-        for suffix, field in [('protein_name','candidate_annotation'),('family','family'),('orthogroup','orthogroup')]:
-            edges[f'{prefix}_{suffix}'] = edges[column].map(catalogue[field])
+        for suffix, field in [('protein_name','candidate_annotation'),('family','family'),('orthogroup','orthogroup'),
+                              ('classification_confidence','Classification_confidence'),('functional_module','Specific_module_or_role'),
+                              ('family_support','support_category')]:
+            if field in catalogue:edges[f'{prefix}_{suffix}'] = edges[column].map(catalogue[field])
     nodes['Blueprint layer'] = nodes.Network_role.map(ROLE_LAYER).fillna('Specialized downstream branches')
     evidence = motifs[motifs.sequence_id.isin(nodes.protein_id)].copy()
     rules = {}
@@ -198,6 +210,47 @@ def cached_network(root,signature,_candidates,_motifs):
     return build_weighted_network(root,_candidates,_motifs)
 
 
+def blueprint_panel(source,nodes,app_url):
+    try:
+        layers,concepts,routes,anchors=parse_blueprint(source)
+    except ValueError as error:
+        st.info(f'The spatial blueprint could not be drawn. {error}')
+        return
+    roles={key:nodes[nodes.Network_role.isin(ROLE_GROUPS.get(key,'').split())] for key in concepts}
+    if 'Functional branch' in nodes:
+        roles.update({key:nodes[nodes['Functional branch'].eq(branch)]
+                      for key,branch in BRANCH_GROUPS.items() if key in concepts})
+    label=lambda key:concepts[key][1].replace('<br/>',' ')
+    key='weighted_blueprint_focus'
+    if st.session_state.get(key) not in {'',*concepts}:st.session_state[key]=''
+    a,b=st.columns([2,1])
+    focus=a.selectbox('Focus a family, module or branch',['',*concepts],key=key,
+                      format_func=lambda value:label(value) if value else 'All blueprint nodes')
+    downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream')
+    st.caption('The eight layers organize the hypothetical adhesome from the ECM through the α/β integrin receptor to intracellular scaffolds, branches and outputs. Filled nodes have scored candidates in this species selection. Open nodes show blueprint context. Candidate-pair scores are available in a separate view.')
+    counts={role:frame.protein_id.nunique() for role,frame in roles.items()}
+    def select_point():
+        points=st.session_state.get('weighted_blueprint_plot',{}).get('selection',{}).get('points',[])
+        selected=points[-1].get('customdata') if points else None
+        if isinstance(selected,str) and selected in concepts:st.session_state[key]=selected
+    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream),width='stretch',
+                 key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
+    with st.expander('Anchor submodules and candidate coverage'):
+        for anchor,members in anchors.items():
+            st.markdown(f'**{anchor.replace("<br/>"," · ")}** — '+', '.join(f'{label(node)} ({counts[node]})' for node in members))
+    if focus:
+        st.subheader(label(focus))
+        candidates=roles[focus].copy()
+        if candidates.empty:
+            st.info('This blueprint node has no scored candidate mapped in the selected species.')
+        else:
+            candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid))
+            columns=['protein_id','protein_name','Species','Orthogroup','Library_grade','Classification confidence',
+                     'Functional branch','Functional module or role','Current_evidence_floor_75','Protein dossier']
+            st.dataframe(candidates.reindex(columns=columns),hide_index=True,width='stretch',
+                         column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
+
+
 def weighted_panel(root,signature,candidates,motifs,app_url):
     st.subheader('Evidence-Weighted Schistosoma Adhesome Network')
     st.caption('Candidate pairs retain the curated protein-level edge templates, confidence classes and weight estimates. Motif rule traces describe the corresponding requirements at each endpoint. A context match does not establish binding or change the reported weight.')
@@ -206,11 +259,19 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
     except (OSError,ValueError,KeyError) as error:
         st.info(f'The weighted network needs readable source tables. {error}')
         return
+    if nodes.attrs.get('stale_nodes'):
+        st.caption(f'{nodes.attrs["stale_nodes"]:,} scored IDs are absent from the active workbook. The active view omits those nodes and {nodes.attrs["stale_edges"]:,} incident edge records.')
+    if nodes.empty:
+        st.info('No scored candidates match the current catalogue.')
+        return
+    folder = Path(root)/WEIGHTED_LIBRARY
+    blueprint = folder/'network_blueprint.txt'
+    source = blueprint.read_text(encoding='utf-8-sig') if blueprint.is_file() else ''
     with st.expander('Blueprint and evidence scales'):
-        folder = Path(root)/WEIGHTED_LIBRARY
-        st.download_button('Download the conceptual architecture diagram',
-                           (folder/'network_mermaid_diagram.png').read_bytes(),'network_mermaid_diagram.png','image/png')
-        st.code((folder/'network_blueprint.txt').read_text(encoding='utf-8'),language='mermaid')
+        diagram=folder/'network_mermaid_diagram.png'
+        if diagram.is_file():st.download_button('Download the conceptual architecture diagram',
+                           diagram.read_bytes(),diagram.name,'image/png')
+        if source:st.code(source,language='mermaid')
         st.write('Architecture contributes up to 40 points and functional domains up to 35. The source reserves up to 25 points for sequence and motif checks. Blank motif points stay blank. Edge floor estimates use the reported 0–100 scale. Pathway-only records appear in the evidence table.')
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())
@@ -221,16 +282,24 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         edges = edges[edges.Species.eq(species)]
     selected = edges[edges['Evidence class'].isin(classes)]
     links = selected[~selected.Edge_confidence.str.contains('pathway-only|not network-ready',regex=True)]
-    if st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates') and not links.empty:
-        nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
     for col,label,value in zip(st.columns(4),['Candidates','Network edges','Evidence records','Candidates with specific rules'],
                                [len(nodes),len(links),len(selected),int(nodes['Specific rule count'].gt(0).sum())]):
         col.metric(label,value)
-    section = st.radio('Weighted network section',['Network','Node and edge evidence','Centrality and clustering'],
+    views=['Spatial hypothesis','Candidate-pair network','Node and edge evidence','Centrality and clustering']
+    section = st.radio('Weighted network section',views,
                        horizontal=True,key='weighted_section')
+    if section=='Spatial hypothesis':
+        if source:blueprint_panel(source,nodes,app_url)
+        else:st.info('The Mermaid blueprint is unavailable in the current network library.')
+        return
+    if section!='Node and edge evidence' and st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates'):
+        nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
+    if nodes.empty:
+        st.info('No connected candidates match the selected species and evidence classes.')
+        return
     labels = nodes.set_index('protein_id').protein_name.to_dict()
     focus = st.selectbox('Inspect a candidate', ['']+list(labels),format_func=lambda pid:f'{labels[pid]} · {pid}' if pid else 'All visible candidates')
-    if section=='Network':
+    if section=='Candidate-pair network':
         plotly_chart(network_plot(nodes,links,focus),width='stretch')
     elif section=='Centrality and clustering':
         st.caption('Directed centrality uses hop distances. Strength sums the reported weights. Communities use modularity on the undirected topology.')

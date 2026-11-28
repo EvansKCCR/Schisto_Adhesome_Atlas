@@ -7,8 +7,8 @@ from zipfile import BadZipFile
 import pandas as pd
 import plotly.express as px
 
-from orthogroup_statistics import (SPECIES,COPY_COLUMNS,GRADE_COLUMNS,SPECIES_SUPPORT_COLUMNS,
-    related_candidates)
+from orthogroup_statistics import (SPECIES,COPY_COLUMNS,GRADE_COLUMNS,SPECIES_SUPPORT_COLUMNS,WORKBOOK_FIELDS,
+    related_candidates,species_table)
 
 WORKBOOK='schistosoma_interspecific_copy_number_variation.xlsx'
 MARKED_TSV='schistosoma_marked_copy_variation_46.tsv'
@@ -117,7 +117,9 @@ def filter_variation(master,scope='All orthogroups',species=(),families=(),cover
     if species:frame=frame[frame[list(species)].gt(0).any(axis=1)]
     if families:frame=frame[frame.apply(lambda row:bool(set(family_labels(row))&set(families)),axis=1)]
     if coverage:frame=frame[frame['Supported copy coverage'].isin(coverage)]
-    if query:frame=frame[frame[REQUIRED].astype(str).apply(lambda values:values.str.contains(query,case=False,regex=False)).any(axis=1)]
+    if query:
+        fields=[col for col in [*REQUIRED,*WORKBOOK_FIELDS.values()] if col in frame]
+        frame=frame[frame[fields].astype(str).apply(lambda values:values.str.contains(query,case=False,regex=False)).any(axis=1)]
     return frame.reset_index(drop=True)
 
 
@@ -180,7 +182,7 @@ def variation_panel(candidates,folder,catalogue):
     coverage_options=list(master['Supported copy coverage'].unique())
     if prefix+'coverage' in st.session_state:st.session_state[prefix+'coverage']=[v for v in st.session_state[prefix+'coverage'] if v in coverage_options]
     coverage=a.multiselect('Supported copy coverage',coverage_options,key=prefix+'coverage')
-    query=b.text_input('Find a summary orthogroup, family or reference taxon',key=prefix+'query')
+    query=b.text_input('Find an orthogroup, protein, module or reference taxon',key=prefix+'query')
     chosen=filter_variation(master,scope,species,families,coverage,query)
     st.markdown('<style>.st-key-orthogroup_variation_summary [data-testid="stMetricValue"]{font-size:clamp(16px,1.55vw,30px)!important}'
         '.st-key-orthogroup_variation_summary [data-testid="stMetricValue"] *{font-size:inherit!important}</style>',unsafe_allow_html=True)
@@ -191,6 +193,14 @@ def variation_panel(candidates,folder,catalogue):
     state_columns=[name for name in chosen if name.startswith('Support state: ')]
     st.caption('Support states in this selection: '+', '.join(name.removeprefix('Support state: ')+f' = {chosen[name].sum():,}' for name in state_columns)+'.')
     st.caption('Family support uses the audited specific and broad designations. The recorded grade is shown separately.')
+    with st.expander('Species coverage and supported copy profiles'):
+        a,b=st.columns([2,1])
+        a.dataframe(species_table(chosen.rename(columns=dict(zip(SPECIES,COPY_COLUMNS)))),hide_index=True,width='stretch')
+        profiles=chosen['Copy profile'].where(chosen['Copy profile'].ne(''),'Other copy profiles')
+        counts=chosen.assign(Profile=profiles,Supported=chosen['Supported n'].gt(0)).groupby('Profile').agg(
+            Orthogroups=('Orthogroup','size'),**{'Groups with support':('Supported','sum')}).reset_index()
+        b.dataframe(counts,hide_index=True,width='stretch')
+        st.caption('Supported protein grades — '+' · '.join(f'{column[-1]} {chosen[column].sum():,}' for column in GRADE_COLUMNS))
     if chosen.empty:st.info('No summary orthogroups match these filters.')
     else:
         view=st.selectbox('Summary visualization',['Copy-number spread','Species copy heatmap','Support states'],key=prefix+'visual')
@@ -231,6 +241,8 @@ def variation_panel(candidates,folder,catalogue):
             st.caption('Supported grades: '+' · '.join(f'{column[-1]} {row[column]}' for column in GRADE_COLUMNS))
             with st.expander('Family labels and reference evidence'):
                 st.write(row['All candidate family labels'])
+                for label in WORKBOOK_FIELDS.values():
+                    if row.get(label):st.write(f'**{label}** — {row[label]}')
                 if pd.notna(row['Reference taxa count']):
                     st.write(f'{row["Reference taxa count"]} reference taxa in the saved report: '+row['Reference species support'])
                 else:st.caption('Reference taxa will be shown when a matching source report is available.')
@@ -249,7 +261,9 @@ def variation_panel(candidates,folder,catalogue):
         st.caption(f'{len(linked)} Atlas records / {linked.sequence_id.nunique()} unique proteins linked by exact orthogroup ID.')
         if linked.empty:st.info('No linked candidate identifiers are present in the current Atlas.')
         else:
-            fields=[name for name in ['sequence_id','species','family','grade','candidate_annotation','architecture','Protein dossier'] if name in linked]
+            fields=[name for name in ['sequence_id','species','candidate_annotation','family','grade','Adhesome_tier',
+                'Primary_functional_branch','Specific_module_or_role','Classification_confidence','architecture','Protein dossier']
+                if name in linked]
             st.dataframe(linked[fields],hide_index=True,width='stretch',column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
         st.download_button('Download selected summary record',chosen[chosen.Orthogroup.eq(group)].to_csv(sep='\t',index=False),group+'_copy_number_summary.tsv',key=prefix+'record')
     st.download_button('Download filtered copy-number summary',chosen.to_csv(sep='\t',index=False),'orthogroup_copy_number_summary.tsv',key=prefix+'download')

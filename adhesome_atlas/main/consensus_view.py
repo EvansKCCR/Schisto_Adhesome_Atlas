@@ -12,7 +12,7 @@ import pandas as pd
 from candidate_profiles import PROFILE_FIELDS
 from design_system import network_style
 from library_refresh import family_key
-from functional_categories import supported_mask,support_state,UNASSIGNED
+from functional_categories import CURATED_CLASSIFICATION,assigned_context,key,support_state,UNASSIGNED
 
 REGIONS = [
     ('extracellular','Extracellular environment','#3e7b69','#edf6f1'),
@@ -34,7 +34,7 @@ DISCLAIMER=('Network organization represents a comparative, annotation-informed 
     'Spatial placement and transferred interactions do not establish experimentally validated protein '
     'localization or physical interactions in schistosomes.')
 RULES = [
-    'Functional categories follow the functional-localization summary workbook and specific/broad supported family identities in the active catalogue. Original families, grades and predictions are preserved.',
+    'Functional categories follow supported family identities in the active catalogue. Curated workbook roles and classification confidence are shown alongside those categories.',
     'Functional neighborhoods are connected components within each primary annotated module, using the existing undirected projected edges. Isolated orthogroups remain isolated neighborhoods.',
     'Conceptual regions are function-first: extracellular, receptors, membrane-actin clutch, signaling (kinases/phosphatases and adaptors/GTPases), and actin/regulators. These are molecular roles, not measured subcellular localizations.',
     'DeepLoc, transmembrane and signal-peptide predictions are retained separately, including conflicting or multiple predictions. Peripheral membrane proteins do not require a transmembrane segment for clutch placement.',
@@ -52,7 +52,8 @@ def _clean(value):
 def member_region(row):
     """Conceptual functional placement, independent of localization prediction."""
     module=_clean(row.get('module',''))
-    if 'family_support_level' in row and family_key(row['family_support_level']) not in {'specific supported','broad supported'}:
+    state=row.get('_support',key(row.get('family_support_level','specific supported')))
+    if state not in {'specific supported','broad supported','specific family resolved'}:
         return 'unresolved'
     regions={'Extracellular':'extracellular','Membrane and receptors':'membrane',
         'Membrane-actin clutch':'proximal','Kinase and phosphatase':'signaling',
@@ -183,14 +184,19 @@ def _community_layout(nodes,graph,lookup):
 def build_view_model(metrics,edges,members):
     """All nodes, candidate records and unique pairs; raw analytical inputs are untouched."""
     members=members[members.orthogroup.isin(metrics.identifier)].copy()
+    members['_support']=support_state(members)
     graph=nx.Graph();graph.add_nodes_from(sorted(metrics.identifier))
     graph.add_edges_from(sorted({tuple(sorted(pair)) for pair in zip(edges.node1_string_id,edges.node2_string_id)}))
     records=json.loads(members.reindex(columns=list(dict.fromkeys(PROFILE_FIELDS+['module','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0']))).to_json(orient='records'))
     by_protein={row['sequence_id']:row for row in records}
+    curated_fields={field:label for field,label in CURATED_CLASSIFICATION.items() if field in members}
+    for field in curated_fields:members[field]=assigned_context(members[field])
+    grouped=members.drop_duplicates(['orthogroup','sequence_id']).groupby('orthogroup')
+    by_group={identifier:group for identifier,group in grouped}
     nodes=[]
     for row in metrics.sort_values('identifier').to_dict('records'):
-        group=members[members.orthogroup.eq(row['identifier'])].drop_duplicates('sequence_id')
-        supported=group[supported_mask(group)]
+        group=by_group[row['identifier']]
+        supported=group[group['_support'].isin(['specific supported','broad supported'])]
         placed=supported[supported.module.ne(UNASSIGNED)]
         context=placed if len(placed) else supported if len(supported) else group
         functional=sorted({_clean(v) for v in context.module if _clean(v) and _clean(v)!='Other family context'})
@@ -199,17 +205,22 @@ def build_view_model(metrics,edges,members):
         region=next(iter(votes)) if len(votes)==1 else 'unresolved'
         predicted=Counter(_clean(v) or 'Not recorded' for v in group.get('DeepLoc_2.1',pd.Series('',index=group.index)))
         grades=Counter(group.grade)
+        curated={label:sorted(set(supported[field])-{''}) for field,label in curated_fields.items()}
+        names=sorted(set(supported.candidate_annotation.dropna())-{''})
         node=dict(id=row['identifier'],label=row['identifier'],short_label='…'+row['identifier'][4:],
             family=row['Family'],families=sorted(set(group.family)),modules=functional,primary_module=module,
+            protein_names=names,curated=curated,
             compartment=region,compartment_label=REGION_LABELS[region],location_votes=dict(sorted(votes.items())),
             predicted_localizations=dict(sorted(predicted.items())),grades={k:int(grades[k]) for k in ('A','B','C','D')},
             member_ids=sorted(set(group.sequence_id)),member_count=int(group.sequence_id.nunique()),
-            support_counts={str(state):int(count) for state,count in support_state(group).value_counts().items()},
+            support_counts={str(state):int(count) for state,count in group['_support'].value_counts().items()},
             supported_member_count=len(supported),unsupported_member_count=len(group)-len(supported),
             species=sorted(set(group.species)),community=int(row['community']),degree=int(row['degree']),
             betweenness=float(row['betweenness']),closeness=float(row['closeness']),
             radius=12+4*math.log2(1+group.sequence_id.nunique()))
-        node['search_text']=' '.join([node['id'],node['family']]+node['member_ids']+[str(by_protein[p].get('candidate_annotation','')) for p in node['member_ids']]).lower()
+        node['search_text']=' '.join([node['id'],node['family']]+node['member_ids']+
+            [str(by_protein[p].get('candidate_annotation','')) for p in node['member_ids']]+
+            [value for labels in curated.values() for value in labels]).lower()
         nodes.append(node)
     lookup={n['id']:n for n in nodes}
     modules=sorted({n['primary_module'] for n in nodes})
@@ -230,7 +241,7 @@ def build_view_model(metrics,edges,members):
     return dict(nodes=nodes,edges=visual_edges,evidence=evidence,candidates=by_protein,
         layouts=dict(cellular=cellular,functional=_functional_layout(nodes,graph,lookup,module_colors),community=_community_layout(nodes,graph,lookup),free=_free_layout(graph,lookup)),
         module_colors=module_colors,regions=[dict(id=k,label=l,color=c,fill=f) for k,l,c,f in REGIONS],
-        rules=RULES,disclaimer=DISCLAIMER,rule_version='consensus-spatial-4',
+        rules=RULES,disclaimer=DISCLAIMER,rule_version='consensus-spatial-5',
         graph_sha256=hashlib.sha256(json.dumps(dict(nodes=sorted(graph),edges=sorted(sorted(pair) for pair in graph.edges)),sort_keys=True).encode()).hexdigest(),
         totals=dict(nodes=len(nodes),pairs=graph.number_of_edges(),evidence_rows=len(edges),candidates=len(by_protein)))
 

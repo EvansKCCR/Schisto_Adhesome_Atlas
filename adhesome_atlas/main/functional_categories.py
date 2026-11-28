@@ -17,6 +17,35 @@ CATEGORIES=['Extracellular','Membrane and receptors','Membrane-actin clutch',
     'Kinase and phosphatase','Adaptors and small GTPases','Actin and regulator',UNASSIGNED]
 SUPPORT_STATES=['specific supported','broad supported','provisional','ambiguous','unresolved']
 COLORS=dict(zip(CATEGORIES,['#207950','#26779b','#b08224','#855098','#526ca0','#b85e48','#738079']))
+CURATED_CLASSIFICATION={
+    'Adhesome_tier':'Adhesome tier',
+    'Primary_functional_branch':'Functional branch',
+    'Specific_module_or_role':'Functional module or role',
+    'Classification_confidence':'Classification confidence',
+}
+UNASSIGNED_CONTEXT={'', 'not assigned', 'not recorded', 'unassigned/unresolved',
+    'unassigned / insufficient adhesome evidence', 'unresolved adhesome association'}
+WORKBOOK_TIER_CATEGORIES={
+    'Adhesome-associated extracellular remodelers':'Extracellular',
+    'Core-supporting actin module':'Actin and regulator',
+}
+WORKBOOK_ROLE_CATEGORIES={
+    'Integrin α/β receptor':'Membrane and receptors',
+    'Kindlin–ILK–PINCH–parvin axis':'Membrane-actin clutch',
+    'Talin–vinculin force-transduction axis':'Membrane-actin clutch',
+    'α-actinin–zyxin–VASP axis':'Actin and regulator',
+    'FAK–paxillin signalling axis':'Kinase and phosphatase',
+    'Actin-crosslinking adhesion scaffold':'Actin and regulator',
+    'Actomyosin contractility / force production':'Actin and regulator',
+    'Cytoskeletal LIM scaffold':'Actin and regulator',
+    'Rho-family adhesion signalling':'Adaptors and small GTPases',
+    'Canonical signalling adaptors':'Adaptors and small GTPases',
+}
+
+
+def assigned_context(values):
+    labels=values.fillna('').astype(str).str.strip()
+    return labels.where(~labels.str.casefold().isin(UNASSIGNED_CONTEXT),'')
 
 
 def key(value):
@@ -60,6 +89,13 @@ def supported_mask(frame):
 def assign_modules(frame,annotations):
     modules=frame.family.map(annotations).fillna(UNASSIGNED)
     return modules.where(supported_mask(frame),UNASSIGNED)
+
+
+def workbook_categories(frame):
+    """Translate explicitly named workbook classes into the Atlas spatial categories."""
+    tier=frame.get('Adhesome_tier',pd.Series('',index=frame.index)).map(WORKBOOK_TIER_CATEGORIES)
+    role=frame.get('Specific_module_or_role',pd.Series('',index=frame.index)).map(WORKBOOK_ROLE_CATEGORIES)
+    return role.combine_first(tier).where(supported_mask(frame))
 
 
 def summary_tables(candidates):

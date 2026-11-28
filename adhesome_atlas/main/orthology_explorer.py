@@ -48,7 +48,8 @@ def candidate_reports_panel(candidates):
     report,hogs,direct=read(folder,signature)
     annotations=candidates.drop_duplicates('sequence_id').set_index('sequence_id')
     report=report[report.candidate_id.isin(annotations.index)].copy()
-    for field in ['family','species','candidate_annotation','grade','assignment_confidence','family_support_level','annotation_notes']:
+    for field in ['family','species','candidate_annotation','grade','assignment_confidence','family_support_level',
+                  'annotation_notes','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence']:
         if field not in annotations:continue
         report[field]=report.candidate_id.map(annotations[field])
     refs=sorted(direct.reference_species.unique())

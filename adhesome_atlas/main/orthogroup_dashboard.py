@@ -95,6 +95,10 @@ def _detail(group,candidates,app_url,tree_ids):
     st.dataframe(species_detail(group),hide_index=True,width='stretch',height=294)
     grades=' · '.join(f'grade {grade} {group["Supported grade "+grade]}' for grade in GRADES)
     st.caption(f'Specific support {group["Specific supported"]} · broad support {group["Broad supported"]} · {grades}')
+    from orthogroup_statistics import WORKBOOK_FIELDS
+    with st.expander('Supported proteins and functional classification'):
+        for label in WORKBOOK_FIELDS.values():
+            if group.get(label):st.write(f'**{label}** — {group[label]}')
     from research_priorities import target_url
     if group.Orthogroup in tree_ids:
         st.link_button('Explore this orthogroup’s phylogeny ↗',target_url(app_url,'Phylogeny',orthogroup=group.Orthogroup))
@@ -136,7 +140,7 @@ def statistics_panel(candidates,folder=None):
         match=b.selectbox('Species matching',['Any selected species','Every selected species'],key=PREFIX+'match')
         support=c.selectbox('Support basis',['All support','Specific family support','Broad family support',
             *[f'Grade {grade} support' for grade in GRADES]],key=PREFIX+'support')
-    query=st.text_input('Find an orthogroup, copy profile or reported family',key=PREFIX+'query')
+    query=st.text_input('Find an orthogroup, copy profile, protein or functional module',key=PREFIX+'query')
     filtered=filter_groups(master,species=species,families=families,profiles=profiles,classifications=classifications,
         query=query,subset=subset,species_basis=basis,match=match,support=support)
     _metrics(filtered)
@@ -183,7 +187,8 @@ def statistics_panel(candidates,folder=None):
         st.caption(f'{len(linked):,} Atlas records / {linked.sequence_id.nunique():,} unique proteins linked by exact orthogroup ID.')
         if linked.empty:st.info('No candidate protein identifiers are linked to this orthogroup in the current Atlas library.')
         else:
-            columns=[col for col in ['sequence_id','species','family','grade','audit_classification','candidate_annotation',
+            columns=[col for col in ['sequence_id','species','candidate_annotation','family','grade','audit_classification',
+                'Specific_module_or_role','Primary_functional_branch','Adhesome_tier','Classification_confidence',
                 'architecture','Protein dossier'] if col in linked]
             st.dataframe(linked[columns],hide_index=True,width='stretch',height=min(500,len(linked)*35+40),
                 column_config={'Protein dossier':st.column_config.LinkColumn('Protein dossier',display_text='Open dossier ↗')})
