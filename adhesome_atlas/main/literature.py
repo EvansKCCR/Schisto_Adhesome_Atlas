@@ -9,6 +9,7 @@ import re
 import pandas as pd
 
 from data import CANDIDATE_FILE, CANDIDATE_SHEET
+from atlas_paths import candidate_workbook, consensus_root
 from functional_categories import supported_mask
 from library_refresh import family_key, reference_family_edges, _write_changed
 
@@ -286,12 +287,12 @@ def build_registry(root, candidates, sheets=None):
         rule['doi_urls'] = [ref['doi_url'] for ref in supporting]
         rule['study_species'] = sorted({species for ref in supporting for species in ref['study_species']})
     input_paths = {
-        CANDIDATE_FILE: CANDIDATE_FILE,
+        candidate_workbook(root).relative_to(root).as_posix(): candidate_workbook(root).relative_to(root).as_posix(),
         CROSSWALK: CROSSWALK,
         REFERENCE_CONFIG: REFERENCE_CONFIG,
         RULE_CONFIG: RULE_CONFIG,
-        'adhesome_network/interactions.csv': 'adhesome_network/interactions.csv',
-        'adhesome_network/Schistosome_human_gene_family_crosswalk.csv': 'adhesome_network/Schistosome_human_gene_family_crosswalk.csv',
+        **{(consensus_root(root)/name).relative_to(root).as_posix(): (consensus_root(root)/name).relative_to(root).as_posix()
+           for name in ('interactions.csv','Schistosome_human_gene_family_crosswalk.csv')},
         # Preserve the established provenance label while storing the brief in notes/.
         'Target_prioritization.md': 'notes/Target_prioritization.md',
     }

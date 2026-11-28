@@ -4,6 +4,7 @@ import plotly.express as px
 import streamlit as st
 from data import ROOT
 from figure_exports import plotly_chart
+from atlas_paths import compressed_path
 
 def orthology_panel(candidates):
     st.header('Orthology')
@@ -43,7 +44,7 @@ def candidate_reports_panel(candidates):
     signature=tuple((p.name,p.stat().st_mtime_ns,p.stat().st_size) for p in folder.glob('*') if p.is_file())
     @st.cache_data(show_spinner=False)
     def read(folder,signature):
-        return tuple(pd.read_csv(folder/name,sep='\t',dtype=str).fillna('') for name in ['candidate_report.tsv','candidate_HOGs.tsv','direct_orthologues.tsv'])
+        return tuple(pd.read_csv(compressed_path(folder/name),sep='\t',dtype=str).fillna('') for name in ['candidate_report.tsv','candidate_HOGs.tsv','direct_orthologues.tsv'])
     report,hogs,direct=read(folder,signature)
     annotations=candidates.drop_duplicates('sequence_id').set_index('sequence_id')
     report=report[report.candidate_id.isin(annotations.index)].copy()

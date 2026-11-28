@@ -2,6 +2,9 @@
 
 A Streamlit atlas of the active seven-species integrin–adhesome catalogue. Assignment records, unique proteins, family inventories and orthogroup counts are calculated from the current workbook at runtime.
 
+The revised library and evidence-weighted network are documented in
+[the 28 November implementation report](notes/IMPLEMENTATION_REPORT_2026-11-28.md).
+
 ## Page organization and scientific typography
 
 **Interactive hypothesis** is a dedicated page immediately after **Introduction**.
@@ -124,14 +127,14 @@ The SYNERGY-NGS palette pairs a navy introduction and cyan call to action with i
 
 ## Active data sources
 
-- `files/adhesome_candidates_list.xlsx` → `Audited_family_assignment`: identifiers, seven species, putative audited families, protein names, confidence, decisions, architecture, benchmark-adjusted orthology and evidence scores. Grade A/B = Supported; grade C = Provisional. Assignment confidence (including ambiguous) remains a separate visible annotation.
-- `files/Motif_annotations.xlsx` → positional motifs, context reassessment, peptides, ELM classes and domain overlaps. Both Motif explorer and the dossier Motif tab use this workbook.
+- `files/main_library/adhesome_candidates_list.xlsx` → `Audited_family_assignment` supplies the reviewed IDs, families, grades, functional classifications and orthogroups. Resolved family identity supplies the support filter. Grade and assignment confidence are recorded separately.
+- `files/motif_library/general/` holds the positional screens in indexed ZIP volumes. `files/motif_library/specific/` holds family-specific context and detection rules. The Motif Explorer and dossier Motif tab expose both libraries.
 
 The shared motif view supports multiple catalogue records for the same protein ID. `main.data.annotate_motif_sites` combines distinct family, species and protein-annotation labels into a unique lookup before the validated left join. Each original motif row is retained once, including repeated motif records; catalogue records are not deleted. A caption identifies repeated IDs in the displayed motif set. Existing motif-source columns are preserved if their names overlap the catalogue metadata. Run `python testing/test_motif_annotations.py` for repeated-ID, missing/empty-data, filter, dossier-renderer and table-download regression checks; this test does not require a local browser or Streamlit server socket.
 
-- `files/NCBI_CDD.xlsx`, `files/Topology_predictions.xlsx`, `files/Direct_orthologues.xlsx`: dossier evidence.
-- `family_specific_candidate_fasta/*.faa`: original sequences and SMART sequence queries.
-- `orthology/**/candidate_report.tsv`, `candidate_HOGs.tsv`, `direct_orthologues.tsv`: current orthology results and reference taxa. No historical dictionary or orthogroup merge rules are applied.
+- `files/main_library/NCBI_CDD.xlsx`, `Topology_predictions.xlsx` and `Direct_orthologues.xlsx` provide dossier evidence.
+- `family_specific_candidate_fasta/families.zip` provides the original sequences for downloads and SMART and STRING sequence queries.
+- `orthology/**/candidate_report.tsv`, `candidate_HOGs.tsv` and `direct_orthologues.tsv.gz` provide current orthology results and reference taxa.
 - `resource_library/`: calibration, configuration, domain/motif libraries and validation/evaluation results, available in Source Library.
 
 ## Networks
@@ -146,7 +149,7 @@ Download the original selected FASTA, mapping TSV, all sequence alignments, quer
 
 ## Interactive hypothesis and simulator
 
-The atlas reads `adhesome_network/Schistosome_adhesome_interactive.html` when present, otherwise `Schistosome_adhesome_rebuilt.html`. The network directory also holds `schistosome_integrin_adhesome_hypothesis_simulator.html`. The new family-map selection API is connected to the simulator from the Interactive hypothesis page; there is no standalone simulator page. Inventory uses the active catalogue. Simulation weights remain explicit conceptual assumptions, since metazoan evidence counts are not recruitment probabilities or binding affinities. Families without an explicit simulation mechanism open a clearly labeled baseline scenario.
+The Atlas reads `Schistosome_adhesome_interactive.html` when present in `adhesome_network/orthogroup_concensus_network/`, with `Schistosome_adhesome_rebuilt.html.gz` as the generated map. That directory also holds the linked simulator. Inventory comes from the active catalogue and simulation weights are conceptual parameters.
 
 ## Phylogeny additions
 

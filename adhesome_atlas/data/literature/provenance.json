@@ -9,7 +9,7 @@
     "Library_ID_crosswalk",
     "Supported_family_index"
   ],
-  "unique_proteins": 4359,
+  "unique_proteins": 9338,
   "source_reference_count": 14,
   "source_mapping_count": 27,
   "source_family_count": 19,
@@ -37,19 +37,16 @@
     "R21": "bibliography_verified"
   },
   "support_counts": {
-    "unresolved": 1885,
-    "broad supported": 1337,
-    "specific supported": 1123,
-    "ambiguous": 13,
-    "provisional": 1
+    "specific supported": 7652,
+    "unresolved": 1686
   },
   "inputs": {
-    "files/adhesome_candidates_list.xlsx": "8edfdcf39e476042742b39a743221358d63dfb90b7f89ab85c483e376fd494df",
+    "files/main_library/adhesome_candidates_list.xlsx": "5807028e080fea878bc4aa3d4dfeca0e1cac50ead9e45ba39a9a31fd2d83cee5",
     "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
     "data/literature/reference_sources.json": "a968aaacc1d4d2f8d4a6859658fc6275dcd4c2c0545fbf39f76a4ce9f5ed0cd9",
     "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",
-    "adhesome_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
-    "adhesome_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
-    "Target_prioritization.md": "fc3c56b2feae7d79ccff04aecd2fc9a2a048b64113b3382f4600e41ab8d68695"
+    "adhesome_network/orthogroup_concensus_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
+    "adhesome_network/orthogroup_concensus_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
+    "Target_prioritization.md": "ced03892aad59891d2e6b04eb2c0309ced060502d439be896251887e84fcde22"
   }
 }

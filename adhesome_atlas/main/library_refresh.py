@@ -11,6 +11,7 @@ import re
 import tempfile
 
 import pandas as pd
+from atlas_paths import candidate_workbook, consensus_root
 
 VERSION='library-refresh-6'
 EDGE_FILE='Schistosome_human_reference_family_edges.csv'
@@ -23,6 +24,7 @@ EDGE_COLUMNS=['family_A','family_B','human_reference_pairs','original_rows','hum
     'interaction_types','effects','PMIDs','data_sources','evidence_interpretation']
 
 
+@lru_cache(maxsize=4096)
 def family_key(value):
     """Join audited names to the corresponding historical crosswalk labels."""
     if pd.isna(value): return ''
@@ -31,6 +33,38 @@ def family_key(value):
         'talin like':'talin',
         'filamin like':'filamin',
         'adam like metalloprotease':'adam like',
+        'adam like metalloprotease family':'adam like',
+        'alpha actinin family':'alpha actinin',
+        'fak ptk2 family focal adhesion tyrosine kinase':'fak',
+        'grb2 family sh2 sh3 adaptor':'grb2',
+        'integrin linked kinase ilk pseudokinase family':'ilk',
+        'kindlin family integrin associated adaptor':'kindlin',
+        'parvin family':'parvin like',
+        'pinch':'pinch like',
+        'pinch family five lim focal adhesion adaptor':'pinch like',
+        'talin family integrin actin adaptor':'talin',
+        'src family non receptor tyrosine kinase':'src',
+        'syk zap70 family tyrosine kinase':'syk',
+        'shc family adaptor protein':'shc',
+        'adf cofilin family actin remodelling protein':'cofilin',
+        'adf cofilin family actin depolymerizing factor':'cofilin',
+        'adam adamalysin family disintegrin metalloprotease':'adam like',
+        'abl family non receptor tyrosine kinase':'abl family',
+        'akt pkb family serine threonine kinase':'akt like',
+        'ajuba family three lim scaffold':'zyxin ajuba like',
+        'calpain family cysteine protease':'calpain like',
+        'calpain a b like pef containing calpain family':'calpain like',
+        'classical pef containing calpain family':'calpain like',
+        'cytohesin grp1 like sec7 ph arf gef':'cytohesin like',
+        'erk1 2 like map kinase family':'mapk like',
+        'h n k ras like small gtpase':'ras gtpase like',
+        'leupaxin paxillin like four lim focal adhesion scaffold':'paxillin like',
+        'pdlim enigma like actin associated scaffold':'pdlim family',
+        'pka catalytic subunit like kinase':'pka like',
+        'pten family phosphoinositide phosphatase':'pten like',
+        'rho family small gtpase':'rho gtpase like',
+        'tetraspanin':'tetraspanin like',
+        'type i phosphatidylinositol 4 phosphate 5 kinase':'pip5k like',
     }.get(key,key)
 
 
@@ -101,14 +135,14 @@ def _cached_reference(raw_bytes,crosswalk_bytes):
 
 
 def reference_family_edges(root):
-    net=Path(root)/'adhesome_network'
+    net=consensus_root(root)
     edges,_=_cached_reference((net/'interactions.csv').read_bytes(),(net/'Schistosome_human_gene_family_crosswalk.csv').read_bytes())
     return edges.copy(deep=True)
 
 
 def module_annotations(root,families=None):
     from functional_categories import reference_mapping
-    net=Path(root)/'adhesome_network';path=net/MODULE_FILE
+    net=consensus_root(root);path=net/MODULE_FILE
     # Backwards-compatible first launch; the separate editable mapping avoids a
     # circular dependency between regenerated inventory counts and module annotations.
     if not path.exists():path=net/INVENTORY_FILE
@@ -128,7 +162,7 @@ def module_annotations(root,families=None):
 
 def _write_changed(path,body):
     """Atomic replacement, no write/mtime changes when contents already agree."""
-    encoded=body.encode('utf-8')
+    encoded=body.encode('utf-8') if isinstance(body,str) else body
     if path.exists() and path.read_bytes()==encoded:return False
     path.parent.mkdir(parents=True,exist_ok=True)
     fd,tmp=tempfile.mkstemp(prefix='.'+path.name+'.',suffix='.tmp',dir=path.parent)
@@ -143,7 +177,7 @@ def _write_changed(path,body):
 def refresh_derived(candidates,root,persist=True):
     """One coherent in-memory snapshot; disk mirrors are optional on read-only hosts."""
     from functional_categories import support_state,SUMMARY_FILE
-    root=Path(root);net=root/'adhesome_network'
+    root=Path(root);net=consensus_root(root)
     raw_bytes=(net/'interactions.csv').read_bytes();cross_bytes=(net/'Schistosome_human_gene_family_crosswalk.csv').read_bytes()
     edges,diagnostics=_cached_reference(raw_bytes,cross_bytes)
     crosswalk=_csv(cross_bytes);groups=module_annotations(root,candidates.family);species=sorted(candidates.species.unique());inventory=[]
@@ -166,7 +200,7 @@ def refresh_derived(candidates,root,persist=True):
     for field in ['protein_name','orthogroup','family_support_level','annotation_resolution',
                   'annotation_notes','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0','module']:
         if field in candidates:members[field]=candidates[field].values
-    primary=[root/'files/adhesome_candidates_list.xlsx',net/'interactions.csv',net/'Schistosome_human_gene_family_crosswalk.csv']
+    primary=[candidate_workbook(root),net/'interactions.csv',net/'Schistosome_human_gene_family_crosswalk.csv']
     if (net/MODULE_FILE).exists():primary.append(net/MODULE_FILE)
     if (root/SUMMARY_FILE).exists():primary.append(root/SUMMARY_FILE)
     if (root/'notes/Target_prioritization.md').exists():primary.append(root/'notes/Target_prioritization.md')
@@ -259,8 +293,8 @@ def refresh_family_html(html,candidates,root,literature=None):
         'human_interfamily_edges':len(edges),'human_intrfamily_groups':snapshot['provenance']['intrafamily_groups'],
         'human_distinct_symbols':snapshot['provenance']['distinct_reference_symbols'],
         'human_matched_symbols':snapshot['provenance']['matched_symbols'],'source_files':list(snapshot['provenance']['inputs']),
-        'candidate_sha256':snapshot['provenance']['inputs']['files/adhesome_candidates_list.xlsx'],
-        'interactions_sha256':snapshot['provenance']['inputs']['adhesome_network/interactions.csv']},
+        'candidate_sha256':snapshot['provenance']['inputs'][candidate_workbook(root).relative_to(root).as_posix()],
+        'interactions_sha256':snapshot['provenance']['inputs'][(consensus_root(root)/'interactions.csv').relative_to(root).as_posix()]},
         'families':families,'candidates':records,'edges':edges,'special':special,'zones':zones,
         'core':sorted({label for family in old.get('core',[]) for label in aliases.get(family_key(family),[])}|
             set(inventory.loc[inventory.visual_group.eq('Membrane-actin clutch')&inventory.supported_proteins.gt(0),'family']))}

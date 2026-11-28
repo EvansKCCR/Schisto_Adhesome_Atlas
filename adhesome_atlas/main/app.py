@@ -14,11 +14,14 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from atlas_styles import apply_style,introduction_hero
-from data import ROOT,SCHEMA_VERSION,load,fingerprint,source_files,fasta_export,family_audit_table,annotate_motif_sites
+from data import (ROOT,SCHEMA_VERSION,load,fingerprint,source_files,fasta_export,family_audit_table,
+                  annotate_motif_sites,remove_absence_flags,CANDIDATE_FILE,CDD_FILE,CDD_SHEET,DIRECT_FILE,TOPOLOGY_FILE)
+from atlas_paths import compressed_path,consensus_root,read_text_asset
+from motif_library import general_inventory,general_members,read_general
 from figure_exports import plotly_chart,figure_download_settings
 from curated_network import consensus_panel
 from orthology_explorer import orthology_panel
-from phylogeny_view import phylogeny_panel
+from phylogeny_view import phylogeny_panel,candidate_tree_index
 from string_workbench import string_panel
 from smart_links import smart_panel
 from linked_explorer import linked_explorer_html
@@ -94,12 +97,34 @@ def motif_view(sites,key='motifs'):
     tiers=b.multiselect('Motif context tier',sorted(sites.reassessed_context_tier.dropna().unique()),key=key+'_tier')
     if names:sites=sites[sites.motif_function.isin(names)]
     if tiers:sites=sites[sites.reassessed_context_tier.isin(tiers)]
-    st.caption('Positional motif predictions use Motif_annotations.xlsx. Context tiers, peptides, ELM classes, overlapping domains and topology are retained for each site.')
+    st.caption('Positional screens and family-specific rules are displayed separately. Context, coordinates, underlying requirements and source files remain in the table.')
     for col,label,value in zip(st.columns(3),['Motif sites','Proteins','Functions'],[len(sites),sites.sequence_id.nunique(),sites.motif_function.nunique()]):col.metric(label,value)
     if len(sites):
         counts=sites.groupby(['motif_function','reassessed_context_tier']).size().reset_index(name='Sites')
         plotly_chart(px.bar(counts,x='motif_function',y='Sites',color='reassessed_context_tier'),width='stretch')
     table(sites);download(sites,key+'_sites.csv')
+
+@st.cache_data(show_spinner='Reading a general motif workbook…',max_entries=8)
+def general_screen(signature,name,protein):
+    return read_general(ROOT,general_inventory(ROOT),name,protein)
+
+@st.cache_data(show_spinner=False,max_entries=3)
+def phylogeny_links(signature,_candidates):
+    return candidate_tree_index(ROOT,_candidates)
+
+
+def motif_workspace(sites,pool,key,protein=None):
+    inventory=general_inventory(ROOT)
+    names=general_members(inventory,protein)
+    collection=st.radio('Motif library',['Specific evidence','General screen'],horizontal=True,key=key+'_library')
+    if collection=='General screen':
+        if not names:
+            st.info('No general motif workbook is indexed for this selection.')
+            return
+        book=st.selectbox('General motif workbook',names,key=key+'_book')
+        sites=general_screen(loaded_signature,book,protein)
+        sites=sites[sites.sequence_id.isin(pool.sequence_id)]
+    motif_view(sites,key)
 
 with st.sidebar:
     st.markdown('<div class="atlas-sidebar-brand"><span class="atlas-sidebar-symbol" aria-hidden="true">αβ</span><div><strong>Schisto-Adhesome<br>Atlas</strong></div></div>',unsafe_allow_html=True)
@@ -152,14 +177,15 @@ elif page==HYPOTHESIS_PAGE:
         focus=st.selectbox('Locate a candidate on the map',choices,key='map_candidate',
             format_func=lambda key:'Browse families and candidate profiles' if not key else key+' · '+labels[key])
     st.markdown('<span id="hypothesis-workspace"></span>',unsafe_allow_html=True)
-    network_dir=ROOT/'adhesome_network'
-    path=next((network_dir/name for name in ['Schistosome_adhesome_interactive.html','Schistosome_adhesome_rebuilt.html'] if (network_dir/name).exists()),None)
+    network_dir=consensus_root(ROOT)
+    paths=[compressed_path(network_dir/name) for name in ['Schistosome_adhesome_interactive.html','Schistosome_adhesome_rebuilt.html']]
+    path=next((source for source in paths if source.is_file()),None)
     if path:
-        html=refresh_family_html(path.read_text(encoding='utf-8'),all_candidates,ROOT,literature)
+        html=refresh_family_html(read_text_asset(path),all_candidates,ROOT,literature)
         profiles=cached_profiles((loaded_signature,SCHEMA_VERSION),all_candidates,books,motifs,literature)
         html=candidate_map_html(html,profiles,app_url=app_url,focus_candidate=focus)
         html=html.replace('</head>','<style>svg text{fill:#000!important;font-family:Arial,sans-serif}</style></head>')
-        sim=ROOT/SIMULATOR_FILE
+        sim=network_dir/Path(SIMULATOR_FILE).name
         linked_simulator=False
         if sim.exists():
             try:
@@ -168,7 +194,7 @@ elif page==HYPOTHESIS_PAGE:
                 logging.getLogger(__name__).exception('Could not load the linked simulator.')
                 st.info('The simulator bundle needs an update. The candidate map and literature evidence are available below.')
             else:
-                html=linked_explorer_html(html,simulation)
+                html=linked_explorer_html(html,simulation,all_candidates.family.unique())
                 linked_simulator=True
         st.iframe(html,height=980)
         label='Download interactive map and linked simulator' if linked_simulator else 'Download interactive map'
@@ -204,10 +230,12 @@ elif page=='Components':
             if len(matrix):plotly_chart(px.imshow(matrix,aspect='auto',height=max(500,len(matrix)*23),title='Family repertoire across species'),width='stretch')
             download(matrix.reset_index(),'family_species_counts.csv')
     elif view=='Candidate prioritization':
-        st.write('Rank candidates using the current audited evidence scores. Orthology benchmark weights and family confidence are retained. Scores are separate from reference-network centrality; domain architecture, topology and motif context remain explicit supporting evidence.')
-        metrics=['total_score_0_10','domain_score_0_4','orthology_score_0_3','orthology_raw_score_0_3','motif_score_0_2','localization_score_0_1']
+        st.write('Rank candidates by the selection priority, grade or evidence scores recorded in the current library. Candidate records retain their domain architecture, topology, orthology and motif evidence.')
+        metrics=['total_score_0_10','domain_score_0_4','orthology_score_0_3','orthology_raw_score_0_3','motif_score_0_2','localization_score_0_1','Selection_priority','grade']
         metric=st.selectbox('Rank by',[name for name in metrics if name in selected])
-        ranked=selected.sort_values(metric,ascending=False).reset_index(drop=True)
+        order={'Selection_priority':{'High':0,'Medium':1,'Low':2},'grade':{'A':0,'B':1,'C':2,'D':3}}
+        ranked=(selected.sort_values(metric,key=lambda col:col.map(order[metric]))
+                if metric in order else selected.sort_values(metric,ascending=False)).reset_index(drop=True)
         ranked.insert(0,'rank',range(1,len(ranked)+1))
         table(ranked);download(ranked,'candidate_prioritization.csv')
         if len(ranked):
@@ -222,8 +250,11 @@ elif page=='Components':
 elif page=='Interactions':
     st.header('Interactions')
     st.caption('Choose a network workspace, then select the visualization, centrality, clustering or evidence section. Each section uses the full page width.')
-    workspace=st.selectbox('Network workspace',['Curated orthogroup consensus','STRING query & import','Literature & mechanism evidence'])
+    workspace=st.selectbox('Network workspace',['Curated orthogroup consensus','Evidence-weighted Schistosoma adhesome','STRING query & import','Literature & mechanism evidence'])
     if workspace=='Curated orthogroup consensus':consensus_panel(all_candidates,literature)
+    elif workspace=='Evidence-weighted Schistosoma adhesome':
+        from evidence_weighted import weighted_panel
+        weighted_panel(ROOT,loaded_signature,all_candidates,motifs,app_url)
     elif workspace=='Literature & mechanism evidence':interaction_panel(literature)
     else:string_panel(all_candidates,sequences)
 
@@ -233,7 +264,8 @@ elif page=='Phylogeny':
     def live_phylogeny():phylogeny_panel(all_candidates,app_url)
     live_phylogeny()
 
-elif page=='Motif explorer':motif_view(motifs[motifs.sequence_id.isin(selected.sequence_id)])
+elif page=='Motif explorer':
+    motif_workspace(motifs[motifs.sequence_id.isin(selected.sequence_id)],selected,'motifs')
 elif page=='Protein dossier':
     st.header('Protein dossier')
     if selected.empty and requested_protein not in set(all_candidates.sequence_id):st.info('No proteins match the catalogue filters.')
@@ -249,7 +281,7 @@ elif page=='Protein dossier':
         tabs=st.tabs(['Overview','Domains','Motif','Topology','Orthology','Sequence & SMART','Literature and biological evidence'])
         with tabs[0]:table(records.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}))
         with tabs[1]:
-            domains=books['files/NCBI_CDD.xlsx']['NCBI_CDD_selected_hits'];domains=domains[domains.sequence_id.eq(protein)]
+            domains=books[CDD_FILE][CDD_SHEET];domains=domains[domains.sequence_id.eq(protein)]
             st.write('Pfam: '+str(row.architecture));st.write('CDD: '+str(row.NCBI_CDD_architecture))
             if len(domains):
                 domain_plot=domains.assign(span=domains.end-domains.start+1,evalue=pd.to_numeric(domains.evalue,errors='coerce'))
@@ -258,18 +290,28 @@ elif page=='Protein dossier':
             domain_export=domains.copy()
             domain_export['evalue']=domain_export.evalue.map(lambda value:'' if pd.isna(value) or value=='' else format(Decimal(str(value)),'e'))
             download(domain_export,'domains_'+protein+'.csv')
-        with tabs[2]:motif_view(motifs[motifs.sequence_id.eq(protein)],'dossier_motifs')
+        with tabs[2]:motif_workspace(motifs[motifs.sequence_id.eq(protein)],records,'dossier_motifs',protein)
         with tabs[3]:
-            topology=books['files/Topology_predictions.xlsx']['Topology_predictions'];table(topology[topology.protein_id.eq(protein)])
+            topology=books[TOPOLOGY_FILE]['Topology_predictions'];table(topology[topology.protein_id.eq(protein)])
         with tabs[4]:
-            direct=books['files/Direct_orthologues.xlsx']['Direct_orthologues'];table(direct[direct.candidate_id.eq(protein)])
+            direct=books[DIRECT_FILE]['Direct_orthologues'];table(direct[direct.candidate_id.eq(protein)])
             st.write('Orthogroup: '+row.orthogroup+' · '+row.orthology_scope)
+            if phylogeny_links(loaded_signature,all_candidates).get(protein):
+                from urllib.parse import urlencode,urlsplit,urlunsplit
+                url=urlsplit(app_url)
+                tree_url=urlunsplit((url.scheme,url.netloc,url.path,urlencode({'view':'Phylogeny','protein':protein}),''))
+                st.link_button('Explore this candidate’s phylogeny ↗',tree_url)
         with tabs[5]:
             sequence=sequences.get(protein,'')
             if sequence:st.code('>'+protein+'\n'+sequence);st.download_button('Download original sequence',fasta_export([protein],sequences),protein+'.faa')
             else:st.info('No original sequence is present in the current family FASTAs for this protein.')
             smart_panel(protein,records,sequence)
-        with tabs[6]:evidence_panel(literature,row.family,protein)
+        with tabs[6]:
+            evidence_panel(literature,row.family,protein)
+            dated=books.get(CANDIDATE_FILE,{}).get('Direct_Smp_gene_evidence')
+            if dated is not None:
+                evidence=dated[dated.Library_protein_ID.eq(protein)]
+                if not evidence.empty:table(evidence)
 elif page=='Comments & feedback':feedback_panel()
 elif page=='Source Library':
     st.header('Source Library')
@@ -279,14 +321,19 @@ elif page=='Source Library':
     st.download_button('Download original file',path.read_bytes(),path.name)
     if path.suffix=='.xlsx':
         @st.cache_data(show_spinner=False)
-        def workbook(path,mtime):return pd.read_excel(path,sheet_name=None)
+        def workbook(path,mtime):return {name:remove_absence_flags(frame) for name,frame in pd.read_excel(path,sheet_name=None).items()}
         sheets=workbook(path,path.stat().st_mtime_ns);sheet=st.selectbox('Worksheet',list(sheets));table(sheets[sheet])
-    elif path.suffix in ['.tsv','.csv']:
-        frame=pd.read_csv(path,sep='\t' if path.suffix=='.tsv' else ',',nrows=500);table(frame);st.caption('Preview: first 500 rows. Download retains the complete original file.')
+    elif path.name.endswith(('.tsv','.csv','.tsv.gz','.csv.gz')):
+        frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500);table(remove_absence_flags(frame));st.caption('Preview: first 500 rows. Download retains the complete original file.')
+    elif path.suffix in {'.zip','.gz','.png','.jpg','.jpeg','.svg'}:
+        st.caption('Download this source to inspect its original contents.')
     else:st.code(path.read_text(encoding='utf-8',errors='replace')[:30000]);st.caption('Preview limited to 30,000 characters.')
     if conflicts:st.warning(f'{len(conflicts)} sequence conflicts in family FASTAs.');table(pd.DataFrame(conflicts))
 elif page=='Citations':
     registry_panel(literature)
+    revised_references=books.get(CANDIDATE_FILE,{}).get('Schisto_specific_literature')
+    if revised_references is not None:
+        with st.expander('Studies in the revised candidate library'):table(revised_references)
     with st.expander('Atlas methods and citations'):
         st.markdown((ROOT/'notes/CITATIONS.md').read_text(encoding='utf-8'))
 

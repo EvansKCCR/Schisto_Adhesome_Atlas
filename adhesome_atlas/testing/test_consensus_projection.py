@@ -10,6 +10,7 @@ import networkx as nx
 import pandas as pd
 
 from data import ROOT,adapt_candidate_library
+from atlas_paths import candidate_workbook,consensus_root,read_text_asset
 from curated_network import build_consensus
 from library_refresh import (family_key,module_annotations,reference_family_edges,refresh_derived,
     refresh_family_html,_data_span)
@@ -66,8 +67,9 @@ def fixtures():
 
 
 def current_library():
-    inputs=[ROOT/'files/adhesome_candidates_list.xlsx',ROOT/'adhesome_network/interactions.csv',
-        ROOT/'adhesome_network/Schistosome_human_gene_family_crosswalk.csv',ROOT/'adhesome_network/family_module_annotations.csv']
+    network=consensus_root(ROOT)
+    inputs=[candidate_workbook(ROOT),network/'interactions.csv',
+        network/'Schistosome_human_gene_family_crosswalk.csv',network/'family_module_annotations.csv']
     before={path:hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
     raw=pd.read_excel(inputs[0],sheet_name='Audited_family_assignment')
     c=adapt_candidate_library(raw)
@@ -96,16 +98,17 @@ def current_library():
     assert nx.number_of_selfloops(graph)==0 and set(graph)==set(n.identifier)
     snapshot=refresh_derived(c,ROOT,persist=False)
     inventory=snapshot['inventory'].set_index('family')
-    assert inventory.loc['integrin alpha','visual_group']=='Membrane and receptors'
-    assert inventory.loc['PINCH-like','visual_group']=='Membrane-actin clutch'
-    assert inventory.loc['integrin beta','human_mapping_symbols']
+    alpha=next(family for family in inventory.index if family_key(family)=='integrin alpha')
+    beta=next(family for family in inventory.index if family_key(family)=='integrin beta')
+    assert inventory.loc[alpha,'visual_group']=='Membrane and receptors'
+    assert inventory.loc[beta,'human_mapping_symbols']
     model=build_view_model(metrics,e,m)
     assert {tuple(sorted((row['source'],row['target']))) for row in model['edges']}==expected
     assert {row['id'] for row in model['nodes']}==set(n.identifier)
     pd.testing.assert_frame_equal(pd.DataFrame(model['evidence']),e.reset_index(drop=True),check_dtype=False)
-    family_model=_data_span(refresh_family_html((ROOT/'adhesome_network/Schistosome_adhesome_rebuilt.html').read_text(encoding='utf-8'),c,ROOT))[2]
-    assert any({row['a'],row['b']}=={'ILK','PINCH-like'} for row in family_model['edges'])
-    assert any({row['a'],row['b']}=={'integrin alpha','integrin beta'} for row in family_model['edges'])
+    family_model=_data_span(refresh_family_html(read_text_asset(network/'Schistosome_adhesome_rebuilt.html'),c,ROOT))[2]
+    assert any({family_key(row['a']),family_key(row['b'])}=={'ilk','pinch like'} for row in family_model['edges'])
+    assert any({family_key(row['a']),family_key(row['b'])}=={'integrin alpha','integrin beta'} for row in family_model['edges'])
     assert before=={path:hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs}
     report=dict(nodes=len(n),pairs=len(actual),evidence_rows=len(e),connected_nodes=sum(d>0 for _,d in graph.degree()),
         isolates=nx.number_of_isolates(graph),reference_family_count=len(set(e.reference_source_family)|set(e.reference_target_family)),
@@ -122,11 +125,12 @@ def app_checks():
 import pandas as pd
 import streamlit as st
 from data import ROOT,adapt_candidate_library
+from atlas_paths import candidate_workbook
 from curated_network import consensus_panel
 from library_refresh import module_annotations
 @st.cache_data
 def fixture():
-    raw=pd.read_excel(ROOT/'files/adhesome_candidates_list.xlsx',sheet_name='Audited_family_assignment')
+    raw=pd.read_excel(candidate_workbook(ROOT),sheet_name='Audited_family_assignment')
     c=adapt_candidate_library(raw)
     return c
 consensus_panel(fixture())

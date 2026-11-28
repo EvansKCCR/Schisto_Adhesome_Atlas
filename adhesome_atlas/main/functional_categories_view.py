@@ -20,7 +20,9 @@ def functional_category_panel(candidates):
     st.caption('Supported = specific supported + broad supported in family_support_level. A/B grades are retained independently. Provisional, ambiguous and unresolved family identities stay in the unassigned category. Orthogroup counts can overlap categories and must not be summed.')
     labels=['Specific supported','Broad supported','Provisional','Ambiguous','Unresolved']
     display=['Category','Unique proteins']+labels+['Supported family labels','Unique orthogroups']
-    tabs=st.tabs(['Functional repertoire','Family breakdown','Localization evidence'])
+    curated={'Adhesome_tier','Primary_functional_branch'}<=set(candidates)
+    tabs=st.tabs(['Functional repertoire','Family breakdown','Localization evidence']+
+                 (['Curated tiers and branches'] if curated else []))
     with tabs[0]:
         data=modules[['Category']+labels].melt(id_vars='Category',value_vars=labels,var_name='Family support',value_name='Unique proteins')
         plotly_chart(px.bar(data,y='Category',x='Unique proteins',color='Family support',orientation='h',
@@ -47,6 +49,15 @@ def functional_category_panel(candidates):
         st.write('Single-location DeepLoc means one recorded location label; it does not express a numerical confidence probability. Membrane+TM requires a Cell membrane label and a predicted TM segment. Strict membrane+TM requires that sole location. Strict extracellular+SP requires the sole Extracellular label, both SignalP and DeepTMHMM signal peptides, and no TM segment.')
         st.dataframe(pd.concat([modules,total],ignore_index=True)[['Category','Unique proteins']+list(modules.columns[9:])],hide_index=True,width='stretch')
         st.caption('Membrane-actin clutch is a functional position: peripheral membrane adaptors can participate without a TM segment. Functional placement preserves every original localization prediction in candidate profiles.')
+    if curated:
+        with tabs[3]:
+            breakdown=(candidates.groupby(['Adhesome_tier','Primary_functional_branch','family'],dropna=False)
+                       .sequence_id.nunique().reset_index(name='Candidates'))
+            tiers=st.multiselect('Curated adhesome tiers',sorted(breakdown.Adhesome_tier.dropna().unique()))
+            if tiers:breakdown=breakdown[breakdown.Adhesome_tier.isin(tiers)]
+            st.dataframe(breakdown,hide_index=True,width='stretch')
+            st.download_button('Download curated functional classifications',breakdown.to_csv(index=False),
+                               'curated_functional_classifications.csv','text/csv')
     for label,frame,filename in [('Download category summary',pd.concat([modules,total],ignore_index=True),'functional_category_summary.csv'),
         ('Download family breakdown',families,'functional_family_breakdown.csv'),('Download species summary',species,'functional_species_summary.csv')]:
         st.download_button(label,frame.to_csv(index=False).encode('utf-8'),filename,'text/csv',key=filename)

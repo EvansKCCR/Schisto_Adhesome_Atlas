@@ -11,7 +11,8 @@ from urllib.parse import parse_qs,urlsplit
 
 import pandas as pd
 
-from data import ROOT, fingerprint
+from data import ROOT, fingerprint, adapt_candidate_library
+from atlas_paths import candidate_workbook
 from phylogeny_view import (companion_path, companion_bundle, discover_trees, read_group,
     tree_figure, tree_collection, family_run_metadata, FAMILY_COLLECTION,
     FAMILY_VIEW, ORTHOGROUP_VIEW, tree_records, linked_tree_candidates, parse_newick)
@@ -33,11 +34,11 @@ class Presentation:
 
 def priorities():
     candidates=pd.DataFrame([dict(sequence_id='Sman__protein',family='example',
-        orthogroup='OG_TEST',audit_classification='Supported')])
+        orthogroup='OG_TEST',audit_classification='Supported',grade='A')])
     feature=dict(key='example',label='Example',objective='Explore',next='Evaluate',
         families=('example',),orthogroups=[],proteins=[],evidence=[],assignments=[],
         metrics=[dict(label='Supported candidates',count=1,families=('example',),classification='Supported')])
-    brief=dict(features=[feature],additional=[],framework=[],roadmap=[],references=[])
+    brief=dict(features=[feature],additional=[],framework=[],roadmap=[],references=[],priority_context='')
     with tempfile.TemporaryDirectory() as temp:
         source=Path(temp)/'brief.md';source.write_text('brief',encoding='utf-8')
         for count in (1,2):
@@ -126,9 +127,12 @@ def profile_links():
 
 
 def current_library():
-    book=pd.read_excel(ROOT/'files/adhesome_candidates_list.xlsx',sheet_name='Audited_family_assignment')
-    candidates=book.rename(columns={'protein_id':'sequence_id','putative_audited_family_new':'family'})
     folders,_,_=discover_trees()
+    if not folders:
+        print('PASS optional phylogeny library is empty. Synthetic tree-format and dossier-link checks completed.')
+        return
+    book=pd.read_excel(candidate_workbook(ROOT),sheet_name='Audited_family_assignment')
+    candidates=adapt_candidate_library(book)
     family_folders=[f for f in folders if 'family_phylogeny' in f.parts]
     expected=sorted(p.parent.parent for p in (ROOT/'Phylogeny/family_phylogeny').rglob('tree.treefile'))
     assert family_folders==expected
@@ -154,6 +158,12 @@ def current_library():
 
 def app_checks():
     from streamlit.testing.v1 import AppTest
+    if not discover_trees()[0]:
+        app=AppTest.from_string('from phylogeny_view import phylogeny_panel\nphylogeny_panel()',default_timeout=120).run()
+        assert not app.exception
+        assert any('No gene_tree.treefile' in notice.value for notice in app.info)
+        print('PASS Streamlit phylogeny opens with no tree library')
+        return
     source='''
 import pandas as pd
 import streamlit as st

@@ -38,20 +38,20 @@
         "Sman__Smp_170280"
       ],
       "linked_family_labels": [
-        "FAK",
-        "Integrin α-like (Ig3 segment)",
-        "Talin-like",
-        "integrin alpha",
-        "integrin beta",
-        "kindlin"
+        "FAK/PTK2-family focal-adhesion tyrosine kinase",
+        "Integrin alpha",
+        "Integrin alpha-like segment (Ig3)",
+        "Integrin beta",
+        "Kindlin-family integrin-associated adaptor",
+        "Talin",
+        "Talin-family integrin-actin adaptor"
       ],
       "linked_orthogroups": [
-        "OG0000076",
-        "OG0000253",
-        "OG0000311",
-        "OG0001037",
-        "OG0001975",
-        "OG0006637"
+        "OG0000266",
+        "OG0000422",
+        "OG0000774",
+        "OG0001393",
+        "OG0001773"
       ],
       "linked_simulator_interactions": [
         "M01"
@@ -98,25 +98,27 @@
         "Sman__Smp_310240"
       ],
       "linked_family_labels": [
-        "FAK",
-        "ILK",
-        "Nck",
-        "PINCH-like",
-        "Parvin_like",
-        "Talin-like",
-        "integrin beta",
-        "kindlin"
+        "FAK/PTK2-family focal-adhesion tyrosine kinase",
+        "Integrin beta",
+        "Integrin-linked kinase, ILK, pseudokinase family",
+        "Kindlin-family integrin-associated adaptor",
+        "NCK",
+        "PINCH",
+        "PINCH-family five-LIM focal-adhesion adaptor",
+        "Parvin family",
+        "Talin",
+        "Talin-family integrin-actin adaptor"
       ],
       "linked_orthogroups": [
-        "OG0000253",
-        "OG0000311",
-        "OG0000818",
-        "OG0001037",
-        "OG0001975",
-        "OG0002127",
-        "OG0003979",
-        "OG0009156",
-        "OG0009923"
+        "OG0000266",
+        "OG0000655",
+        "OG0000774",
+        "OG0001393",
+        "OG0001569",
+        "OG0001773",
+        "OG0001895",
+        "OG0004142",
+        "OG0008613"
       ],
       "linked_simulator_interactions": [
         "M09",
@@ -157,10 +159,10 @@
         "Srhoda__SRDH2_93750"
       ],
       "linked_family_labels": [
-        "SYK"
+        "Syk/ZAP70-family tyrosine kinase"
       ],
       "linked_orthogroups": [
-        "OG0002556"
+        "OG0001461"
       ],
       "linked_simulator_interactions": [
         "M17"
@@ -200,10 +202,11 @@
         "Sman__Smp_136300"
       ],
       "linked_family_labels": [
-        "Src"
+        "Src",
+        "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
-        "OG0000122"
+        "OG0001151"
       ],
       "linked_simulator_interactions": [
         "M17"
@@ -244,12 +247,13 @@
         "Sman__Smp_330190"
       ],
       "linked_family_labels": [
-        "Rho GTPase-like",
-        "Src"
+        "Rho-family small GTPase",
+        "Src",
+        "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
-        "OG0000122",
-        "OG0008033"
+        "OG0000157",
+        "OG0001151"
       ],
       "linked_simulator_interactions": [
         "M17"
@@ -289,12 +293,13 @@
         "Sman__Smp_128790"
       ],
       "linked_family_labels": [
-        "Abl family",
-        "Src"
+        "Abl-family non-receptor tyrosine kinase",
+        "Src",
+        "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
-        "OG0000122",
-        "OG0001355"
+        "OG0001151",
+        "OG0001462"
       ],
       "linked_simulator_interactions": [
         "M17"
@@ -336,13 +341,14 @@
         "Sman__Smp_142050"
       ],
       "linked_family_labels": [
-        "MAPK-like",
+        "ERK1/2-like MAP kinase family",
+        "Novel protein kinase C family, PKCε-like",
         "PKC-like"
       ],
       "linked_orthogroups": [
-        "OG0001297",
-        "OG0002375",
-        "OG0006660"
+        "OG0000691",
+        "OG0001268",
+        "OG0002554"
       ],
       "linked_simulator_interactions": [
         "M18"
@@ -383,11 +389,12 @@
         "Sman__Smp_154180"
       ],
       "linked_family_labels": [
-        "tetraspanin-like"
+        "Tetraspanin"
       ],
       "linked_orthogroups": [
-        "OG0000303",
-        "OG0010672"
+        "OG0000220",
+        "OG0001541",
+        "OG0012958"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -426,12 +433,15 @@
         "Sman__Smp_154180"
       ],
       "linked_family_labels": [
-        "calpain-like",
-        "tetraspanin-like"
+        "Calpain-A/B-like PEF-containing calpain family",
+        "Calpain-family cysteine protease",
+        "Classical PEF-containing calpain family",
+        "Tetraspanin"
       ],
       "linked_orthogroups": [
-        "OG0000303",
-        "OG0010672"
+        "OG0000220",
+        "OG0001541",
+        "OG0012958"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -469,10 +479,11 @@
         "Sman__Smp_154180"
       ],
       "linked_family_labels": [
-        "tetraspanin-like"
+        "Tetraspanin"
       ],
       "linked_orthogroups": [
-        "OG0000303"
+        "OG0000220",
+        "OG0001541"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -510,11 +521,12 @@
         "Sman__Smp_214190"
       ],
       "linked_family_labels": [
-        "calpain-like"
+        "Calpain-A/B-like PEF-containing calpain family",
+        "Calpain-family cysteine protease",
+        "Classical PEF-containing calpain family"
       ],
       "linked_orthogroups": [
-        "OG0001071",
-        "OG0008492"
+        "OG0000208"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -548,15 +560,13 @@
       "verification_source": "https://pubmed.ncbi.nlm.nih.gov/8552619/",
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [
-        "Sman__Smp_046800",
         "Sman__Smp_095360"
       ],
       "linked_family_labels": [
-        "Fatty-acid-binding protein (FABP)-like"
+        "FABP"
       ],
       "linked_orthogroups": [
-        "OG0000054",
-        "OG0011479"
+        "OG0000225"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -592,15 +602,13 @@
       "verification_source": "https://pubmed.ncbi.nlm.nih.gov/40266229/",
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [
-        "Sman__Smp_046800",
         "Sman__Smp_095360"
       ],
       "linked_family_labels": [
-        "Fatty-acid-binding protein (FABP)-like"
+        "FABP"
       ],
       "linked_orthogroups": [
-        "OG0000054",
-        "OG0011479"
+        "OG0000225"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -634,20 +642,20 @@
       "verification_source": "https://pubmed.ncbi.nlm.nih.gov/25910674/",
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [
-        "Sman__Smp_049550",
         "Sman__Smp_059530",
         "Sman__Smp_142420",
         "Sman__Smp_154180"
       ],
       "linked_family_labels": [
-        "HSP70-like",
-        "calpain-like",
-        "tetraspanin-like"
+        "Calpain-A/B-like PEF-containing calpain family",
+        "Calpain-family cysteine protease",
+        "Classical PEF-containing calpain family",
+        "Tetraspanin"
       ],
       "linked_orthogroups": [
-        "OG0000303",
-        "OG0003628",
-        "OG0010672"
+        "OG0000220",
+        "OG0001541",
+        "OG0012958"
       ],
       "linked_simulator_interactions": [],
       "evidence_level": "curated_study_with_scoped_links"
@@ -682,14 +690,15 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "FAK",
-        "Talin-like",
-        "alpha actinin",
-        "integrin alpha",
-        "integrin beta",
-        "paxillin-like",
-        "vinculin",
-        "zyxin ajuba-like"
+        "Ajuba-family three-LIM scaffold",
+        "Alpha-actinin family",
+        "FAK/PTK2-family focal-adhesion tyrosine kinase",
+        "Integrin alpha",
+        "Integrin beta",
+        "Leupaxin/paxillin-like four-LIM focal-adhesion scaffold",
+        "Talin",
+        "Talin-family integrin-actin adaptor",
+        "Vinculin"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -730,8 +739,9 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "Talin-like",
-        "vinculin"
+        "Talin",
+        "Talin-family integrin-actin adaptor",
+        "Vinculin"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -770,11 +780,11 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "ILK",
-        "PINCH-like",
-        "Parvin_like",
-        "actin",
-        "actin conventional"
+        "Actin (conventional)",
+        "Integrin-linked kinase, ILK, pseudokinase family",
+        "PINCH",
+        "PINCH-family five-LIM focal-adhesion adaptor",
+        "Parvin family"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -814,12 +824,14 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "ILK",
-        "PINCH-like",
-        "Parvin_like",
-        "Talin-like",
-        "integrin beta",
-        "kindlin"
+        "Integrin beta",
+        "Integrin-linked kinase, ILK, pseudokinase family",
+        "Kindlin-family integrin-associated adaptor",
+        "PINCH",
+        "PINCH-family five-LIM focal-adhesion adaptor",
+        "Parvin family",
+        "Talin",
+        "Talin-family integrin-actin adaptor"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -861,10 +873,11 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "ILK",
-        "PINCH-like",
-        "Parvin_like",
-        "kindlin"
+        "Integrin-linked kinase, ILK, pseudokinase family",
+        "Kindlin-family integrin-associated adaptor",
+        "PINCH",
+        "PINCH-family five-LIM focal-adhesion adaptor",
+        "Parvin family"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -904,9 +917,8 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "ARPC2-like",
-        "kindlin",
-        "paxillin-like"
+        "Kindlin-family integrin-associated adaptor",
+        "Leupaxin/paxillin-like four-LIM focal-adhesion scaffold"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -944,8 +956,9 @@
       "verification_date": "2026-11-07",
       "linked_library_protein_ids": [],
       "linked_family_labels": [
-        "FAK",
-        "Src"
+        "FAK/PTK2-family focal-adhesion tyrosine kinase",
+        "Src",
+        "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [],
       "linked_simulator_interactions": [
@@ -959,15 +972,19 @@
       "source_protein_id": "Sman__Smp_089700",
       "protein_id": "Sman__Smp_089700",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "integrin beta",
-      "current_family": "integrin beta",
+      "current_family": "Integrin beta",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000253",
-      "current_orthogroup": "OG0000253",
+      "current_orthogroup": "OG0000266",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 2,
       "original_match": "Direct named-protein match",
@@ -988,15 +1005,19 @@
       "source_protein_id": "Sman__Smp_089700",
       "protein_id": "Sman__Smp_089700",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "integrin beta",
-      "current_family": "integrin beta",
+      "current_family": "Integrin beta",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000253",
-      "current_orthogroup": "OG0000253",
+      "current_orthogroup": "OG0000266",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 2,
       "original_match": "Direct named-protein match",
@@ -1017,15 +1038,19 @@
       "source_protein_id": "Sman__Smp_126140",
       "protein_id": "Sman__Smp_126140",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "integrin alpha",
-      "current_family": "integrin alpha",
+      "current_family": "Integrin alpha",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000076",
-      "current_orthogroup": "OG0000076",
+      "current_orthogroup": "OG0000422",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 3,
       "original_match": "Direct named-protein match",
@@ -1045,15 +1070,20 @@
       "source_protein_id": "Sman__Smp_170280",
       "protein_id": "Sman__Smp_170280",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
+      ],
       "source_family": "Integrin α-like (Ig3 segment)",
-      "current_family": "Integrin α-like (Ig3 segment)",
+      "current_family": "Integrin alpha-like segment (Ig3)",
       "source_grade": "D",
-      "current_grade": "D",
+      "current_grade": "A",
       "source_support": "unresolved",
-      "current_support": "unresolved",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0006637",
-      "current_orthogroup": "OG0006637",
+      "current_orthogroup": "OG0000422",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 4,
       "original_match": "Direct named-protein match; current audit unresolved",
@@ -1073,15 +1103,19 @@
       "source_protein_id": "Sman__Smp_079760",
       "protein_id": "Sman__Smp_079760",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "ILK",
-      "current_family": "ILK",
+      "current_family": "Integrin-linked kinase, ILK, pseudokinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0003979",
-      "current_orthogroup": "OG0003979",
+      "current_orthogroup": "OG0004142",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 5,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -1101,15 +1135,19 @@
       "source_protein_id": "Sman__Smp_165070",
       "protein_id": "Sman__Smp_165070",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PINCH-like",
-      "current_family": "PINCH-like",
+      "current_family": "PINCH",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0009156",
-      "current_orthogroup": "OG0009156",
+      "current_orthogroup": "OG0001569",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 6,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -1126,15 +1164,19 @@
       "source_protein_id": "Sman__Smp_014850",
       "protein_id": "Sman__Smp_014850",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Nck",
-      "current_family": "Nck",
+      "current_family": "NCK",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002127",
-      "current_orthogroup": "OG0002127",
+      "current_orthogroup": "OG0001895",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 7,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -1155,16 +1197,18 @@
       "protein_id": "Sman__Smp_167010",
       "mapping_status": "exact",
       "changes": [
-        "family"
+        "family",
+        "orthogroup",
+        "support"
       ],
       "source_family": "talin",
-      "current_family": "Talin-like",
+      "current_family": "Talin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001037",
-      "current_orthogroup": "OG0001037",
+      "current_orthogroup": "OG0001393",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 8,
       "original_match": "Pathway context only",
@@ -1183,16 +1227,18 @@
       "protein_id": "Sman__Smp_167010",
       "mapping_status": "exact",
       "changes": [
-        "family"
+        "family",
+        "orthogroup",
+        "support"
       ],
       "source_family": "talin",
-      "current_family": "Talin-like",
+      "current_family": "Talin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001037",
-      "current_orthogroup": "OG0001037",
+      "current_orthogroup": "OG0001393",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 8,
       "original_match": "Pathway context only",
@@ -1210,15 +1256,20 @@
       "source_protein_id": "Sman__Smp_053420",
       "protein_id": "Sman__Smp_053420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
+      ],
       "source_family": "kindlin",
-      "current_family": "kindlin",
+      "current_family": "Kindlin-family integrin-associated adaptor",
       "source_grade": "A",
-      "current_grade": "A",
+      "current_grade": "B",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000311",
-      "current_orthogroup": "OG0000311",
+      "current_orthogroup": "OG0000774",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 9,
       "original_match": "Pathway context only",
@@ -1236,15 +1287,20 @@
       "source_protein_id": "Sman__Smp_053420",
       "protein_id": "Sman__Smp_053420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
+      ],
       "source_family": "kindlin",
-      "current_family": "kindlin",
+      "current_family": "Kindlin-family integrin-associated adaptor",
       "source_grade": "A",
-      "current_grade": "A",
+      "current_grade": "B",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000311",
-      "current_orthogroup": "OG0000311",
+      "current_orthogroup": "OG0000774",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 9,
       "original_match": "Pathway context only",
@@ -1262,15 +1318,19 @@
       "source_protein_id": "Sman__Smp_310240",
       "protein_id": "Sman__Smp_310240",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Parvin_like",
-      "current_family": "Parvin_like",
+      "current_family": "Parvin family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000818",
-      "current_orthogroup": "OG0000818",
+      "current_orthogroup": "OG0000655",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 10,
       "original_match": "Pathway context only",
@@ -1287,15 +1347,19 @@
       "source_protein_id": "Sman__Smp_137610",
       "protein_id": "Sman__Smp_137610",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "FAK",
-      "current_family": "FAK",
+      "current_family": "FAK/PTK2-family focal-adhesion tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001975",
-      "current_orthogroup": "OG0001975",
+      "current_orthogroup": "OG0001773",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 11,
       "original_match": "Pathway context only",
@@ -1313,15 +1377,19 @@
       "source_protein_id": "Sman__Smp_137610",
       "protein_id": "Sman__Smp_137610",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "FAK",
-      "current_family": "FAK",
+      "current_family": "FAK/PTK2-family focal-adhesion tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001975",
-      "current_orthogroup": "OG0001975",
+      "current_orthogroup": "OG0001773",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 11,
       "original_match": "Pathway context only",
@@ -1339,15 +1407,19 @@
       "source_protein_id": "Sman__Smp_006920",
       "protein_id": "Sman__Smp_006920",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 12,
       "original_match": "Family evidence; exact ID not verified",
@@ -1366,15 +1438,19 @@
       "source_protein_id": "Sman__Smp_006920",
       "protein_id": "Sman__Smp_006920",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 12,
       "original_match": "Family evidence; exact ID not verified",
@@ -1393,15 +1469,19 @@
       "source_protein_id": "Sman__Smp_006920",
       "protein_id": "Sman__Smp_006920",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 12,
       "original_match": "Family evidence; exact ID not verified",
@@ -1420,15 +1500,19 @@
       "source_protein_id": "Sman__Smp_136300",
       "protein_id": "Sman__Smp_136300",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 13,
       "original_match": "Family evidence; exact ID not verified",
@@ -1446,15 +1530,19 @@
       "source_protein_id": "Sman__Smp_136300",
       "protein_id": "Sman__Smp_136300",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 13,
       "original_match": "Family evidence; exact ID not verified",
@@ -1473,16 +1561,19 @@
       "protein_id": "Sman__Smp_330190",
       "mapping_status": "exact",
       "changes": [
-        "grade"
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
       ],
       "source_family": "Rho GTPase-like",
-      "current_family": "Rho GTPase-like",
+      "current_family": "Rho-family small GTPase",
       "source_grade": "B",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0008033",
-      "current_orthogroup": "OG0008033",
+      "current_orthogroup": "OG0000157",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 14,
       "original_match": "Family evidence; exact ID not verified",
@@ -1499,15 +1590,19 @@
       "source_protein_id": "Sman__Smp_128790",
       "protein_id": "Sman__Smp_128790",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Abl family",
-      "current_family": "Abl family",
+      "current_family": "Abl-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001355",
-      "current_orthogroup": "OG0001355",
+      "current_orthogroup": "OG0001462",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 15,
       "original_match": "Related-family evidence; exact ID not verified",
@@ -1524,15 +1619,18 @@
       "source_protein_id": "Sman__Smp_128480",
       "protein_id": "Sman__Smp_128480",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PKC-like",
       "current_family": "PKC-like",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0006660",
-      "current_orthogroup": "OG0006660",
+      "current_orthogroup": "OG0000691",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 16,
       "original_match": "Explicit Smp ID in paper; kinase band tentative",
@@ -1549,15 +1647,19 @@
       "source_protein_id": "Sman__Smp_131700",
       "protein_id": "Sman__Smp_131700",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PKC-like",
-      "current_family": "PKC-like",
+      "current_family": "Novel protein kinase C family, PKCε-like",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002375",
-      "current_orthogroup": "OG0002375",
+      "current_orthogroup": "OG0002554",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 17,
       "original_match": "Explicit Smp ID in paper; kinase band tentative",
@@ -1574,15 +1676,19 @@
       "source_protein_id": "Sman__Smp_047900",
       "protein_id": "Sman__Smp_047900",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "MAPK-like",
-      "current_family": "MAPK-like",
+      "current_family": "ERK1/2-like MAP kinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001297",
-      "current_orthogroup": "OG0001297",
+      "current_orthogroup": "OG0001268",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 18,
       "original_match": "Explicit Smp ID in paper; band attribution tentative",
@@ -1599,15 +1705,19 @@
       "source_protein_id": "Sman__Smp_142050",
       "protein_id": "Sman__Smp_142050",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "MAPK-like",
-      "current_family": "MAPK-like",
+      "current_family": "ERK1/2-like MAP kinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001297",
-      "current_orthogroup": "OG0001297",
+      "current_orthogroup": "OG0001268",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 19,
       "original_match": "Explicit Smp ID in paper; band attribution tentative",
@@ -1624,15 +1734,19 @@
       "source_protein_id": "Sman__Smp_059530",
       "protein_id": "Sman__Smp_059530",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0001541",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 20,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1652,15 +1766,19 @@
       "source_protein_id": "Sman__Smp_059530",
       "protein_id": "Sman__Smp_059530",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0001541",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 20,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1680,15 +1798,19 @@
       "source_protein_id": "Sman__Smp_059530",
       "protein_id": "Sman__Smp_059530",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0001541",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 20,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1708,15 +1830,19 @@
       "source_protein_id": "Sman__Smp_059530",
       "protein_id": "Sman__Smp_059530",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0001541",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 20,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1736,15 +1862,19 @@
       "source_protein_id": "Sman__Smp_154180",
       "protein_id": "Sman__Smp_154180",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0000220",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 21,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1764,15 +1894,19 @@
       "source_protein_id": "Sman__Smp_154180",
       "protein_id": "Sman__Smp_154180",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0000220",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 21,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1792,15 +1926,19 @@
       "source_protein_id": "Sman__Smp_154180",
       "protein_id": "Sman__Smp_154180",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0000220",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 21,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1820,15 +1958,19 @@
       "source_protein_id": "Sman__Smp_154180",
       "protein_id": "Sman__Smp_154180",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0000220",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 21,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -1848,15 +1990,19 @@
       "source_protein_id": "Sman__Smp_142420",
       "protein_id": "Sman__Smp_142420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0010672",
-      "current_orthogroup": "OG0010672",
+      "current_orthogroup": "OG0012958",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 22,
       "original_match": "Family-level; subtype unverified",
@@ -1875,15 +2021,19 @@
       "source_protein_id": "Sman__Smp_142420",
       "protein_id": "Sman__Smp_142420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0010672",
-      "current_orthogroup": "OG0010672",
+      "current_orthogroup": "OG0012958",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 22,
       "original_match": "Family-level; subtype unverified",
@@ -1902,15 +2052,19 @@
       "source_protein_id": "Sman__Smp_142420",
       "protein_id": "Sman__Smp_142420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0010672",
-      "current_orthogroup": "OG0010672",
+      "current_orthogroup": "OG0012958",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 22,
       "original_match": "Family-level; subtype unverified",
@@ -1929,15 +2083,19 @@
       "source_protein_id": "Sman__Smp_214190",
       "protein_id": "Sman__Smp_214190",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "calpain-like",
-      "current_family": "calpain-like",
+      "current_family": "Classical PEF-containing calpain family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001071",
-      "current_orthogroup": "OG0001071",
+      "current_orthogroup": "OG0000208",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 23,
       "original_match": "Direct exact Smp ID",
@@ -1957,15 +2115,19 @@
       "source_protein_id": "Sman__Smp_137410",
       "protein_id": "Sman__Smp_137410",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "calpain-like",
-      "current_family": "calpain-like",
+      "current_family": "Calpain-A/B-like PEF-containing calpain family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0008492",
-      "current_orthogroup": "OG0008492",
+      "current_orthogroup": "OG0000208",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 24,
       "original_match": "Direct exact Smp ID",
@@ -1985,15 +2147,19 @@
       "source_protein_id": "Sman__Smp_095360",
       "protein_id": "Sman__Smp_095360",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000054",
-      "current_orthogroup": "OG0000054",
+      "current_orthogroup": "OG0000225",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 25,
       "original_match": "Sm14 family identity; accession crosswalk supported",
@@ -2011,15 +2177,19 @@
       "source_protein_id": "Sman__Smp_095360",
       "protein_id": "Sman__Smp_095360",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000054",
-      "current_orthogroup": "OG0000054",
+      "current_orthogroup": "OG0000225",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 25,
       "original_match": "Sm14 family identity; accession crosswalk supported",
@@ -2037,15 +2207,19 @@
       "source_protein_id": "Sman__Smp_046800",
       "protein_id": "Sman__Smp_046800",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0011479",
-      "current_orthogroup": "OG0011479",
+      "current_orthogroup": "OG0008115",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 26,
       "original_match": "Family-level; specific Sm14 identity unverified",
@@ -2055,7 +2229,7 @@
         "R13"
       ],
       "reference_id": "R12",
-      "match_level": "family_level",
+      "match_level": "source_family_changed",
       "assayed_identity": false,
       "note": "Additional FABP-like protein; do not identify as Sm14 based on family alone."
     },
@@ -2063,15 +2237,19 @@
       "source_protein_id": "Sman__Smp_046800",
       "protein_id": "Sman__Smp_046800",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0011479",
-      "current_orthogroup": "OG0011479",
+      "current_orthogroup": "OG0008115",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 26,
       "original_match": "Family-level; specific Sm14 identity unverified",
@@ -2081,7 +2259,7 @@
         "R13"
       ],
       "reference_id": "R13",
-      "match_level": "family_level",
+      "match_level": "source_family_changed",
       "assayed_identity": false,
       "note": "Additional FABP-like protein; do not identify as Sm14 based on family alone."
     },
@@ -2089,15 +2267,19 @@
       "source_protein_id": "Sman__Smp_049550",
       "protein_id": "Sman__Smp_049550",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "HSP70-like",
-      "current_family": "HSP70-like",
+      "current_family": "BiP/Grp78 family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0003628",
-      "current_orthogroup": "OG0003628",
+      "current_orthogroup": "OG0003407",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 27,
       "original_match": "Proteomics-associated family context",
@@ -2106,7 +2288,7 @@
         "R14"
       ],
       "reference_id": "R14",
-      "match_level": "family_level",
+      "match_level": "source_family_changed",
       "assayed_identity": false,
       "note": "HSP-like proteins occur in tegumental proteomic datasets, but this individual sequence not verified."
     },
@@ -2114,15 +2296,19 @@
       "source_protein_id": "Srhoda__SRDH2_93750",
       "protein_id": "Srhoda__SRDH2_93750",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "SYK",
-      "current_family": "SYK",
+      "current_family": "Syk/ZAP70-family tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002556",
-      "current_orthogroup": "OG0002556",
+      "current_orthogroup": "OG0001461",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 28,
       "original_match": "Cross-species family context only",
@@ -2142,8 +2328,8 @@
       "mapping_status": "exact",
       "match_level": "published_named_protein",
       "assayed_identity": true,
-      "current_family": "PINCH-like",
-      "current_orthogroup": "OG0009923",
+      "current_family": "PINCH-family five-LIM focal-adhesion adaptor",
+      "current_orthogroup": "OG0008613",
       "published_name": "SmPINCH",
       "published_locus": "Smp_020540.2",
       "published_accession": "",
@@ -2157,15 +2343,19 @@
       "source_protein_id": "Sman__Smp_089700",
       "protein_id": "Sman__Smp_089700",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "integrin beta",
-      "current_family": "integrin beta",
+      "current_family": "Integrin beta",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000253",
-      "current_orthogroup": "OG0000253",
+      "current_orthogroup": "OG0000266",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 2,
       "original_match": "Direct named-protein match",
@@ -2179,15 +2369,19 @@
       "source_protein_id": "Sman__Smp_126140",
       "protein_id": "Sman__Smp_126140",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "integrin alpha",
-      "current_family": "integrin alpha",
+      "current_family": "Integrin alpha",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000076",
-      "current_orthogroup": "OG0000076",
+      "current_orthogroup": "OG0000422",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 3,
       "original_match": "Direct named-protein match",
@@ -2200,15 +2394,20 @@
       "source_protein_id": "Sman__Smp_170280",
       "protein_id": "Sman__Smp_170280",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
+      ],
       "source_family": "Integrin α-like (Ig3 segment)",
-      "current_family": "Integrin α-like (Ig3 segment)",
+      "current_family": "Integrin alpha-like segment (Ig3)",
       "source_grade": "D",
-      "current_grade": "D",
+      "current_grade": "A",
       "source_support": "unresolved",
-      "current_support": "unresolved",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0006637",
-      "current_orthogroup": "OG0006637",
+      "current_orthogroup": "OG0000422",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 4,
       "original_match": "Direct named-protein match; current audit unresolved",
@@ -2221,15 +2420,19 @@
       "source_protein_id": "Sman__Smp_079760",
       "protein_id": "Sman__Smp_079760",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "ILK",
-      "current_family": "ILK",
+      "current_family": "Integrin-linked kinase, ILK, pseudokinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0003979",
-      "current_orthogroup": "OG0003979",
+      "current_orthogroup": "OG0004142",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 5,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -2242,15 +2445,19 @@
       "source_protein_id": "Sman__Smp_165070",
       "protein_id": "Sman__Smp_165070",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PINCH-like",
-      "current_family": "PINCH-like",
+      "current_family": "PINCH",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0009156",
-      "current_orthogroup": "OG0009156",
+      "current_orthogroup": "OG0001569",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 6,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -2263,15 +2470,19 @@
       "source_protein_id": "Sman__Smp_014850",
       "protein_id": "Sman__Smp_014850",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Nck",
-      "current_family": "Nck",
+      "current_family": "NCK",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002127",
-      "current_orthogroup": "OG0002127",
+      "current_orthogroup": "OG0001895",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 7,
       "original_match": "Family/pathway evidence; exact ID not verified",
@@ -2285,16 +2496,18 @@
       "protein_id": "Sman__Smp_167010",
       "mapping_status": "exact",
       "changes": [
-        "family"
+        "family",
+        "orthogroup",
+        "support"
       ],
       "source_family": "talin",
-      "current_family": "Talin-like",
+      "current_family": "Talin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001037",
-      "current_orthogroup": "OG0001037",
+      "current_orthogroup": "OG0001393",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 8,
       "original_match": "Pathway context only",
@@ -2308,15 +2521,20 @@
       "source_protein_id": "Sman__Smp_053420",
       "protein_id": "Sman__Smp_053420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
+      ],
       "source_family": "kindlin",
-      "current_family": "kindlin",
+      "current_family": "Kindlin-family integrin-associated adaptor",
       "source_grade": "A",
-      "current_grade": "A",
+      "current_grade": "B",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000311",
-      "current_orthogroup": "OG0000311",
+      "current_orthogroup": "OG0000774",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 9,
       "original_match": "Pathway context only",
@@ -2330,15 +2548,19 @@
       "source_protein_id": "Sman__Smp_310240",
       "protein_id": "Sman__Smp_310240",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Parvin_like",
-      "current_family": "Parvin_like",
+      "current_family": "Parvin family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000818",
-      "current_orthogroup": "OG0000818",
+      "current_orthogroup": "OG0000655",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 10,
       "original_match": "Pathway context only",
@@ -2351,15 +2573,19 @@
       "source_protein_id": "Sman__Smp_137610",
       "protein_id": "Sman__Smp_137610",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "FAK",
-      "current_family": "FAK",
+      "current_family": "FAK/PTK2-family focal-adhesion tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001975",
-      "current_orthogroup": "OG0001975",
+      "current_orthogroup": "OG0001773",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 11,
       "original_match": "Pathway context only",
@@ -2373,15 +2599,19 @@
       "source_protein_id": "Sman__Smp_006920",
       "protein_id": "Sman__Smp_006920",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 12,
       "original_match": "Family evidence; exact ID not verified",
@@ -2396,15 +2626,19 @@
       "source_protein_id": "Sman__Smp_136300",
       "protein_id": "Sman__Smp_136300",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Src",
-      "current_family": "Src",
+      "current_family": "Src-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000122",
-      "current_orthogroup": "OG0000122",
+      "current_orthogroup": "OG0001151",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 13,
       "original_match": "Family evidence; exact ID not verified",
@@ -2419,16 +2653,19 @@
       "protein_id": "Sman__Smp_330190",
       "mapping_status": "exact",
       "changes": [
-        "grade"
+        "family",
+        "orthogroup",
+        "grade",
+        "support"
       ],
       "source_family": "Rho GTPase-like",
-      "current_family": "Rho GTPase-like",
+      "current_family": "Rho-family small GTPase",
       "source_grade": "B",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0008033",
-      "current_orthogroup": "OG0008033",
+      "current_orthogroup": "OG0000157",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 14,
       "original_match": "Family evidence; exact ID not verified",
@@ -2441,15 +2678,19 @@
       "source_protein_id": "Sman__Smp_128790",
       "protein_id": "Sman__Smp_128790",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Abl family",
-      "current_family": "Abl family",
+      "current_family": "Abl-family non-receptor tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001355",
-      "current_orthogroup": "OG0001355",
+      "current_orthogroup": "OG0001462",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 15,
       "original_match": "Related-family evidence; exact ID not verified",
@@ -2462,15 +2703,18 @@
       "source_protein_id": "Sman__Smp_128480",
       "protein_id": "Sman__Smp_128480",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PKC-like",
       "current_family": "PKC-like",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0006660",
-      "current_orthogroup": "OG0006660",
+      "current_orthogroup": "OG0000691",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 16,
       "original_match": "Explicit Smp ID in paper; kinase band tentative",
@@ -2483,15 +2727,19 @@
       "source_protein_id": "Sman__Smp_131700",
       "protein_id": "Sman__Smp_131700",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "PKC-like",
-      "current_family": "PKC-like",
+      "current_family": "Novel protein kinase C family, PKCε-like",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002375",
-      "current_orthogroup": "OG0002375",
+      "current_orthogroup": "OG0002554",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 17,
       "original_match": "Explicit Smp ID in paper; kinase band tentative",
@@ -2504,15 +2752,19 @@
       "source_protein_id": "Sman__Smp_047900",
       "protein_id": "Sman__Smp_047900",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "MAPK-like",
-      "current_family": "MAPK-like",
+      "current_family": "ERK1/2-like MAP kinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001297",
-      "current_orthogroup": "OG0001297",
+      "current_orthogroup": "OG0001268",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 18,
       "original_match": "Explicit Smp ID in paper; band attribution tentative",
@@ -2525,15 +2777,19 @@
       "source_protein_id": "Sman__Smp_142050",
       "protein_id": "Sman__Smp_142050",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "MAPK-like",
-      "current_family": "MAPK-like",
+      "current_family": "ERK1/2-like MAP kinase family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001297",
-      "current_orthogroup": "OG0001297",
+      "current_orthogroup": "OG0001268",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 19,
       "original_match": "Explicit Smp ID in paper; band attribution tentative",
@@ -2546,15 +2802,19 @@
       "source_protein_id": "Sman__Smp_059530",
       "protein_id": "Sman__Smp_059530",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0001541",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 20,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -2570,15 +2830,19 @@
       "source_protein_id": "Sman__Smp_154180",
       "protein_id": "Sman__Smp_154180",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000303",
-      "current_orthogroup": "OG0000303",
+      "current_orthogroup": "OG0000220",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 21,
       "original_match": "Family-level; Sm-TSP-2 match unverified",
@@ -2594,15 +2858,19 @@
       "source_protein_id": "Sman__Smp_142420",
       "protein_id": "Sman__Smp_142420",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "tetraspanin-like",
-      "current_family": "tetraspanin-like",
+      "current_family": "Tetraspanin",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0010672",
-      "current_orthogroup": "OG0010672",
+      "current_orthogroup": "OG0012958",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 22,
       "original_match": "Family-level; subtype unverified",
@@ -2617,15 +2885,19 @@
       "source_protein_id": "Sman__Smp_214190",
       "protein_id": "Sman__Smp_214190",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "calpain-like",
-      "current_family": "calpain-like",
+      "current_family": "Classical PEF-containing calpain family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0001071",
-      "current_orthogroup": "OG0001071",
+      "current_orthogroup": "OG0000208",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 23,
       "original_match": "Direct exact Smp ID",
@@ -2638,15 +2910,19 @@
       "source_protein_id": "Sman__Smp_137410",
       "protein_id": "Sman__Smp_137410",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "calpain-like",
-      "current_family": "calpain-like",
+      "current_family": "Calpain-A/B-like PEF-containing calpain family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0008492",
-      "current_orthogroup": "OG0008492",
+      "current_orthogroup": "OG0000208",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 24,
       "original_match": "Direct exact Smp ID",
@@ -2659,15 +2935,19 @@
       "source_protein_id": "Sman__Smp_095360",
       "protein_id": "Sman__Smp_095360",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0000054",
-      "current_orthogroup": "OG0000054",
+      "current_orthogroup": "OG0000225",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 25,
       "original_match": "Sm14 family identity; accession crosswalk supported",
@@ -2681,15 +2961,19 @@
       "source_protein_id": "Sman__Smp_046800",
       "protein_id": "Sman__Smp_046800",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "current_family": "Fatty-acid-binding protein (FABP)-like",
+      "current_family": "FABP",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0011479",
-      "current_orthogroup": "OG0011479",
+      "current_orthogroup": "OG0008115",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 26,
       "original_match": "Family-level; specific Sm14 identity unverified",
@@ -2703,15 +2987,19 @@
       "source_protein_id": "Sman__Smp_049550",
       "protein_id": "Sman__Smp_049550",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "HSP70-like",
-      "current_family": "HSP70-like",
+      "current_family": "BiP/Grp78 family",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0003628",
-      "current_orthogroup": "OG0003628",
+      "current_orthogroup": "OG0003407",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 27,
       "original_match": "Proteomics-associated family context",
@@ -2724,15 +3012,19 @@
       "source_protein_id": "Srhoda__SRDH2_93750",
       "protein_id": "Srhoda__SRDH2_93750",
       "mapping_status": "exact",
-      "changes": [],
+      "changes": [
+        "family",
+        "orthogroup",
+        "support"
+      ],
       "source_family": "SYK",
-      "current_family": "SYK",
+      "current_family": "Syk/ZAP70-family tyrosine kinase",
       "source_grade": "A",
       "current_grade": "A",
       "source_support": "specific supported",
-      "current_support": "specific supported",
+      "current_support": "Specific-family resolved",
       "source_orthogroup": "OG0002556",
-      "current_orthogroup": "OG0002556",
+      "current_orthogroup": "OG0001461",
       "source_crosswalk_sheet": "Library_ID_crosswalk",
       "source_crosswalk_row": 28,
       "original_match": "Cross-species family context only",
@@ -2746,7 +3038,7 @@
     {
       "source_family": "tetraspanin-like",
       "family_labels": [
-        "tetraspanin-like"
+        "Tetraspanin"
       ],
       "reference_ids": [
         "R08",
@@ -2756,9 +3048,9 @@
       ],
       "interpretation": "Sm-TSP-2/TSP-1 studies; do not automatically identify library members as Sm-TSP-2",
       "source_count": 159,
-      "current_count": 159,
+      "current_count": 326,
       "source_orthogroups": 13,
-      "current_orthogroups": 13,
+      "current_orthogroups": 33,
       "source_examples": [
         "Sman__Smp_011560",
         "Sman__Smp_013370",
@@ -2771,17 +3063,15 @@
     },
     {
       "source_family": "HSP70-like",
-      "family_labels": [
-        "HSP70-like"
-      ],
+      "family_labels": [],
       "reference_ids": [
         "R14"
       ],
       "interpretation": "Tegument proteomic family-level context only",
       "source_count": 45,
-      "current_count": 52,
+      "current_count": 0,
       "source_orthogroups": 4,
-      "current_orthogroups": 5,
+      "current_orthogroups": 0,
       "source_examples": [
         "Sman__Smp_049550",
         "Sman__Smp_088950",
@@ -2795,7 +3085,9 @@
     {
       "source_family": "calpain-like",
       "family_labels": [
-        "calpain-like"
+        "Calpain-A/B-like PEF-containing calpain family",
+        "Calpain-family cysteine protease",
+        "Classical PEF-containing calpain family"
       ],
       "reference_ids": [
         "R09",
@@ -2806,7 +3098,7 @@
       "source_count": 41,
       "current_count": 41,
       "source_orthogroups": 4,
-      "current_orthogroups": 4,
+      "current_orthogroups": 3,
       "source_examples": [
         "Sman__Smp_003980",
         "Sman__Smp_089460",
@@ -2820,7 +3112,8 @@
     {
       "source_family": "Src",
       "family_labels": [
-        "Src"
+        "Src",
+        "Src-family non-receptor tyrosine kinase"
       ],
       "reference_ids": [
         "R04",
@@ -2829,7 +3122,7 @@
       ],
       "interpretation": "SmTK3/TK6 literature; individual Smp match unresolved",
       "source_count": 30,
-      "current_count": 30,
+      "current_count": 39,
       "source_orthogroups": 2,
       "current_orthogroups": 2,
       "source_examples": [
@@ -2845,14 +3138,14 @@
     {
       "source_family": "Rho GTPase-like",
       "family_labels": [
-        "Rho GTPase-like"
+        "Rho-family small GTPase"
       ],
       "reference_ids": [
         "R05"
       ],
       "interpretation": "SmRho1 literature; no automatic subtype identification",
       "source_count": 25,
-      "current_count": 25,
+      "current_count": 59,
       "source_orthogroups": 3,
       "current_orthogroups": 3,
       "source_examples": [
@@ -2875,9 +3168,9 @@
       ],
       "interpretation": "Study explicitly reports Smp_128480 and Smp_131700 as PKC-like",
       "source_count": 20,
-      "current_count": 20,
+      "current_count": 13,
       "source_orthogroups": 2,
-      "current_orthogroups": 2,
+      "current_orthogroups": 1,
       "source_examples": [
         "Sman__Smp_128480",
         "Sman__Smp_131700",
@@ -2890,14 +3183,14 @@
     {
       "source_family": "Abl family",
       "family_labels": [
-        "Abl family"
+        "Abl-family non-receptor tyrosine kinase"
       ],
       "reference_ids": [
         "R06"
       ],
       "interpretation": "SmTK6 hybrid context; exact Abl subfamily not automatically inferred",
       "source_count": 19,
-      "current_count": 12,
+      "current_count": 14,
       "source_orthogroups": 2,
       "current_orthogroups": 1,
       "source_examples": [
@@ -2911,7 +3204,7 @@
     {
       "source_family": "integrin alpha",
       "family_labels": [
-        "integrin alpha"
+        "Integrin alpha"
       ],
       "reference_ids": [
         "R01"
@@ -2920,7 +3213,7 @@
       "source_count": 17,
       "current_count": 17,
       "source_orthogroups": 3,
-      "current_orthogroups": 3,
+      "current_orthogroups": 2,
       "source_examples": [
         "Sman__Smp_126140",
         "Sman__Smp_306910"
@@ -2932,16 +3225,16 @@
     {
       "source_family": "MAPK-like",
       "family_labels": [
-        "MAPK-like"
+        "ERK1/2-like MAP kinase family"
       ],
       "reference_ids": [
         "R07"
       ],
       "interpretation": "Study explicitly discusses Smp_047900 and Smp_142050",
       "source_count": 16,
-      "current_count": 16,
+      "current_count": 10,
       "source_orthogroups": 2,
-      "current_orthogroups": 2,
+      "current_orthogroups": 1,
       "source_examples": [
         "Sman__Smp_047900",
         "Sman__Smp_142050",
@@ -2954,7 +3247,8 @@
     {
       "source_family": "PINCH-like",
       "family_labels": [
-        "PINCH-like"
+        "PINCH",
+        "PINCH-family five-LIM focal-adhesion adaptor"
       ],
       "reference_ids": [
         "R02"
@@ -2974,18 +3268,16 @@
     },
     {
       "source_family": "Fatty-acid-binding protein (FABP)-like",
-      "family_labels": [
-        "Fatty-acid-binding protein (FABP)-like"
-      ],
+      "family_labels": [],
       "reference_ids": [
         "R12",
         "R13"
       ],
       "interpretation": "Sm14 literature; Smp_095360 locus correspondence supported, Smp_046800 family context only",
       "source_count": 14,
-      "current_count": 14,
+      "current_count": 0,
       "source_orthogroups": 2,
-      "current_orthogroups": 2,
+      "current_orthogroups": 0,
       "source_examples": [
         "Sman__Smp_046800",
         "Sman__Smp_095360"
@@ -2997,16 +3289,16 @@
     {
       "source_family": "Parvin_like",
       "family_labels": [
-        "Parvin_like"
+        "Parvin family"
       ],
       "reference_ids": [
         "R02"
       ],
       "interpretation": "Pathway-context evidence only; no direct parvin assay from this reference",
       "source_count": 14,
-      "current_count": 14,
+      "current_count": 11,
       "source_orthogroups": 1,
-      "current_orthogroups": 1,
+      "current_orthogroups": 2,
       "source_examples": [
         "Sman__Smp_171530",
         "Sman__Smp_310240"
@@ -3018,7 +3310,7 @@
     {
       "source_family": "kindlin",
       "family_labels": [
-        "kindlin"
+        "Kindlin-family integrin-associated adaptor"
       ],
       "reference_ids": [
         "R01",
@@ -3026,7 +3318,7 @@
       ],
       "interpretation": "Integrin pathway context only",
       "source_count": 14,
-      "current_count": 14,
+      "current_count": 7,
       "source_orthogroups": 1,
       "current_orthogroups": 1,
       "source_examples": [
@@ -3040,7 +3332,8 @@
     {
       "source_family": "talin",
       "family_labels": [
-        "Talin-like"
+        "Talin",
+        "Talin-family integrin-actin adaptor"
       ],
       "reference_ids": [
         "R01",
@@ -3048,9 +3341,9 @@
       ],
       "interpretation": "Integrin pathway context only",
       "source_count": 11,
-      "current_count": 14,
+      "current_count": 21,
       "source_orthogroups": 1,
-      "current_orthogroups": 1,
+      "current_orthogroups": 2,
       "source_examples": [
         "Sman__Smp_167010",
         "Sman__Smp_343540"
@@ -3062,7 +3355,7 @@
     {
       "source_family": "ILK",
       "family_labels": [
-        "ILK"
+        "Integrin-linked kinase, ILK, pseudokinase family"
       ],
       "reference_ids": [
         "R02"
@@ -3082,7 +3375,7 @@
     {
       "source_family": "integrin beta",
       "family_labels": [
-        "integrin beta"
+        "Integrin beta"
       ],
       "reference_ids": [
         "R01",
@@ -3103,7 +3396,7 @@
     {
       "source_family": "Nck",
       "family_labels": [
-        "Nck"
+        "NCK"
       ],
       "reference_ids": [
         "R02"
@@ -3123,7 +3416,7 @@
     {
       "source_family": "FAK",
       "family_labels": [
-        "FAK"
+        "FAK/PTK2-family focal-adhesion tyrosine kinase"
       ],
       "reference_ids": [
         "R01",
@@ -3144,14 +3437,14 @@
     {
       "source_family": "SYK",
       "family_labels": [
-        "SYK"
+        "Syk/ZAP70-family tyrosine kinase"
       ],
       "reference_ids": [
         "R03"
       ],
       "interpretation": "SmTK4 primary study is S. mansoni; only annotated SYK is S. rodhaini",
       "source_count": 1,
-      "current_count": 1,
+      "current_count": 7,
       "source_orthogroups": 1,
       "current_orthogroups": 1,
       "source_examples": [],
@@ -3852,7 +4145,7 @@
       "Library_ID_crosswalk",
       "Supported_family_index"
     ],
-    "unique_proteins": 4359,
+    "unique_proteins": 9338,
     "source_reference_count": 14,
     "source_mapping_count": 27,
     "source_family_count": 19,
@@ -3880,20 +4173,17 @@
       "R21": "bibliography_verified"
     },
     "support_counts": {
-      "unresolved": 1885,
-      "broad supported": 1337,
-      "specific supported": 1123,
-      "ambiguous": 13,
-      "provisional": 1
+      "specific supported": 7652,
+      "unresolved": 1686
     },
     "inputs": {
-      "files/adhesome_candidates_list.xlsx": "8edfdcf39e476042742b39a743221358d63dfb90b7f89ab85c483e376fd494df",
+      "files/main_library/adhesome_candidates_list.xlsx": "5807028e080fea878bc4aa3d4dfeca0e1cac50ead9e45ba39a9a31fd2d83cee5",
       "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
       "data/literature/reference_sources.json": "a968aaacc1d4d2f8d4a6859658fc6275dcd4c2c0545fbf39f76a4ce9f5ed0cd9",
       "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",
-      "adhesome_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
-      "adhesome_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
-      "Target_prioritization.md": "fc3c56b2feae7d79ccff04aecd2fc9a2a048b64113b3382f4600e41ab8d68695"
+      "adhesome_network/orthogroup_concensus_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
+      "adhesome_network/orthogroup_concensus_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
+      "Target_prioritization.md": "ced03892aad59891d2e6b04eb2c0309ced060502d439be896251887e84fcde22"
     }
   },
   "interactions": [

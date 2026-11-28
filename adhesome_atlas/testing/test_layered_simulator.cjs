@@ -71,7 +71,9 @@ async function browserChecks() {
         const errors = [], requests = [];
         page.on('pageerror',error=>errors.push(error.message));
         page.on('request',request=>{if (/^https?:/.test(request.url())) requests.push(request.url());});
-        const html = path.join(ATLAS_ROOT,'adhesome_network','schistosome_integrin_adhesome_hypothesis_simulator.html');
+        const library = path.join(ATLAS_ROOT,'adhesome_network');
+        const revised = path.join(library,'orthogroup_concensus_network');
+        const html = path.join(fs.existsSync(revised)?revised:library,'schistosome_integrin_adhesome_hypothesis_simulator.html');
         await page.goto(pathToFileURL(html).href);
         await page.locator('#depth0 text').first().waitFor();
         assert.equal(await page.locator('#zoneCards .zoneCard').count(),3);

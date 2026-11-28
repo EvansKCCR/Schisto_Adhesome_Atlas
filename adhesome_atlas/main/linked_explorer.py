@@ -2,6 +2,7 @@
 from html import escape
 import json
 from design_system import network_style
+from library_refresh import family_key
 
 
 NODE_SCENARIOS = {
@@ -106,9 +107,11 @@ window.atlasPublishContext?.(true);
 _SIMULATOR_BRIDGE = r'''
 <script>
 const atlasNodeScenarios=__SCENARIOS__;
+const atlasFamilyKeys=__FAMILY_KEYS__;
 function candidateScenario(value){
  const origin=atlasNodeScenarios[value.node]||{controls:{},module:'mechanics',stage:'Family context',note:'No family-specific perturbation is present in the current library. The structural baseline is displayed.'};
- let originControls={...origin.controls},notes=[];const normalize=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ let originControls={...origin.controls},notes=[];
+ const normalize=name=>atlasFamilyKeys[name]||name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const nodes=new Set((value.highlighted_path?.nodes||[]).map(normalize)),pathControls={};
  const usePath=value.path_enabled!==false&&value.highlighted_path;
  if(usePath){
@@ -155,10 +158,18 @@ def _inject_before_body(html, extension):
     return html.replace('</body>', extension + '</body>', 1)
 
 
-def linked_explorer_html(map_html, simulator_html):
+def linked_explorer_html(map_html, simulator_html, families=()):
     map_html=_inject_before_body(map_html,_MAP_BRIDGE)
-    scenarios=json.dumps(NODE_SCENARIOS,ensure_ascii=False).replace('<','\\u003c')
-    simulator_html=_inject_before_body(simulator_html,_SIMULATOR_BRIDGE.replace('__SCENARIOS__',scenarios))
+    scenarios=dict(NODE_SCENARIOS)
+    by_key={family_key(label):scenario for label,scenario in NODE_SCENARIOS.items()}
+    for family in sorted(set(families)):
+        match=by_key.get(family_key(family))
+        if match:scenarios[family]=match
+    encoded_scenarios=json.dumps(scenarios,ensure_ascii=False).replace('<','\\u003c')
+    labels=set(families)|set(scenarios)|{'AKT_like','MAPK_like','actin conventional'}
+    keys=json.dumps({label:family_key(label) for label in sorted(labels)},ensure_ascii=False).replace('<','\\u003c')
+    bridge=_SIMULATOR_BRIDGE.replace('__SCENARIOS__',encoded_scenarios).replace('__FAMILY_KEYS__',keys)
+    simulator_html=_inject_before_body(simulator_html,bridge)
     return _VIEWER_HTML.replace('</head>',network_style()+'</head>').replace('__MAP_FRAME__',escape(map_html,quote=True)).replace('__SIM_FRAME__',escape(simulator_html,quote=True))
 
 

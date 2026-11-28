@@ -138,6 +138,8 @@ def tip_metadata(folder, candidates=None, root=None):
     tip_path=companion_path(folder,'tips.tsv')
     tips=pd.read_csv(tip_path,sep='\t',dtype=str).fillna('') if tip_path.exists() else pd.DataFrame(
         [{'sequence_id':node.name} for node in layout(root)[2]] if root is not None else [],columns=['sequence_id'])
+    if 'sequence_id' not in tips:
+        raise ValueError('tips.tsv requires a sequence_id column.')
     if 'species' not in tips:
         tips['species']=tips['panel_label'] if 'panel_label' in tips else tips.sequence_id.map(lambda name:name.partition('__')[0])
     if 'length' not in tips and 'length_aa' in tips: tips['length']=tips.length_aa
@@ -150,11 +152,37 @@ def tip_metadata(folder, candidates=None, root=None):
 
 def read_group(folder, candidates=None):
     root = parse_newick(companion_path(folder,'inference/gene_tree.treefile').read_text(encoding='utf-8'))
+    leaves=[node.name for node in layout(root)[2]]
+    if any(not tip for tip in leaves) or len(leaves)!=len(set(leaves)):
+        raise ValueError('Tree tips must have unique, nonempty IDs.')
     tips=tip_metadata(folder,candidates,root)
-    tips['in_tree']=tips.sequence_id.isin({node.name for node in layout(root)[2]})
+    if tips.sequence_id.eq('').any() or tips.sequence_id.duplicated().any():
+        raise ValueError('tips.tsv must have unique, nonempty sequence_id values.')
+    tips['in_tree']=tips.sequence_id.isin(leaves)
     branch_path=companion_path(folder,'inference/branch_evidence.tsv')
     branches=pd.read_csv(branch_path,sep='\t',dtype=str).fillna('') if branch_path.exists() else pd.DataFrame(columns=['branch_id','support_label','tip_ids','interpretation'])
+    if not {'branch_id','support_label','tip_ids','interpretation'}<=set(branches):
+        raise ValueError('branch_evidence.tsv requires branch_id, support_label, tip_ids and interpretation columns.')
     return root,tips,branches
+
+
+def candidate_tree_index(root, candidates):
+    """Link valid trees by exact tip accession and check orthogroup runs against the catalogue."""
+    by_id=candidates.drop_duplicates('sequence_id').set_index('sequence_id').orthogroup.to_dict()
+    matches={}
+    folders,_,_=discover_trees(root)
+    for folder in folders:
+        try:
+            tree,_,_=read_group(folder,candidates)
+        except (OSError,ValueError,KeyError,AttributeError):
+            continue
+        group=folder.name
+        is_og=re.fullmatch(r'OG\d+',group) is not None and tree_collection(folder)!=FAMILY_COLLECTION
+        relative=companion_path(folder,'inference/gene_tree.treefile').relative_to(root).as_posix()
+        for leaf in layout(tree)[2]:
+            if leaf.name in by_id and (not is_og or by_id[leaf.name]==group):
+                matches.setdefault(leaf.name,[]).append(relative)
+    return matches
 
 def tree_collection(folder):
     """Use recorded analysis provenance, not candidate names, to group trees."""
@@ -191,8 +219,11 @@ def tree_records(folders, candidates=None):
     for folder in folders:
         family_run=tree_collection(folder)==FAMILY_COLLECTION
         if family_run:
-            metadata,_=family_run_metadata(folder,candidates)
-            families=metadata['families'];groups=metadata['source_orthogroups']
+            try:
+                metadata,_=family_run_metadata(folder,candidates)
+                families=metadata['families'];groups=metadata['source_orthogroups']
+            except (OSError,ValueError):
+                families=[folder.name];groups=[]
         else:
             families=sorted(set(candidates.loc[candidates.orthogroup.eq(folder.name),'family'].dropna())) if candidates is not None else []
             groups=[folder.name]
@@ -292,6 +323,16 @@ def phylogeny_panel(candidates=None,app_url=None):
     if not folders: st.info('No gene_tree.treefile or tree.treefile is present yet. To be updated when additional phylogeny files are available.'); return
     info=tree_records(folders,candidates)
     route_group=st.session_state.pop('phylogeny_route_group',None)
+    route_protein=st.query_params.get('protein','')
+    protein_trees=(candidate_tree_index(ROOT,candidates).get(route_protein,[])
+                   if route_protein and candidates is not None else [])
+    if protein_trees and st.session_state.get('phylogeny_link_protein')!=route_protein:
+        routed=next(record for record in info if companion_path(
+            record['folder'],'inference/gene_tree.treefile').relative_to(ROOT).as_posix() in protein_trees)
+        st.session_state['phylogeny_level']=routed['level']
+        scope='family' if routed['level']==FAMILY_VIEW else 'orthogroup'
+        st.session_state['phylogeny_'+scope+'_query']=route_protein
+        st.session_state['phylogeny_link_protein']=route_protein
     if route_group:
         routed=next((r for r in info if r['orthogroup']==route_group),None)
         level=routed['level'] if routed else ORTHOGROUP_VIEW
@@ -317,6 +358,9 @@ def phylogeny_panel(candidates=None,app_url=None):
         tips_path=companion_path(record['folder'],'tips.tsv')
         text=record['orthogroup']+' '+record['families']
         if tips_path.exists(): text+=' '+tips_path.read_text(encoding='utf-8')
+        tree=companion_path(record['folder'],'inference/gene_tree.treefile')
+        if query==route_protein and tree.relative_to(ROOT).as_posix() in protein_trees:
+            filtered.append(record);continue
         if not query or query.casefold() in text.casefold(): filtered.append(record)
     st.caption(f'{len(filtered)} of {len(active)} trees in this collection')
     if not filtered: st.info('No matching phylogenetic groups.');return

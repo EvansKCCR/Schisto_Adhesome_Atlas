@@ -6,13 +6,14 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from data import ROOT
+from atlas_paths import candidate_workbook, consensus_root
 from figure_exports import plotly_chart
 from reconstruction import topology,network_matrices
 from consensus_view import build_view_model,consensus_network_html,layout_table,layout_signature
 from topological_clustering import clustering_panel
 from library_refresh import reference_family_edges,family_key
 
-NET=ROOT/'adhesome_network'
+NET=consensus_root(ROOT)
 PROJECTION_VERSION='consensus-projection-4'
 
 def build_consensus(candidates,reference=None):
@@ -85,7 +86,7 @@ def consensus_panel(candidates,literature=None):
     metrics,graph=measured(nodes,edges)
     for col,label,value in zip(st.columns(4),['Orthogroups','Candidate proteins','Projected pairs','Communities'],[len(nodes),members[members.orthogroup.isin(nodes.identifier)].sequence_id.nunique(),graph.number_of_edges(),metrics.community.nunique()]): col.metric(label,value)
     connected=sum(degree>0 for _,degree in graph.degree())
-    st.caption(f'{connected:,} connected orthogroups · {len(nodes)-connected:,} unconnected orthogroups. Node membership retains all selected grades; D/unassigned records do not transfer reference-family edges. Use Hide unconnected consensus nodes to focus on the connected network.')
+    st.caption(f'{connected:,} connected orthogroups · {len(nodes)-connected:,} unconnected orthogroups. All selected grades contribute to node membership. Specific or broad family support determines reference-family transfer.')
     section=st.selectbox('Network analysis section',['Interactive network','Centrality & matrices','Topological clustering','Evidence & downloads'])
     if section=='Interactive network':
         @st.cache_data(show_spinner='Organizing annotation-informed network regions…',max_entries=8)
@@ -119,7 +120,7 @@ def consensus_panel(candidates,literature=None):
     if section=='Evidence & downloads':
         st.dataframe(edges,width='stretch',hide_index=True)
         for label,frame,name in [('Orthogroup centrality',metrics,'orthogroup_centrality.csv'),('Projected reference evidence',edges,'orthogroup_reference_edges.csv'),('Candidate membership',members[members.orthogroup.isin(nodes.identifier)],'orthogroup_members.csv')]:st.download_button('Download '+label,frame.to_csv(index=False),name)
-        files=[NET/'Schistosome_human_reference_family_edges.csv',NET/'Schistosome_human_gene_family_crosswalk.csv',NET/'interactions.csv',ROOT/'files/adhesome_candidates_list.xlsx']
+        files=[NET/'Schistosome_human_reference_family_edges.csv',NET/'Schistosome_human_gene_family_crosswalk.csv',NET/'interactions.csv',candidate_workbook(ROOT)]
         st.download_button('Download projection provenance',json.dumps({'model':'Metazoan family projection onto current orthogroups',
             'projection_version':PROJECTION_VERSION,'edge_rule':'Audited specific or broad support at both ends in a shared species; no self-loops',
             'grades':grades,'species':species,'families':families,'inputs':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}},indent=2),'consensus_provenance.json')

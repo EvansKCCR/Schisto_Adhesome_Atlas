@@ -47,6 +47,7 @@ def reference_mapping(root):
 def support_state(frame):
     if 'family_support_level' in frame:
         state=frame.family_support_level.fillna('').astype(str).str.strip().str.casefold().str.replace(r'[-_]+',' ',regex=True).str.replace(r'\s+',' ',regex=True)
+        state=state.replace({'specific family resolved':'specific supported','specific family unresolved':'unresolved'})
         return state.where(state.isin(SUPPORT_STATES),'unresolved')
     # Compatibility for historical imports without an explicit family-support field.
     return frame.grade.map({'A':'specific supported','B':'broad supported','C':'provisional'}).fillna('unresolved')

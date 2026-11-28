@@ -1,0 +1,251 @@
+"""Candidate-level network from the curated node, edge and motif evidence tables."""
+
+from html import escape
+from pathlib import Path
+
+import networkx as nx
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from atlas_paths import WEIGHTED_LIBRARY
+from candidate_profiles import atlas_url
+from figure_exports import plotly_chart
+
+NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
+EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
+SOURCE, TARGET = 'Source_protein_id', 'Target_protein_id'
+WEIGHT = 'Edge_floor_estimate_0_100'
+
+# Rule IDs directly addressing the complementary features in each edge template.
+# An empty endpoint means the specific motif library has no matching rule for it.
+REQUIREMENTS = {
+    'ET001': ('ITGA_FG_GAP ITGA_TM', 'ITGB_BETA_I ITGB_TM_TAIL'),
+    'ET002': ('ITGB_NPXY_PROX ITGB_TM_TAIL', 'TLN_FERM_F3'),
+    'ET003': ('ITGB_NXXY_DIST ITGB_TM_TAIL', 'KINDLIN_FERM'),
+    'ET004': ('TLN_VBS', 'VCL_HEAD'),
+    'ET005': ('VCL_TAIL_ACTIN', 'ACTIN_FOLD'),
+    'ET006': ('ACTN_CH1_CH2', 'ACTIN_FOLD'),
+    'ET007': ('ILK_ANK', 'PINCH_LIM1'),
+    'ET008': ('ILK_PSEUDOK', 'PARVIN_CH2'),
+    'ET009': ('PINCH_LIM4', 'NCK_SH3_3'),
+    'ET010': ('ITGB_TM_TAIL', 'ILK_ANK'),
+    'ET011': ('ITGB_SYK_SITE', 'SYK_SH2_TANDEM'),
+    'ET012': ('FAK_AUTOPHOS', 'SRC_SH2'),
+    'ET013': ('FAK_FAT', 'PAX_LD PAX_LIM'),
+    'ET014': ('PAX_Y', 'SRC_KIN'),
+    'ET015': ('PAX_LD', 'VCL_HEAD'),
+    'ET016': ('PAX_LD4', 'GIT_PAX_BD'),
+    'ET017': ('GIT_SHD', 'PIX_GIT_BD'),
+    'ET018': ('DOCK_DHR2', 'RHO_GTPASE'),
+    'ET019': ('PIX_DH_PH', 'RHO_GTPASE'),
+    'ET020': ('RHO_RHOA', 'ROCK_RBD'),
+    'ET021': ('ROCK_KIN', ''),
+    'ET022': ('COFILIN_ADFH', 'ACTIN_FOLD'),
+    'ET023': ('CORT_NTA_DDW', 'ARP2_ARP3'),
+    'ET024': ('CORT_NTA_DDW', 'ARP2_ARP3'),
+    'ET025': ('WASP_VCA', 'ARP2_ARP3'),
+    'ET026': ('WASP_VCA', 'ARP2_ARP3'),
+    'ET027': ('VASP_EVH2', 'ACTIN_FOLD'),
+    'ET028': ('PIPK_KIN', 'TLN_PIP2'),
+    'ET029': ('PI3K_P110', 'AKT_PH'),
+    'ET032': ('RAS_GTPASE', 'RAF_RBD'),
+    'ET033': ('RAF_KIN', 'ERK_KIN'),
+    'ET034': ('CALPAIN_CYS', 'TLN_CALPAIN'),
+    'ET035': ('TENSIN_PTB', 'ITGB_TM_TAIL'),
+    'ET036': ('SRCIN1_PRO', 'SRC_SH3'),
+}
+
+LAYERS = {
+    'Extracellular interface': 'ADAM',
+    'Adhesion receptors': 'ITGA ITGB',
+    'Strict core adhesome': 'TLN TLN_PARTIAL KINDLIN VCL PAX_CAND FAK SRC SYK ILK PINCH PARVIN',
+    'Core-supporting actin module': 'ACTN VASP COFILIN PROFILIN ACTIN MYOII MYO_UNCONV CORTACTIN ARP2 ARP3 ARPC2 WASP',
+    'Structural adhesome': '',
+    'Expanded regulatory module': 'NCK GRB2 PI3K PI3K_II PIPK GIT PIX_PARTIAL DOCK SRCIN1 RHO_FAMILY RAS ROCK PAK TENSIN CALPAIN',
+    'Specialized downstream branches': 'AKT ERK RAF RAB5 RAB11 TUBULIN',
+    'Cellular outputs / phenotypes': '',
+}
+ROLE_LAYER = {role: layer for layer, roles in LAYERS.items() for role in roles.split()}
+COLORS = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
+EDGE_COLORS = {'E1':'#14644c','E2':'#574696','E3':'#ab611e','E4':'#999ba4'}
+
+
+def motif_trace(motifs, protein, requirement):
+    subset = motifs.get(protein)
+    return ' | '.join(
+        f'{rule}: ' + (' / '.join(sorted(subset.get(rule, ()))) if subset and rule in subset else 'unassessed')
+        for rule in requirement.split()
+    ) or 'No specific rule mapped'
+
+
+def build_weighted_network(root, candidates, motifs):
+    folder = Path(root) / WEIGHTED_LIBRARY
+    nodes = pd.read_csv(folder / NODE_FILE, keep_default_na=False)
+    edges = pd.read_csv(folder / EDGE_FILE, keep_default_na=False)
+    if nodes.protein_id.duplicated().any() or edges.Edge_ID.duplicated().any():
+        raise ValueError('Weighted source tables require unique candidate and edge IDs.')
+    for column, ceiling in [('Architecture_points_40',40),('Functional_domain_points_35',35),
+                            ('Current_evidence_floor_75',75),('Potential_score_after_sequence_check_100',100)]:
+        if not pd.to_numeric(nodes[column]).between(0, ceiling).all():
+            raise ValueError(f'Weighted node column {column} is outside its published scale.')
+    if not pd.to_numeric(edges[WEIGHT]).between(0,100).all():
+        raise ValueError('Weighted edge floors must be between 0 and 100.')
+    catalogue = candidates.drop_duplicates('sequence_id').set_index('sequence_id')
+    missing = set(nodes.protein_id) - set(catalogue.index)
+    endpoints = set(edges[SOURCE]) | set(edges[TARGET])
+    if missing or endpoints - set(nodes.protein_id):
+        raise ValueError('Weighted source IDs do not resolve to the current catalogue and node table.')
+    for col, field in [('Species','species'),('Orthogroup','orthogroup'),('putative_audited_family','family'),
+                       ('protein_name','candidate_annotation'),('Review_status','Review_status'),
+                       ('Length_aa','length'),('Current_adhesome_tier','Adhesome_tier'),
+                       ('Current_final_selection','Final_conservation_selection'),('Library_grade','grade'),
+                       ('Library_assignment_confidence','assignment_confidence')]:
+        nodes[col] = nodes.protein_id.map(catalogue[field])
+    if not edges[SOURCE].map(catalogue.species).eq(edges.Species).all() or not edges[TARGET].map(catalogue.species).eq(edges.Species).all():
+        raise ValueError('Weighted edge species do not match their candidate endpoints.')
+    for field in ('architecture','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0',
+                  'Schisto_literature_evidence_class','Schisto_literature_evidence_interpretation',
+                  'Schisto_literature_source_URLs'):
+        if field in catalogue:
+            nodes[field] = nodes.protein_id.map(catalogue[field])
+    for prefix, column in [('Source',SOURCE),('Target',TARGET)]:
+        for suffix, field in [('protein_name','candidate_annotation'),('family','family'),('orthogroup','orthogroup')]:
+            edges[f'{prefix}_{suffix}'] = edges[column].map(catalogue[field])
+    nodes['Blueprint layer'] = nodes.Network_role.map(ROLE_LAYER).fillna('Specialized downstream branches')
+    evidence = motifs[motifs.sequence_id.isin(nodes.protein_id)].copy()
+    rules = {}
+    for (protein,rule), group in evidence.groupby(['sequence_id','rule_id']):
+        rules.setdefault(protein,{})[rule] = set(group.evaluation_status+' / '+group.context_status)
+    nodes['Specific rule count'] = nodes.protein_id.map(lambda pid:len(rules.get(pid,{})))
+    nodes['Specific rule evidence'] = nodes.protein_id.map(
+        lambda pid:motif_trace(rules,pid,' '.join(sorted(rules[pid]))) if pid in rules else '')
+    edges['Evidence class'] = edges.Edge_confidence.str.split(':').str[0]
+    for index,(side,column) in enumerate([('Source',SOURCE),('Target',TARGET)]):
+        edges[f'{side} rule trace'] = [motif_trace(rules,protein,REQUIREMENTS.get(template,('',''))[index])
+                                      for protein,template in zip(edges[column],edges.Template_ID)]
+
+    from phylogeny_view import candidate_tree_index
+    tree_index = candidate_tree_index(root,catalogue.reset_index())
+    nodes['Phylogenetic tree matches'] = nodes.protein_id.map(lambda pid:' | '.join(tree_index.get(pid,())))
+    for side,column in [('Source',SOURCE),('Target',TARGET)]:
+        edges[f'{side} phylogenetic trees'] = edges[column].map(lambda pid:' | '.join(tree_index.get(pid,())))
+    return nodes,edges,evidence
+
+
+def graph_metrics(nodes, edges):
+    graph = nx.DiGraph()
+    graph.add_nodes_from(nodes.protein_id)
+    for source, target, weight in edges[[SOURCE,TARGET,WEIGHT]].itertuples(index=False,name=None):
+        if source != target:
+            graph.add_edge(source,target,weight=max(float(weight),graph.get_edge_data(source,target,{}).get('weight',0)))
+    undirected = graph.to_undirected()
+    communities = list(nx.community.greedy_modularity_communities(undirected)) if graph.number_of_edges() else [{n} for n in graph]
+    module = {node:i for i,community in enumerate(communities,1) for node in community}
+    return pd.DataFrame({
+        'protein_id':list(graph),'in_degree':dict(graph.in_degree()).values(),
+        'out_degree':dict(graph.out_degree()).values(),'weighted_in_strength':dict(graph.in_degree(weight='weight')).values(),
+        'weighted_out_strength':dict(graph.out_degree(weight='weight')).values(),
+        'betweenness':list(nx.betweenness_centrality(graph).values()),
+        'closeness_out':list(nx.closeness_centrality(graph.reverse(copy=False)).values()),
+        'community_undirected':[module[node] for node in graph],
+    })
+
+
+def network_plot(nodes,edges,focus):
+    fig = go.Figure()
+    positions = {}
+    for level,layer in enumerate(LAYERS,1):
+        group = nodes[nodes['Blueprint layer'].eq(layer)].sort_values(['Network_role','protein_id'])
+        if group.empty:
+            continue
+        for i,pid in enumerate(group.protein_id,1):
+            positions[pid] = (i/(len(group)+1),-level)
+    neighbors = {focus} | set(edges.loc[edges[SOURCE].eq(focus),TARGET]) | set(edges.loc[edges[TARGET].eq(focus),SOURCE])
+    for kind, group in edges.groupby('Evidence class'):
+        xs,ys = [],[]
+        color = EDGE_COLORS.get(kind,'#777')
+        for a,b,weight in group[[SOURCE,TARGET,WEIGHT]].itertuples(index=False,name=None):
+            x,y = positions[a]; tx,ty = positions[b]
+            xs.extend([x,tx,None]);ys.extend([y,ty,None])
+            if focus in (a,b) and a!=b:
+                fig.add_annotation(x=tx,y=ty,ax=x,ay=y,xref='x',yref='y',axref='x',ayref='y',
+                                   text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=1+weight/45,
+                                   standoff=7,startstandoff=6)
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,line={'width':1.3,'color':color},
+                                 opacity=.28 if focus else .55,hoverinfo='skip'))
+    for level,layer in enumerate(LAYERS,1):
+        group = nodes[nodes['Blueprint layer'].eq(layer)]
+        if group.empty:
+            continue
+        coords = [positions[pid] for pid in group.protein_id]
+        labels = [f'{escape(row.protein_name)}<br>{escape(row.protein_id)}<br>{escape(row.Orthogroup)} · {row.Current_evidence_floor_75}/75'
+                  for row in group.itertuples()]
+        fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],name=layer,
+            mode='markers',text=labels,hovertemplate='%{text}<extra></extra>',customdata=group.protein_id,
+            marker={'color':COLORS[level-1],'size':[17 if pid==focus else 9+score/12 for pid,score in zip(group.protein_id,group.Current_evidence_floor_75)],
+                    'opacity':[1 if not focus or pid in neighbors else .32 for pid in group.protein_id],
+                    'line':{'color':'white','width':1.2}}))
+    fig.update_layout(height=610,font_color='#000',plot_bgcolor='#fff',dragmode='pan',
+                      xaxis={'visible':False,'range':[0,1]},yaxis={'tickvals':[-i for i in range(1,9)],
+                      'ticktext':list(LAYERS),'range':[-8.5,-.5],'gridcolor':'#e7e6ef'},
+                      margin={'t':16,'b':20,'r':20},legend={'orientation':'h','y':-.02})
+    return fig
+
+
+@st.cache_data(show_spinner='Matching the weighted network to current evidence…',max_entries=2)
+def cached_network(root,signature,_candidates,_motifs):
+    return build_weighted_network(root,_candidates,_motifs)
+
+
+def weighted_panel(root,signature,candidates,motifs,app_url):
+    st.subheader('Evidence-Weighted Schistosoma Adhesome Network')
+    st.caption('Candidate pairs retain the curated protein-level edge templates, confidence classes and weight estimates. Motif rule traces describe the corresponding requirements at each endpoint. A context match does not establish binding or change the reported weight.')
+    try:
+        nodes,edges,evidence = cached_network(root,signature,candidates,motifs)
+    except (OSError,ValueError,KeyError) as error:
+        st.info(f'The weighted network needs readable source tables. {error}')
+        return
+    with st.expander('Blueprint and evidence scales'):
+        folder = Path(root)/WEIGHTED_LIBRARY
+        st.download_button('Download the conceptual architecture diagram',
+                           (folder/'network_mermaid_diagram.png').read_bytes(),'network_mermaid_diagram.png','image/png')
+        st.code((folder/'network_blueprint.txt').read_text(encoding='utf-8'),language='mermaid')
+        st.write('Architecture contributes up to 40 points and functional domains up to 35. The source reserves up to 25 points for sequence and motif checks. Blank motif points stay blank. Edge floor estimates use the reported 0–100 scale. Pathway-only records appear in the evidence table.')
+    left,right = st.columns(2)
+    options = sorted(nodes.Species.unique())
+    species = left.selectbox('Weighted network species', [*options,'All species'])
+    classes = right.multiselect('Edge evidence classes', ['E1','E2','E3','E4'], default=['E1','E2','E3'])
+    if species != 'All species':
+        nodes = nodes[nodes.Species.eq(species)]
+        edges = edges[edges.Species.eq(species)]
+    selected = edges[edges['Evidence class'].isin(classes)]
+    links = selected[~selected.Edge_confidence.str.contains('pathway-only|not network-ready',regex=True)]
+    if st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates') and not links.empty:
+        nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
+    for col,label,value in zip(st.columns(4),['Candidates','Network edges','Evidence records','Candidates with specific rules'],
+                               [len(nodes),len(links),len(selected),int(nodes['Specific rule count'].gt(0).sum())]):
+        col.metric(label,value)
+    section = st.radio('Weighted network section',['Network','Node and edge evidence','Centrality and clustering'],
+                       horizontal=True,key='weighted_section')
+    labels = nodes.set_index('protein_id').protein_name.to_dict()
+    focus = st.selectbox('Inspect a candidate', ['']+list(labels),format_func=lambda pid:f'{labels[pid]} · {pid}' if pid else 'All visible candidates')
+    if section=='Network':
+        plotly_chart(network_plot(nodes,links,focus),width='stretch')
+    elif section=='Centrality and clustering':
+        st.caption('Directed centrality uses hop distances. Strength sums the reported weights. Communities use modularity on the undirected topology.')
+        metrics = graph_metrics(nodes,links)
+        st.dataframe(metrics,hide_index=True,width='stretch')
+        st.download_button('Download weighted topology',metrics.to_csv(index=False),'weighted_topology.csv','text/csv')
+    if focus:
+        st.link_button('Open candidate dossier ↗',atlas_url(app_url,'Protein dossier',focus))
+        st.dataframe(nodes[nodes.protein_id.eq(focus)],hide_index=True,width='stretch')
+        st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
+        selected = selected[selected[SOURCE].eq(focus)|selected[TARGET].eq(focus)]
+    if section=='Node and edge evidence' or focus:
+        if not focus:
+            st.dataframe(nodes,hide_index=True,width='stretch')
+        st.dataframe(selected,hide_index=True,width='stretch')
+    c,d = st.columns(2)
+    c.download_button('Download node evidence',nodes.to_csv(index=False),'weighted_nodes.csv','text/csv')
+    d.download_button('Download edge evidence',selected.to_csv(index=False),'weighted_edges.csv','text/csv')

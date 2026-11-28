@@ -1,0 +1,284 @@
+flowchart TD
+
+%% =========================
+%% LAYER 1: ECM / EXTRACELLULAR
+%% =========================
+subgraph L1["Layer 1. Extracellular interface"]
+    ECM1["Fibronectin-like ECM ligands"]
+    ECM2["Laminin / collagen-like ECM"]
+    ECM3["Extracellular remodelers<br/>MMP / ADAM / peroxidasin-like"]
+    ECM4["Ig/LRR/peroxidasin-like<br/>extracellular proteins"]
+end
+
+%% =========================
+%% LAYER 2: RECEPTORS
+%% =========================
+subgraph L2["Layer 2. Adhesion receptors"]
+    ITGA["Integrin α candidates"]
+    ITGB["Integrin β candidates"]
+    SYN["Syndecan-like receptors"]
+    SURF["Auxiliary adhesion receptors<br/>Ig-superfamily / surface adhesion proteins"]
+end
+
+%% =========================
+%% LAYER 3: STRICT CORE ADHESOME
+%% =========================
+subgraph L3["Layer 3. Strict core adhesome"]
+    TLN["Talin"]
+    KIND["Kindlin"]
+    VCL["Vinculin"]
+    PXN["Paxillin"]
+    FAK["FAK"]
+    SRC["Src / Syk-family kinases"]
+    ILK["ILK<br/>(pseudokinase scaffold)"]
+    PINCH["PINCH"]
+    PARVIN["Parvin"]
+end
+
+%% =========================
+%% LAYER 4: CORE-SUPPORTING ACTIN MODULE
+%% =========================
+subgraph L4["Layer 4. Core-supporting actin module"]
+    ACTN["α-Actinin"]
+    FLN["Filamin"]
+    ZYX["Zyxin"]
+    VASP["VASP / Ena-like"]
+    CFL["Cofilin"]
+    CORO["Coronin"]
+    PROF["Profilin"]
+    ACT["Actin"]
+    MYO2["Class-II myosin heavy chain"]
+    MYOU["Unconventional myosin"]
+end
+
+%% =========================
+%% LAYER 5: STRUCTURAL ADHESOME
+%% =========================
+subgraph L5["Layer 5. Structural adhesome"]
+    PLEC["Plectin-like proteins"]
+    SUPV["Supervillin / spectrin-like proteins"]
+    IGMULTI["Multi-Ig adhesion proteins"]
+    ECMREC["Structural ECM-associated receptors"]
+end
+
+%% =========================
+%% LAYER 6: EXPANDED REGULATORY MODULE
+%% =========================
+subgraph L6["Layer 6. Expanded regulatory module"]
+    DAB2IP["DAB2IP-like / SynGAP-like RasGAPs"]
+    SRCIN1["SRCIN1-like adaptor"]
+    PI3K["PI3K"]
+    PIP5K["PIP5K / PIPKI-like kinase"]
+    PLCG["PLCγ"]
+    PTEN["PTEN"]
+    PKA["PKA / calcineurin / PP5 / PPM phosphatases"]
+    CRK["Crk / SH2-SH3 adaptors"]
+    GITPIX["GIT / β-PIX"]
+    DOCK["DOCK-family GEF"]
+    GEFH1["GEF-H1"]
+    LARG["LARG / ARHGEF12"]
+    DLC["DLC-like RhoGAP"]
+    P190["p190RhoGAP-like"]
+    IQGAP["IQGAP-like scaffold"]
+end
+
+%% =========================
+%% LAYER 7: SPECIALIZED BRANCHES
+%% =========================
+subgraph L7["Layer 7. Specialized downstream branches"]
+    LIPID["Lipid-signaling branch"]
+    MECH["Mechanosensing / mechanotransduction"]
+    ACTBR["Actin organization branch"]
+    MT["Microtubule organization & trafficking"]
+    SURV["Survival & proliferation"]
+    ENDO["Endocytic & recycling trafficking"]
+    IFA["Intermediate filament anchorage"]
+end
+
+%% =========================
+%% LAYER 8: OUTPUTS / PHENOTYPES
+%% =========================
+subgraph L8["Layer 8. Cellular outputs / phenotypes"]
+    MIG["Migration / spreading"]
+    FORCE["Force transmission"]
+    ECMREM["ECM remodeling"]
+    VES["Receptor trafficking"]
+    ANO["Survival / anoikis resistance"]
+    REPRO["Schistosome reproductive-cell signaling"]
+end
+
+%% =========================
+%% ECM TO RECEPTORS
+%% =========================
+ECM1 --> ITGA
+ECM1 --> ITGB
+ECM2 --> ITGA
+ECM2 --> ITGB
+ECM3 -.matrix remodeling.-> ECM1
+ECM3 -.matrix remodeling.-> ECM2
+ECM4 --> SURF
+SYN --> ITGB
+
+%% =========================
+%% RECEPTORS TO CORE
+%% =========================
+ITGA --> ITGB
+ITGB --> TLN
+ITGB --> KIND
+ITGB --> FAK
+ITGB --> ILK
+SURF -.associated signaling.-> FAK
+
+%% =========================
+%% CORE SCAFFOLDING
+%% =========================
+TLN --> VCL
+TLN --> ACT
+KIND --> ILK
+ILK --> PINCH
+ILK --> PARVIN
+PINCH --- PARVIN
+PXN --> FAK
+FAK --> SRC
+SRC --> PXN
+PXN --> CRK
+PXN --> GITPIX
+VCL --> ACT
+PARVIN --> ACT
+
+%% =========================
+%% CORE TO ACTIN MODULE
+%% =========================
+TLN --> ACTN
+VCL --> ACTN
+VCL --> FLN
+PXN --> ZYX
+ZYX --> VASP
+VASP --> ACT
+ACTN --> ACT
+FLN --> ACT
+CFL --> ACT
+CORO --> ACT
+PROF --> ACT
+MYO2 --> ACT
+MYOU --> ACT
+
+%% =========================
+%% CORE TO STRUCTURAL ADHESOME
+%% =========================
+VCL --> SUPV
+ACT --> PLEC
+PLEC --> IFA
+IGMULTI --> SURF
+ECMREC --> ITGB
+
+%% =========================
+%% REGULATORY CONNECTIONS
+%% =========================
+FAK --> PI3K
+FAK --> PLCG
+FAK --> CRK
+SRC --> PI3K
+SRC --> PLCG
+SRC --> DAB2IP
+SRC --> SRCIN1
+PI3K --> PIP5K
+PI3K --> PTEN
+CRK --> DOCK
+GITPIX --> ACTBR
+DOCK --> ACTBR
+GEFH1 --> ACTBR
+LARG --> ACTBR
+DLC --> ACTBR
+P190 --> ACTBR
+IQGAP --> ACTBR
+PKA --> MECH
+
+%% =========================
+%% BRANCHES
+%% =========================
+PIP5K --> LIPID
+PI3K --> LIPID
+PLCG --> LIPID
+PTEN -.negative regulation.-> LIPID
+
+TLN --> MECH
+VCL --> MECH
+PXN --> MECH
+FAK --> MECH
+MYO2 --> MECH
+
+ACT --> ACTBR
+ACTN --> ACTBR
+FLN --> ACTBR
+ZYX --> ACTBR
+VASP --> ACTBR
+DOCK --> ACTBR
+GITPIX --> ACTBR
+GEFH1 --> ACTBR
+LARG --> ACTBR
+DLC --> ACTBR
+P190 --> ACTBR
+IQGAP --> ACTBR
+
+FAK --> MT
+PXN --> MT
+SRC --> MT
+
+FAK --> SURV
+SRC --> SURV
+PI3K --> SURV
+PTEN -.negative regulation.-> SURV
+
+ITGB --> ENDO
+PXN --> ENDO
+MT --> ENDO
+
+PLEC --> IFA
+ITGB --> IFA
+
+ECM3 --> ECMREM
+FAK --> ECMREM
+MT --> ECMREM
+
+%% =========================
+%% OUTPUTS
+%% =========================
+ACTBR --> MIG
+MECH --> FORCE
+ECMREM --> ECMREM
+ENDO --> VES
+SURV --> ANO
+MECH --> REPRO
+SURV --> REPRO
+
+%% =========================
+%% ANCHOR SUBMODULE HIGHLIGHTS
+%% =========================
+subgraph Anchors["Anchor adhesome submodules"]
+    A1["Integrin activation<br/>Integrin β - Talin - Kindlin"]
+    A2["ILK-PINCH-Parvin scaffold"]
+    A3["FAK-Src-Paxillin signaling"]
+    A4["Talin-Vinculin mechanotransduction"]
+    A5["Actin force module"]
+end
+
+ITGB -.defines.-> A1
+TLN -.defines.-> A1
+KIND -.defines.-> A1
+
+ILK -.defines.-> A2
+PINCH -.defines.-> A2
+PARVIN -.defines.-> A2
+
+FAK -.defines.-> A3
+SRC -.defines.-> A3
+PXN -.defines.-> A3
+
+TLN -.defines.-> A4
+VCL -.defines.-> A4
+
+ACTN -.defines.-> A5
+ACT -.defines.-> A5
+MYO2 -.defines.-> A5
+FLN -.defines.-> A5

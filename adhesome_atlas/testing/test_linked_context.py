@@ -1,14 +1,18 @@
 """Node-driven candidate/path synchronization and persistent simulation profiles."""
 from bootstrap import ATLAS_ROOT
 import json,re,shutil,subprocess
+from html import unescape
 from pathlib import Path
-from linked_explorer import _SIMULATOR_BRIDGE,_VIEWER_HTML,NODE_SCENARIOS
+from linked_explorer import _VIEWER_HTML,linked_explorer_html
 
 
 def main():
     node=shutil.which('node')
     assert node,'Node is needed for browser-side integration checks'
-    simulator=re.search(r'<script>(.*?)</script>',_SIMULATOR_BRIDGE,re.S).group(1).replace('__SCENARIOS__',json.dumps(NODE_SCENARIOS))
+    revised=('Integrin-linked kinase, ILK, pseudokinase family','PINCH-family five-LIM focal-adhesion adaptor','NCK')
+    fixture_html=linked_explorer_html('<body></body>','<body></body>',revised)
+    simulator=next(script for script in re.findall(r'<script>(.*?)</script>',unescape(fixture_html),re.S)
+                   if 'const atlasNodeScenarios' in script)
     outer=re.findall(r'<script>(.*?)</script>',_VIEWER_HTML,re.S)[-1]
     for name,script in [('simulator bridge',simulator),('persistent viewer',outer)]:
         result=subprocess.run([node,'--check'],input=script,text=True,capture_output=True);assert result.returncode==0,(name,result.stderr)
@@ -22,6 +26,9 @@ const path={root:'ILK',mode:'2',target:'',route:[],nodes:['ILK','PINCH_like','Nc
 let value={node:'ILK',title:'ILK',candidate:'Sman__Smp_079760',species:'Schistosoma mansoni',highlighted_path:path,path_enabled:true};
 sim.window.listener({source:simulatorParent,data:{...value,type:'schisto-adhesome-scenario'}});
 assert.equal(scenario.path_controls.bridgeGate,1);assert.equal(scenario.controls.bridgeGate,1);assert.equal(scenario.controls.ilkProbability,.15);assert.equal(scenario.controls.fakGate,0);assert.equal(scenario.controls.vkrGate,0);assert.equal(received.candidate,'Sman__Smp_079760');
+const revised=['Integrin-linked kinase, ILK, pseudokinase family','PINCH-family five-LIM focal-adhesion adaptor','NCK'];
+sim.window.listener({source:simulatorParent,data:{...value,node:revised[0],highlighted_path:{...path,nodes:revised},type:'schisto-adhesome-scenario'}});
+assert.equal(scenario.controls.bridgeGate,1);assert.equal(scenario.controls.ilkProbability,.15);assert.equal(scenario.mechanism,'M09');
 value={...value,highlighted_path:{...path,nodes:['ILK','PINCH_like']}};sim.window.listener({source:simulatorParent,data:{...value,type:'schisto-adhesome-scenario'}});assert.equal(scenario.controls.bridgeGate,0);
 value={...value,path_enabled:false};sim.window.listener({source:simulatorParent,data:{...value,type:'schisto-adhesome-scenario'}});assert.equal(scenario.controls.ilkProbability,.15);assert.equal(Object.keys(scenario.path_controls).length,0);
 value={...value,path_enabled:true,highlighted_path:{...path,nodes:['ILK','PINCH_like','Nck','SmVKR1']},species:'Schistosoma bovis'};sim.window.listener({source:simulatorParent,data:{...value,type:'schisto-adhesome-scenario'}});assert.equal(scenario.controls.vkrGate,0);

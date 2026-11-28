@@ -9,6 +9,7 @@ from design_system import network_style
 from library_refresh import family_key
 from functional_categories import supported_mask
 from literature import browser_script
+from atlas_paths import compressed_path
 
 
 SIMULATOR_FILE = 'adhesome_network/schistosome_integrin_adhesome_hypothesis_simulator.html'
@@ -107,7 +108,8 @@ def simulator_html(path,adhesome,literature=None):
     html=html.replace(TOPOLOGY_MARKER,'const atlasTopology = {};')
     options="<option value='pan'>Pan-schistosome</option>"+''.join("<option value='"+key+"'>"+escape(name)+"</option>" for key,name in SPECIES.items())
     html=re.sub(r"(<select id=['\"]species['\"]>).*?(</select>)",lambda m:m[1]+options+m[2],html,count=1,flags=re.S)
-    source=path.parent.parent/'orthology/adhesome_candidates_list/direct_orthologues.tsv'
+    root=next((parent for parent in path.resolve().parents if (parent/'orthology').is_dir()),path.parent.parent)
+    source=compressed_path(root/'orthology/adhesome_candidates_list/direct_orthologues.tsv')
     if source.exists():
         refs=sorted(pd.read_csv(source,sep='\t',usecols=['reference_species']).reference_species.dropna().unique())
         html=re.sub(r"(<select id=['\"]referenceSpecies['\"]>).*?(</select>)",lambda m:m[1]+''.join('<option'+(' selected' if name=='Homo sapiens' else '')+'>'+escape(name)+'</option>' for name in refs)+m[2],html,count=1,flags=re.S)

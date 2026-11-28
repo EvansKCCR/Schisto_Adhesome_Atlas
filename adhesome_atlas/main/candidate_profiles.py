@@ -3,11 +3,12 @@ from html import escape
 from collections import defaultdict
 import json
 import re
-from pathlib import Path
 import pandas as pd
 from urllib.parse import urlencode,urlsplit,urlunsplit
 from design_system import network_style
 from literature import browser_evidence,browser_script
+from data import CANDIDATE_FILE, CANDIDATE_SHEET, CDD_FILE, CDD_SHEET, DIRECT_FILE, TOPOLOGY_FILE
+from motif_library import SPECIFIC
 
 PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candidate_annotation','grade','audit_classification',
  'assignment_confidence','family_support_level','family_decision','annotation_resolution',
@@ -17,7 +18,9 @@ PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candid
  'orthology_reference_species_count','Orthology_direct_reference_count','Orthology_reference_support',
  'Orthology_benchmark_status','Orthology_benchmark_weight','family_specific_CDD_support',
  'identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses','stage1_family_hypothesis',
- 'annotation_notes','support_category','source']
+ 'annotation_notes','support_category','source','Review_status','Adhesome_tier','Primary_functional_branch',
+ 'Specific_module_or_role','Schisto_literature_evidence_class','Schisto_literature_evidence_interpretation',
+ 'Schisto_literature_source_URLs']
 DOMAIN_FIELDS=['accession','short_name','start','end','evalue','bitscore','interpretation']
 MOTIF_FIELDS=['motif_function','start','end','representative_peptide','source_ELM_classes',
  'reassessed_context_tier','context_explanation','topology','overlapping_domains']
@@ -79,20 +82,18 @@ def profile_payload(candidates,books,motifs,root=None,literature=None):
         for identifier,record in zip(selected[key],_records(selected,fields)):
             rows[str(identifier)].append(record)
         return {'fields':fields,'rows':dict(rows)}
-    domains=books['files/NCBI_CDD.xlsx']['NCBI_CDD_selected_hits'].drop_duplicates(['sequence_id','accession','start','end'])
-    base=Path(root) if root is not None else Path(__file__).resolve().parents[1]
-    reports=sorted((base/'orthology').rglob('direct_orthologues.tsv'))
-    direct=pd.concat([pd.read_csv(p,sep='\t',dtype=str).fillna('') for p in reports],ignore_index=True).drop_duplicates() if reports else books['files/Direct_orthologues.xlsx']['Direct_orthologues']
+    domains=books[CDD_FILE][CDD_SHEET].drop_duplicates(['sequence_id','accession','start','end'])
+    direct=books[DIRECT_FILE]['Direct_orthologues'].drop_duplicates()
     return {'fields':PROFILE_FIELDS,'candidates':_records(candidates,PROFILE_FIELDS),
       'literature':browser_evidence(literature,candidates),
       'domains':grouped(domains,'sequence_id',DOMAIN_FIELDS),
       'motifs':grouped(motifs,'sequence_id',MOTIF_FIELDS),
       'orthology':grouped(direct,'candidate_id',ORTHOLOGY_FIELDS),
-      'sources':{'candidates':'files/adhesome_candidates_list.xlsx / Audited_family_assignment',
-       'domains':'files/NCBI_CDD.xlsx / NCBI_CDD_selected_hits',
-       'motifs':'files/Motif_annotations.xlsx / Motif_annotations',
-       'orthology':' | '.join(p.relative_to(base).as_posix() for p in reports) if reports else 'files/Direct_orthologues.xlsx / Direct_orthologues',
-       'topology':'files/Topology_predictions.xlsx / Topology_predictions'}}
+      'sources':{'candidates':CANDIDATE_FILE+' / '+CANDIDATE_SHEET,
+       'domains':CDD_FILE,
+       'motifs':SPECIFIC+' / context_filtered.tsv',
+       'orthology':DIRECT_FILE+' / Direct_orthologues',
+       'topology':TOPOLOGY_FILE+' / Topology_predictions'}}
 
 def candidate_map_html(html,payload,*,app_url='',focus_candidate=''):
     """Idempotent overlay; preserve the authored map's nodes and edge evidence."""
