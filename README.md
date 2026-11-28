@@ -1,52 +1,32 @@
-# Exploratory Schisto-adhesome atlas 
+# Schisto-Adhesome Atlas
 
-## Overview
+The **Schisto-Adhesome Atlas** is an interactive resource for exploring adhesion-associated proteins across seven *Schistosoma* species. It brings together protein annotations, conserved domains, motif context, localization predictions, orthology, phylogeny, and published interaction evidence. Use the Atlas to compare candidate families and identify hypotheses for experimental follow-up.
 
-This repository supports the generation of an interactive adhesome atlas that employs deterministic multi-evidence integration, graph-theoretical network reconstruction, mechanistic simulation and exploratory multi-criteria prioritization of schistosome adhesion protein candidates.
+**[Open the Schisto-Adhesome Atlas](https://schistoadhesomeatlas.streamlit.app/)**
 
-## Repository Contents
+## Explore the Atlas
 
-- Data retrieval and preprocessing workflows
-- Protein domain annotation pipelines
-- Conserved motif analysis workflows
-- Orthology inference and comparative genomics analyses
-- Phylogenetic reconstruction workflows
-- Network construction and module detection analyses
-- Target prioritisation frameworks
-- Supplementary thesis datasets
-- Source code supporting the interactive atlas
+| Start here | What you can do |
+| --- | --- |
+| **Components** | Browse candidates and compare protein names, functional modules, and family support across species. |
+| **Orthology and Phylogeny** | Explore orthogroup copy profiles and reference orthologues. Inspect family and orthogroup trees where available. |
+| **Protein dossier and Motif explorer** | Look up an accession and inspect its annotation, domains, motifs, topology, and supporting studies. |
+| **Interactive hypothesis** | Select a family on the adhesome map, open its candidate profiles, and follow the selected path into the simulator. |
+| **Interactions** | Explore the orthogroup consensus and evidence-weighted networks, or analyse a STRING network. |
+| **Source Library and Citations** | Find source files, references, and the evidence behind network projections. |
 
-## Data Sources
+The Atlas distinguishes computationally inferred family-level interactions from experimentally documented associations. Browse the **Citations** page for the studies and evidence linked to specific candidates and pathways.
 
-Primary datasets were obtained from:
+## Data and methods
 
-- WormBase ParaSite: https://parasite.wormbase.org/
-- NCBI RefSeq and Gene Resources: https://www.ncbi.nlm.nih.gov/datasets/taxonomy/9606/
+Use **Source Library** to browse source files and download the records used in the Atlas. Explore the analysis methods in the [Integrated workflow for systematic reconstruction of the integrin-adhesome](https://github.com/EvansKCCR/Thesis). The [Atlas user guide](adhesome_atlas/README.md) covers data downloads, the interactive map, and local access.
 
-## Reproducibility
+## Citation and contact
 
-All custom scripts used for data acquisition, processing, annotation, orthology analysis, phylogenetic reconstruction, network analysis, prioritisation, and atlas generation are maintained under version control.
+When citing the Atlas, include the resource name, its URL, and the access date. For analyses based on repository files, include the Git commit and the files or accessions used.
 
-Repository: https://github.com/EvansKCCR/Thesis
+Related research by Adu, E. A., Owoloye, A., Shakela, N. et al. (2026). [Computational structural analysis of *Schistosoma* integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate](https://doi.org/10.1186/s12864-026-13429-9). *BMC Genomics*.
 
-## Supplementary Datasets
+Send corrections, questions, and feedback through **Comments & feedback** in the Atlas or email [Evans Asamoah Adu](mailto:evansasamoahadu@gmail.com). Include a protein accession or orthogroup when it helps identify the record.
 
-The accompanying datasets include:
-
-- Curated protein catalogues
-- Orthology assignments and orthogroup classifications
-- Domain architecture annotations
-- Conserved motif predictions
-- Membrane topology analyses
-- Phylogenetic classifications
-- Functional network modules
-- Evidence-based confidence assessments
-- Target prioritisation outputs
-
-## Citation
-
-- Adu, E.A., Owoloye, A., Shakela, N. et al. Computational structural analysis of Schistosoma integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate. BMC Genomics (2026). https://doi.org/10.1186/s12864-026-13429-9
-
-## License
-
-Please refer to the repository license for terms governing the use and redistribution of the source code and datasets.
+See the [Apache License 2.0](LICENSE) for the repository license.
