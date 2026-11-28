@@ -1,6 +1,7 @@
 """Multi-species Schisto-Adhesome Atlas application."""
 from pathlib import Path
 from decimal import Decimal
+from runpy import run_path
 import sys
 ATLAS_ROOT=Path(__file__).resolve().parents[1]
 for directory in (ATLAS_ROOT/'main',ATLAS_ROOT/'branding',ATLAS_ROOT/'maintenance_directories'):
@@ -29,7 +30,7 @@ from simulator import simulator_html,SIMULATOR_FILE,SimulatorAssetsError
 from feedback import feedback_panel
 from branding import identity_banner,creator_credit
 from candidate_profiles import profile_payload,candidate_map_html,atlas_url
-from research_priorities import apply_target_route,research_priorities_panel
+from research_priorities import apply_target_route
 from library_refresh import refresh_family_html
 from source_watch import reconcile_selections,watch_sources
 from functional_categories_view import functional_category_panel
@@ -165,7 +166,10 @@ if page=='Introduction':
             else:st.info('To be updated when additional information is available.')
     @st.fragment
     def research_entry():
-        research_priorities_panel(all_candidates,app_url,ROOT/'notes/Target_prioritization.md',literature)
+        # Cloud can update the brief during an existing Python process. Execute
+        # the matching renderer from source instead of a cached module import.
+        render = run_path(str(ATLAS_ROOT/'main/research_priorities.py'))['research_priorities_panel']
+        render(all_candidates,app_url,ROOT/'notes/Target_prioritization.md',literature)
     research_entry()
 
 elif page==HYPOTHESIS_PAGE:
