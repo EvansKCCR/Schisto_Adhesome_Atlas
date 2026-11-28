@@ -155,6 +155,10 @@ def adapt_candidate_library(frame, root=ROOT):
     return df
 
 
+CDD_COLUMN_NAMES={'protein_id':'sequence_id','cdd_accession':'accession','display_name':'short_name',
+                  'start_1based':'start','end_1based':'end'}
+
+
 def load_books(root):
     filenames = [candidate_workbook(root), *(Path(root) / path for path in (CDD_FILE, DIRECT_FILE, TOPOLOGY_FILE))]
     filenames.extend(path for path in (Path(root) / 'files').glob('*.xlsx') if not path.name.startswith('~$'))
@@ -166,9 +170,7 @@ def load_books(root):
     domains = books[CDD_FILE]
     if CDD_SHEET not in domains:
         raw = domains['atlas_staged_cdd_hits_deduplica']
-        domains[CDD_SHEET] = raw.rename(columns={
-            'protein_id':'sequence_id', 'cdd_accession':'accession', 'display_name':'short_name',
-            'start_1based':'start', 'end_1based':'end'})
+        domains[CDD_SHEET] = raw.rename(columns=CDD_COLUMN_NAMES)
     return books
 
 
@@ -176,48 +178,112 @@ def remove_absence_flags_book(sheets):
     return {name: remove_absence_flags(frame) for name, frame in sheets.items()}
 
 
-def load():
-    books=load_books(ROOT)
-    candidate_key=candidate_workbook(ROOT).relative_to(ROOT).as_posix()
-    df=adapt_candidate_library(books[candidate_key][CANDIDATE_SHEET])
-    topology=books[TOPOLOGY_FILE]['Topology_predictions'].drop_duplicates('protein_id').set_index('protein_id')
+def evidence_workbook(root,relative):
+    path=Path(root)/relative
+    return path if path.is_file() else Path(root)/'files'/Path(relative).name
+
+
+def optional_candidate_sheet(sheet,root=ROOT):
+    with pd.ExcelFile(candidate_workbook(root)) as workbook:
+        return remove_absence_flags(workbook.parse(sheet)) if sheet in workbook.sheet_names else None
+
+
+def dossier_evidence(protein,root=ROOT):
+    """Stream only the rows for one dossier from the two largest workbooks."""
+    from openpyxl import load_workbook
+
+    selected=[]
+    for relative,sheets,identifiers in [
+        (CDD_FILE,(CDD_SHEET,'atlas_staged_cdd_hits_deduplica'),('sequence_id','protein_id')),
+        (DIRECT_FILE,('Direct_orthologues',),('candidate_id',)),
+    ]:
+        workbook=load_workbook(evidence_workbook(root,relative),read_only=True,data_only=True)
+        try:
+            name=next(name for name in sheets if name in workbook.sheetnames)
+            rows=workbook[name].iter_rows(values_only=True)
+            headers=next(rows)
+            index=next(headers.index(key) for key in identifiers if key in headers)
+            selected.append(remove_absence_flags(pd.DataFrame(
+                (row for row in rows if row[index]==protein),columns=headers)))
+        finally:
+            workbook.close()
+    domains,direct=selected
+    return domains.rename(columns=CDD_COLUMN_NAMES),direct
+
+
+def catalogue_motifs(candidates,root=ROOT,protein=None,books=None):
+    motifs=load_specific(root)
+    fallback='files/Motif_annotations.xlsx'
+    if motifs.empty and (root/fallback).is_file():
+        sites=books[fallback]['Motif_annotations'] if books is not None else pd.read_excel(root/fallback,sheet_name='Motif_annotations')
+        motifs=motif_rows(sites,fallback)
+    ids=candidates.sequence_id if protein is None else (protein,)
+    return motifs.loc[motifs.sequence_id.isin(ids)].copy()
+
+
+def with_motif_context(candidates,motifs):
+    context=motifs.groupby('sequence_id').reassessed_context_tier.agg(lambda x:' | '.join(sorted(set(x.dropna()))))
+    return candidates.assign(motif_context_evidence=candidates.sequence_id.map(context).fillna(
+        'No additional motif information present in the current library'))
+
+
+def load_catalogue(root=ROOT,books=None):
+    """Load the catalogue and its compact annotations independently of the large evidence books."""
+    root=Path(root)
+    candidate_key=candidate_workbook(root).relative_to(root).as_posix()
+    audited=(books[candidate_key][CANDIDATE_SHEET] if books is not None else
+             pd.read_excel(root/candidate_key,sheet_name=CANDIDATE_SHEET))
+    df=adapt_candidate_library(audited,root)
+    topology_rows=(books[TOPOLOGY_FILE]['Topology_predictions'] if books is not None else
+        remove_absence_flags(pd.read_excel(evidence_workbook(root,TOPOLOGY_FILE),sheet_name='Topology_predictions')))
+    topology=topology_rows.drop_duplicates('protein_id').set_index('protein_id')
     for name,source in {'DeepLoc_2.1':'DeepLoc_Localizations','DeepTMHMM':'DeepTMHMM_summary','SignalP.v6.0':'SignalP_prediction'}.items():
         if source in topology:df[name]=df.sequence_id.map(topology[source])
-    motifs=load_specific(ROOT)
-    if motifs.empty and 'files/Motif_annotations.xlsx' in books:
-        motifs=motif_rows(books['files/Motif_annotations.xlsx']['Motif_annotations'],'files/Motif_annotations.xlsx')
-    motifs=motifs.loc[motifs.sequence_id.isin(df.sequence_id)].copy()
-    df['motif_context_evidence']=df.sequence_id.map(motifs.groupby('sequence_id').reassessed_context_tier.agg(lambda x:' | '.join(sorted(set(x.dropna()))))).fillna('No additional motif information present in the current library')
-    derived=refresh_derived(df,ROOT)
+    derived=refresh_derived(df,root)
     df.attrs['library_refresh']=derived['provenance']
     df.attrs['library_storage_error']=derived['storage_error']
     if not derived['storage_error']:
         from curated_network import build_consensus
         from orthogroup_statistics import catalogue_statistics
         nodes,edges,_=build_consensus(df,derived['reference'])
-        net=consensus_root(ROOT)
-        exports={ROOT/'orthology'/ORTHOGROUP_EXPORT:catalogue_statistics(df),
+        net=consensus_root(root)
+        exports={root/'orthology'/ORTHOGROUP_EXPORT:catalogue_statistics(df),
                  net/CONSENSUS_EXPORTS['nodes']:nodes,net/CONSENSUS_EXPORTS['edges']:edges}
         try:
             for path,frame in exports.items():_write_changed(path,frame.to_csv(sep='\t',index=False,lineterminator='\n'))
         except OSError as error:
             df.attrs['library_storage_error']=str(error)
+    return df,topology_rows
+
+
+def load_sequences(root=ROOT,protein=None):
     sequences={};members=[];conflicts=[]
     def add_records(records,source):
+        if protein is not None:
+            records={protein:records[protein]} if protein in records else {}
         for key,seq in records.items():
             if key in sequences and sequences[key]!=seq: conflicts.append({'sequence_id':key,'source':source})
             else: sequences[key]=seq
             members.append({'sequence_id':key,'source':source,'length':len(seq)})
-    for p in sorted((ROOT/'family_specific_candidate_fasta').rglob('*')):
-        source=p.relative_to(ROOT).as_posix()
+    for p in sorted((root/'family_specific_candidate_fasta').rglob('*')):
+        source=p.relative_to(root).as_posix()
         if p.suffix.lower() in {'.fasta','.faa','.fa'}:add_records(fasta(p),source)
         if p.suffix.lower()=='.zip':
             with ZipFile(p) as archive:
                 for entry in archive.namelist():
                     if Path(entry).suffix.lower() in {'.fasta','.faa','.fa'}:
                         add_records(fasta_records(archive.read(entry).decode('utf-8-sig')),source+'/'+entry)
+    return sequences,pd.DataFrame(members),conflicts
+
+
+def load():
+    books=load_books(ROOT)
+    df,_=load_catalogue(ROOT,books)
+    motifs=catalogue_motifs(df,ROOT,books=books)
+    df=with_motif_context(df,motifs)
+    sequences,members,conflicts=load_sequences(ROOT)
     raw={sheet:frame for name,sheets in books.items() for sheet,frame in sheets.items() if 'candidate' not in name.lower()}
-    return {'Adhesome candidates':df},books,motifs,sequences,pd.DataFrame(members),raw,{},conflicts
+    return {'Adhesome candidates':df},books,motifs,sequences,members,raw,{},conflicts
 
 def intervals(text):
     return [(m.group(1), int(m.group(2)), int(m.group(3)))

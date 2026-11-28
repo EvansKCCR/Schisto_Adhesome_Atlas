@@ -15,8 +15,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from atlas_styles import apply_style,introduction_hero
-from data import (ROOT,SCHEMA_VERSION,load,fingerprint,source_files,fasta_export,family_audit_table,
-                  annotate_motif_sites,remove_absence_flags,CANDIDATE_FILE,CDD_FILE,CDD_SHEET,DIRECT_FILE,TOPOLOGY_FILE)
+from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_books,load_sequences,dossier_evidence,catalogue_motifs,with_motif_context,
+                  optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
+                  annotate_motif_sites,remove_absence_flags)
 from atlas_paths import compressed_path,consensus_root,read_text_asset
 from motif_library import general_inventory,general_members,read_general
 from figure_exports import plotly_chart,figure_download_settings
@@ -35,23 +36,23 @@ from library_refresh import refresh_family_html
 from source_watch import reconcile_selections,watch_sources
 from functional_categories_view import component_summary_panel,functional_category_panel
 from navigation import PAGES,HYPOTHESIS_PAGE,hypothesis_url
-from literature import CROSSWALK,build_registry
+from literature import build_registry
 from literature_view import evidence_panel,registry_panel,interaction_panel
 apply_style()
 
-@st.cache_data(show_spinner='Reading current annotation library…',max_entries=3)
-def cached_data(signature,schema_version):return load()
+@st.cache_data(show_spinner='Reading current annotation library…',max_entries=1)
+def cached_catalogue(signature,schema_version):return load_catalogue()
 
 
-@st.cache_data(show_spinner=False,max_entries=3)
-def cached_literature(signature,_candidates,_sheets):
-    return build_registry(ROOT,_candidates,_sheets)
+@st.cache_data(show_spinner=False,max_entries=1)
+def cached_literature(signature,_candidates):
+    return build_registry(ROOT,_candidates)
 
 
 loaded_signature=fingerprint()
 try:
-    cohorts,books,motifs,sequences,memberships,raw,topologies,conflicts=cached_data(loaded_signature,SCHEMA_VERSION)
-    literature=cached_literature(loaded_signature,cohorts['Adhesome candidates'],books.get(CROSSWALK))
+    all_candidates,topology=cached_catalogue(loaded_signature,SCHEMA_VERSION)
+    literature=cached_literature(loaded_signature,all_candidates)
 except (OSError,ValueError,KeyError,BadZipFile) as error:
     st.warning('Waiting for a complete, readable source library: '+str(error))
     retry_at=st.session_state.setdefault('atlas_source_retry_at',time.monotonic()+30)
@@ -62,7 +63,6 @@ except (OSError,ValueError,KeyError,BadZipFile) as error:
         st.caption('Finish saving or uploading the source files. The Atlas will retry automatically in 30 seconds.')
     retry_sources();st.stop()
 st.session_state.pop('atlas_source_retry_at',None)
-all_candidates=cohorts['Adhesome candidates']
 from scientific_text import register_species,install_browser_typography
 if register_species(all_candidates.species.dropna().unique()):install_browser_typography()
 reconcile_selections(st.session_state,all_candidates)
@@ -71,9 +71,27 @@ requested_view=st.query_params.get('view','')
 apply_target_route(all_candidates,st.query_params,st.session_state)
 app_url=st.context.url or ''
 
-@st.cache_data(show_spinner='Connecting candidate evidence profiles…',max_entries=3)
-def cached_profiles(signature,_candidates,_books,_motifs,_literature):
-    return profile_payload(_candidates,_books,_motifs,literature=_literature)
+@st.cache_data(show_spinner='Connecting candidate evidence profiles…',max_entries=1)
+def cached_profiles(signature,_candidates,_motifs,_literature):
+    return profile_payload(_candidates,load_books(ROOT),_motifs,literature=_literature)
+
+
+@st.cache_data(show_spinner='Reading candidate domain and orthology records…',max_entries=8)
+def cached_dossier(signature,protein):return dossier_evidence(protein)
+
+
+@st.cache_data(show_spinner='Reading motif evidence…',max_entries=1)
+def cached_motifs(signature,_candidates,protein=None):return catalogue_motifs(_candidates,ROOT,protein)
+
+
+@st.cache_data(show_spinner='Reading protein sequences…',max_entries=1)
+def cached_sequences(signature,protein=None):
+    sequences,_,conflicts=load_sequences(ROOT,protein)
+    return sequences,conflicts
+
+
+@st.cache_data(show_spinner=False,max_entries=4)
+def cached_candidate_sheet(signature,sheet):return optional_candidate_sheet(sheet)
 
 
 def table(frame):
@@ -186,7 +204,8 @@ elif page==HYPOTHESIS_PAGE:
     path=next((source for source in paths if source.is_file()),None)
     if path:
         html=refresh_family_html(read_text_asset(path),all_candidates,ROOT,literature)
-        profiles=cached_profiles((loaded_signature,SCHEMA_VERSION),all_candidates,books,motifs,literature)
+        motifs=cached_motifs(loaded_signature,all_candidates)
+        profiles=cached_profiles((loaded_signature,SCHEMA_VERSION),all_candidates,motifs,literature)
         html=candidate_map_html(html,profiles,app_url=app_url,focus_candidate=focus)
         html=html.replace('</head>','<style>svg text{fill:#000!important;font-family:Arial,sans-serif}</style></head>')
         sim=network_dir/Path(SIMULATOR_FILE).name
@@ -226,6 +245,7 @@ elif page=='Components':
         component_summary_panel(selected,view)
     elif view=='Candidate prioritization':
         st.write('Rank candidates by the selection priority, grade or evidence scores recorded in the current library. Candidate records retain their domain architecture, topology, orthology and motif evidence.')
+        selected=with_motif_context(selected,cached_motifs(loaded_signature,all_candidates))
         metrics=['total_score_0_10','domain_score_0_4','orthology_score_0_3','orthology_raw_score_0_3','motif_score_0_2','localization_score_0_1','Selection_priority','grade']
         metric=st.selectbox('Rank by',[name for name in metrics if name in selected])
         order={'Selection_priority':{'High':0,'Medium':1,'Low':2},'grade':{'A':0,'B':1,'C':2,'D':3}}
@@ -239,8 +259,10 @@ elif page=='Components':
     elif view=='Family assignment audit':
         audit,missing=family_audit_table(selected)
         if missing:st.caption('No additional information present in the current library for: '+', '.join(missing)+'.')
-        table(audit);download(selected,'family_assignment_audit.csv')
-    else:table(selected);download(selected,'candidate_catalogue.csv')
+        table(audit);download(with_motif_context(selected,cached_motifs(loaded_signature,all_candidates)),'family_assignment_audit.csv')
+    else:
+        selected=with_motif_context(selected,cached_motifs(loaded_signature,all_candidates))
+        table(selected);download(selected,'candidate_catalogue.csv')
 
 elif page=='Interactions':
     st.header('Interactions')
@@ -249,9 +271,12 @@ elif page=='Interactions':
     if workspace=='Curated orthogroup consensus':consensus_panel(all_candidates,literature)
     elif workspace=='Evidence-weighted Schistosoma adhesome':
         from evidence_weighted import weighted_panel
+        motifs=cached_motifs(loaded_signature,all_candidates)
         weighted_panel(ROOT,loaded_signature,all_candidates,motifs,app_url)
     elif workspace=='Literature & mechanism evidence':interaction_panel(literature)
-    else:string_panel(all_candidates,sequences)
+    else:
+        sequences,_=cached_sequences(loaded_signature)
+        string_panel(all_candidates,sequences)
 
 elif page=='Orthology':orthology_panel(all_candidates)
 elif page=='Phylogeny':
@@ -260,6 +285,7 @@ elif page=='Phylogeny':
     live_phylogeny()
 
 elif page=='Motif explorer':
+    motifs=cached_motifs(loaded_signature,all_candidates)
     motif_workspace(motifs[motifs.sequence_id.isin(selected.sequence_id)],selected,'motifs')
 elif page=='Protein dossier':
     st.header('Protein dossier')
@@ -272,13 +298,14 @@ elif page=='Protein dossier':
             st.session_state['dossier_protein']=sorted(dossier_pool.sequence_id)[0]
         annotations=dossier_pool.set_index('sequence_id').display_annotation.to_dict()
         protein=st.selectbox('Protein',sorted(dossier_pool.sequence_id),key='dossier_protein',format_func=lambda p:p+' · '+annotations[p])
-        records=dossier_pool[dossier_pool.sequence_id.eq(protein)];row=records.iloc[0]
+        motifs=cached_motifs(loaded_signature,all_candidates,protein)
+        records=with_motif_context(dossier_pool[dossier_pool.sequence_id.eq(protein)],motifs);row=records.iloc[0]
+        domains,direct=cached_dossier(loaded_signature,protein)
         st.link_button('Locate this candidate on the interactive hypothesis ↗',hypothesis_url(app_url,protein))
         st.subheader(row.display_annotation);st.caption(protein+' · '+row.species+' · catalogue family: '+row.family+' · catalogue grade '+row.grade)
         tabs=st.tabs(['Overview','Domains','Motif','Topology','Orthology','Sequence & SMART','Literature and biological evidence'])
         with tabs[0]:table(records.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}))
         with tabs[1]:
-            domains=books[CDD_FILE][CDD_SHEET];domains=domains[domains.sequence_id.eq(protein)]
             st.write('Pfam: '+str(row.architecture));st.write('CDD: '+str(row.NCBI_CDD_architecture))
             if len(domains):
                 domain_plot=domains.assign(span=domains.end-domains.start+1,evalue=pd.to_numeric(domains.evalue,errors='coerce'))
@@ -289,9 +316,9 @@ elif page=='Protein dossier':
             download(domain_export,'domains_'+protein+'.csv')
         with tabs[2]:motif_workspace(motifs[motifs.sequence_id.eq(protein)],records,'dossier_motifs',protein)
         with tabs[3]:
-            topology=books[TOPOLOGY_FILE]['Topology_predictions'];table(topology[topology.protein_id.eq(protein)])
+            table(topology[topology.protein_id.eq(protein)])
         with tabs[4]:
-            direct=books[DIRECT_FILE]['Direct_orthologues'];table(direct[direct.candidate_id.eq(protein)])
+            table(direct)
             st.write('Orthogroup: '+row.orthogroup+' · '+row.orthology_scope)
             if phylogeny_links(loaded_signature,all_candidates).get(protein):
                 from urllib.parse import urlencode,urlsplit,urlunsplit
@@ -299,13 +326,14 @@ elif page=='Protein dossier':
                 tree_url=urlunsplit((url.scheme,url.netloc,url.path,urlencode({'view':'Phylogeny','protein':protein}),''))
                 st.link_button('Explore this candidate’s phylogeny ↗',tree_url)
         with tabs[5]:
+            sequences,_=cached_sequences(loaded_signature,protein)
             sequence=sequences.get(protein,'')
             if sequence:st.code('>'+protein+'\n'+sequence);st.download_button('Download original sequence',fasta_export([protein],sequences),protein+'.faa')
             else:st.info('No original sequence is present in the current family FASTAs for this protein.')
             smart_panel(protein,records,sequence)
         with tabs[6]:
             evidence_panel(literature,row.family,protein)
-            dated=books.get(CANDIDATE_FILE,{}).get('Direct_Smp_gene_evidence')
+            dated=cached_candidate_sheet(loaded_signature,'Direct_Smp_gene_evidence')
             if dated is not None:
                 evidence=dated[dated.Library_protein_ID.eq(protein)]
                 if not evidence.empty:table(evidence)
@@ -325,10 +353,11 @@ elif page=='Source Library':
     elif path.suffix in {'.zip','.gz','.png','.jpg','.jpeg','.svg'}:
         st.caption('Download this source to inspect its original contents.')
     else:st.code(path.read_text(encoding='utf-8',errors='replace')[:30000]);st.caption('Preview limited to 30,000 characters.')
+    _,conflicts=cached_sequences(loaded_signature)
     if conflicts:st.warning(f'{len(conflicts)} sequence conflicts in family FASTAs.');table(pd.DataFrame(conflicts))
 elif page=='Citations':
     registry_panel(literature)
-    revised_references=books.get(CANDIDATE_FILE,{}).get('Schisto_specific_literature')
+    revised_references=cached_candidate_sheet(loaded_signature,'Schisto_specific_literature')
     if revised_references is not None:
         with st.expander('Studies in the revised candidate library'):table(revised_references)
     with st.expander('Atlas methods and citations'):
