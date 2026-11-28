@@ -53,7 +53,7 @@ The atlas supports mouse, touch, and keyboard navigation. Candidate selection, n
 
 Family panels display matching candidates with A/B/C/D grade distributions. The dossier records the audited support designation separately. Nodes without candidate proteins display a clear empty-state message. Non-selected network elements remain visible but are visually de-emphasized.
 
-The current collagen-like label covers 75 broad-supported candidates. The Parvin_like label contains 14 specific-supported candidates. OG0000818 includes two additional broad CH-domain proteins, which retain their own audited label.
+The revised Parvin family has 11 proteins across OG0000655 (ten) and OG0006788 (one). OG0000655 also contains candidates annotated separately as incomplete parvin or as parvin-related proteins with an N-terminal ClpP-like region.
 
 ## User Experience
 
