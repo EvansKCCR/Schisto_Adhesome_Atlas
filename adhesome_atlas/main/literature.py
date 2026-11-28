@@ -259,11 +259,11 @@ def build_registry(root, candidates, sheets=None):
                                 source_crosswalk_sheet=SHEETS[2], source_crosswalk_row=n))
     for ref in refs:
         ref['doi_url'] = 'https://doi.org/' + ref['doi']
-        ref['pubmed_url'] = PMID_URL + ref['pmid'] + '/'
+        ref['pubmed_url'] = PMID_URL + ref['pmid'] + '/' if ref['pmid'] else ''
         rid = ref['reference_id']
         ref['reference_verification_status'] = 'bibliography_verified' if rid in verified else 'unverified'
-        ref['verification_source'] = ref['pubmed_url'] if rid in verified else ''
-        ref['verification_date'] = source['verified_on'] if rid in verified else ''
+        ref['verification_source'] = (ref.get('publisher_url') or ref['pubmed_url']) if rid in verified else ''
+        ref['verification_date'] = ref.get('verified_on',source['verified_on']) if rid in verified else ''
         attached = [link for link in links if link['reference_id'] == rid and link['protein_id']
                     and link['match_level'] != 'source_family_changed']
         ref['linked_library_protein_ids'] = sorted({link['protein_id'] for link in attached})
@@ -274,8 +274,8 @@ def build_registry(root, candidates, sheets=None):
         ref['linked_family_labels'] = sorted(families)
         ref['linked_orthogroups'] = sorted({link['current_orthogroup'] for link in attached if link['current_orthogroup']})
         ref['linked_simulator_interactions'] = [rule['rule_id'] for rule in mechanisms['rules'] if rid in rule['reference_ids']]
-        ref['evidence_level'] = ('general_metazoan_mechanism' if rid not in source['crosswalk_context']
-                                 else 'curated_study_with_scoped_links')
+        ref['evidence_level'] = ('curated_study_with_scoped_links' if rid in source['crosswalk_context'] else
+            'general_metazoan_mechanism' if ref['evidence_origin'].startswith('metazoan') else 'family_context')
     reference_index = {ref['reference_id']:ref for ref in refs}
     used_ids = {link['reference_id'] for link in links}
     used_ids.update(rid for row in [*family_rows, *mechanisms['rules'], *mechanisms['layers']]
@@ -300,7 +300,7 @@ def build_registry(root, candidates, sheets=None):
               for label,path in input_paths.items()}
     registry = dict(version=source['version'], references=reference_index, protein_links=links,
                     mapping_audit=mapping_audit, family_index=family_rows, mechanisms=mechanisms,
-                    pmid_index={ref['pmid']:ref['reference_id'] for ref in refs if ref['reference_id'] in verified},
+                    pmid_index={ref['pmid']:ref['reference_id'] for ref in refs if ref['pmid'] and ref['reference_id'] in verified},
                     provenance=dict(atlas_build_version='atlas-data-6', registry_version=source['version'],
                                     simulator_config_version=mechanisms['version'], protein_id_mapping_date=source['verified_on'],
                                     candidate_sheet=CANDIDATE_SHEET, literature_sheets=list(SHEETS),

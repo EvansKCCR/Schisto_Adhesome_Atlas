@@ -263,7 +263,9 @@ elif page=='Motif explorer':
     motif_workspace(motifs[motifs.sequence_id.isin(selected.sequence_id)],selected,'motifs')
 elif page=='Protein dossier':
     st.header('Protein dossier')
-    if selected.empty and requested_protein not in set(all_candidates.sequence_id):st.info('No proteins match the catalogue filters.')
+    if requested_view=='Protein dossier' and requested_protein and requested_protein not in set(all_candidates.sequence_id):
+        st.info(f'{requested_protein} is unavailable in the current catalogue.')
+    elif selected.empty and requested_protein not in set(all_candidates.sequence_id):st.info('No proteins match the catalogue filters.')
     else:
         dossier_pool=all_candidates if requested_protein in set(all_candidates.sequence_id) else selected
         if st.session_state.get('dossier_protein') not in set(dossier_pool.sequence_id):

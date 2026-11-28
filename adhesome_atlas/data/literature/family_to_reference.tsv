@@ -21,11 +21,13 @@ FAK/PTK2-family focal-adhesion tyrosine kinase	R15	metazoan_mechanism	https://do
 FAK/PTK2-family focal-adhesion tyrosine kinase	R21	metazoan_interaction	https://doi.org/10.1128/MCB.14.3.1680-1688.1994	general_metazoan_mechanism
 Integrin alpha	R01	schistosoma_direct_protein	https://doi.org/10.1371/journal.pone.0052519	family_level
 Integrin alpha	R15	metazoan_mechanism	https://doi.org/10.1038/nature09621	general_metazoan_mechanism
+Integrin alpha	R22	schistosome_computational_model	https://doi.org/10.1186/s12864-026-13429-9	family_level
 Integrin alpha-like segment (Ig3)	R01	schistosoma_direct_protein	https://doi.org/10.1371/journal.pone.0052519	family_level
 Integrin beta	R01	schistosoma_direct_protein	https://doi.org/10.1371/journal.pone.0052519	family_level
 Integrin beta	R02	schistosoma_pathway	https://doi.org/10.1371/journal.ppat.1006147	family_level
 Integrin beta	R15	metazoan_mechanism	https://doi.org/10.1038/nature09621	general_metazoan_mechanism
 Integrin beta	R18	metazoan_mechanism	https://doi.org/10.1002/pro.4014	general_metazoan_mechanism
+Integrin beta	R22	schistosome_computational_model	https://doi.org/10.1186/s12864-026-13429-9	family_level
 Integrin-linked kinase, ILK, pseudokinase family	R02	schistosoma_pathway	https://doi.org/10.1371/journal.ppat.1006147	family_level
 Integrin-linked kinase, ILK, pseudokinase family	R17	metazoan_mechanism	https://doi.org/10.1038/nrm1789	general_metazoan_mechanism
 Integrin-linked kinase, ILK, pseudokinase family	R18	metazoan_mechanism	https://doi.org/10.1002/pro.4014	general_metazoan_mechanism

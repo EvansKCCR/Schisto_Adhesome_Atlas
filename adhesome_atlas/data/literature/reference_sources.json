@@ -115,6 +115,18 @@
       "experimental_finding": "FAK Tyr397 autophosphorylation supported Src SH2-dependent association in the tested system.",
       "evidence_origin": "metazoan_interaction", "reference_type": "primary study",
       "linked_pathways": ["fak_src"], "families": ["FAK", "Src"]
+    },
+    {
+      "reference_id": "R22", "authors": "Adu et al.", "year": 2026,
+      "title": "Computational structural analysis of Schistosoma integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate",
+      "journal": "BMC Genomics", "doi": "10.1186/s12864-026-13429-9", "pmid": "",
+      "publisher_url": "https://link.springer.com/article/10.1186/s12864-026-13429-9", "verified_on": "2026-11-28",
+      "study_species": ["Schistosoma mansoni"], "studied_protein_or_family": "Smα1, Smα3 and Smβ1 integrins",
+      "biological_process": "Integrin heterodimer architecture and ligand compatibility",
+      "experimental_methods": "Comparative sequence analysis, structural modelling, ligand challenge and molecular dynamics",
+      "experimental_finding": "The models prioritized Smα1/Smβ1 for RGD-compatible engagement and retained Smα3/Smβ1 as a plausible alternative.",
+      "evidence_origin": "schistosome_computational_model", "reference_type": "primary computational study",
+      "linked_pathways": ["integrin_ligand_recognition"], "families": ["integrin alpha", "integrin beta"]
     }
   ]
 }

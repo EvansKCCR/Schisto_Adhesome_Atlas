@@ -28,7 +28,9 @@ def reference_card(ref, label='', note=''):
         st.caption(note)
     if ref['reference_verification_status']=='unverified':
         st.caption('Bibliographic identifiers awaiting verification.')
-    st.markdown(f"[DOI]({ref['doi_url']}) · [PubMed]({ref['pubmed_url']})")
+    links=[f"[Publisher]({ref['publisher_url']})" if ref.get('publisher_url') else f"[DOI]({ref['doi_url']})"]
+    if ref['pubmed_url']:links.append(f"[PubMed]({ref['pubmed_url']})")
+    st.markdown(' · '.join(links))
 
 
 def evidence_panel(registry, family, protein_id=''):

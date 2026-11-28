@@ -34,7 +34,8 @@
     "R18": "bibliography_verified",
     "R19": "bibliography_verified",
     "R20": "bibliography_verified",
-    "R21": "bibliography_verified"
+    "R21": "bibliography_verified",
+    "R22": "bibliography_verified"
   },
   "support_counts": {
     "specific supported": 7652,
@@ -43,10 +44,10 @@
   "inputs": {
     "files/main_library/adhesome_candidates_list.xlsx": "8d1352ef695e0595779c90ba1409ca3431f1315e67dc17313a2657be25bedbfd",
     "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
-    "data/literature/reference_sources.json": "a968aaacc1d4d2f8d4a6859658fc6275dcd4c2c0545fbf39f76a4ce9f5ed0cd9",
+    "data/literature/reference_sources.json": "a92939cf248cdb999b869cf037d2f5849497c1e89570c7146039ba4c04048a44",
     "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",
     "adhesome_network/orthogroup_concensus_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
     "adhesome_network/orthogroup_concensus_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
-    "Target_prioritization.md": "0faaa6ac4dc7cfbbd9ce8d4a8958559798a2af4c8932e327fc60bb633c0b7db9"
+    "Target_prioritization.md": "1a1fff81ef51531f06b92d5703474557fb2fbb41fbee04f3e25120f5147c78bf"
   }
 }

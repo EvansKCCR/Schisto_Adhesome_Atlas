@@ -14,8 +14,7 @@ OVERVIEW = ('The Schisto-Adhesome Atlas provides a comparative framework for ide
     'function, host similarity, and published experimental findings to identify promising targets '
     'for further investigation.')
 
-# Presentation metadata and explicit family joins; all counts, IDs, rationale and references
-# are read from Target_prioritization.md on each page run.
+# The brief names research themes and accessions. The catalogue supplies live values.
 FEATURES = [
     dict(key='tetraspanins', families=('tetraspanin_like',), label='Tetraspanin-like proteins',
          objective='Comparative vaccine-antigen discovery',
@@ -81,9 +80,10 @@ TABLE_HEADERS={
 }
 REFERENCE_HOST=r'(?:doi\.org|(?:pubmed|pmc)\.ncbi\.nlm\.nih\.gov)'
 CITATION_PATTERN=rf'\[([^\]\n]+)\]\((https://{REFERENCE_HOST}/[^\s)]+)\)|\(([^()\n]+)\)\[(https://{REFERENCE_HOST}/[^\]\s]+)\]'
-ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\('
-    r'(?:https://schistoadhesomeatlas\.streamlit\.app/)?\?view=Orthology&orthogroup=(?P<group_id>OG\d{7})\)')
 PROTEIN_PATTERN=r'(?:[A-Za-z]+__)?(?:Smp_|MS3_|EWB00_|SBOV2_|SCUR1_|SINT2_|SRDH2_)\d+(?:\.\d+)?'
+ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\('
+    rf'(?:https://schistoadhesomeatlas\.streamlit\.app/)?\?view=Orthology&'
+    rf'(?:orthogroup=(?P<group_id>OG\d{{7}})|protein=(?P<group_protein>{PROTEIN_PATTERN}))\)')
 ROADMAP_OBJECTIVE_END=r'\b(?:discovery|target|mechanism|characterization|validation|investigation|evaluation)'
 
 
@@ -152,6 +152,18 @@ def _number(value):
     return words.index(value.lower())
 
 
+def group_target(match):
+    label=match['group_label']
+    anchors=(match['group_protein'],) if match['group_protein'] else tuple(re.findall(PROTEIN_PATTERN,label))
+    return match['group_id'],label,anchors
+
+
+def group_targets(text):
+    targets=[group_target(match) for match in ORTHOGROUP_LINK.finditer(text)]
+    targets.extend((group,'',()) for group in re.findall(r'OG\d{7}',ORTHOGROUP_LINK.sub('',text)))
+    return list(dict.fromkeys(targets))
+
+
 def load_brief(path):
     text=Path(path).read_text(encoding='utf-8-sig')
     sections=re.split(r'^##\s+\*\*Target\s+\d+[^\n]*\n',text,flags=re.M)
@@ -161,24 +173,33 @@ def load_brief(path):
     chunks[-1]=re.split(r'^(?:\d+[.)]\s+|#{1,6}\s*)\**Additional candidates\b',chunks[-1],flags=re.M|re.I)[0]
     features=[]
     for spec,chunk in zip(FEATURES,chunks):
-        count_line=next(line[2:] for line in chunk.splitlines() if line.startswith('- ') and 'supported' in line)
+        count_line=next(line[2:] for line in chunk.splitlines() if line.startswith('- ') and
+                        (line[2:]=='Live counts' or 'supported' in line))
+        live_counts=count_line=='Live counts'
         if spec['key']=='integrins':
-            clauses=re.findall(r'(\w+)\s+(supported|provisional|unassigned|unresolved)\s+integrin\s+(alpha|beta|α|β)',count_line,re.I)
+            clauses=[(None,'supported','α'),(None,'supported','β')] if live_counts else re.findall(
+                r'(\w+)\s+(supported|provisional|unassigned|unresolved)\s+integrin\s+(alpha|beta|α|β)',count_line,re.I)
             if not clauses:raise ValueError('Cannot read integrin α/β classifications in the priority brief.')
             metrics=[]
             for count,status,subunit in clauses:
                 status='Unassigned' if status.lower() in {'unassigned','unresolved'} else status.capitalize()
                 subunit='α' if subunit.lower() in {'α','alpha'} else 'β'
                 metric=dict(label=f'Integrin {subunit}'+(' hypothesis' if status=='Unassigned' else '')+' · '+status.lower(),
-                    count=_number(count),families=('integrin_alpha' if subunit=='α' else 'integrin_beta',),classification=status)
+                    count=_number(count) if count is not None else None,
+                    families=('integrin_alpha' if subunit=='α' else 'integrin_beta',),classification=status)
                 if status=='Unassigned':metric['hypothesis_field']='stage1_family_hypothesis'
                 metrics.append(metric)
+            if live_counts:
+                metrics.append(dict(label='Integrin α-like Ig3 segments · supported',count=None,
+                    families=('Integrin alpha-like segment (Ig3)',),classification='Supported'))
             assignments,table_start,table_end=_table_block(chunk,'Protein ID')
         else:
-            found=re.search(r'(\d+) supported candidates across (\w+) orthogroups',count_line)
-            if not found:raise ValueError('Cannot read candidate/orthogroup counts in the priority brief.')
-            group_count=_number(found[2])
-            metrics=[dict(label='Supported candidates',count=int(found[1]),families=spec['families'],classification='Supported'),
+            count=group_count=None
+            if not live_counts:
+                found=re.search(r'(\d+) supported candidates across (\w+) orthogroups',count_line)
+                if not found:raise ValueError('Cannot read candidate/orthogroup counts in the priority brief.')
+                count,group_count=int(found[1]),_number(found[2])
+            metrics=[dict(label='Supported candidates',count=count,families=spec['families'],classification='Supported'),
                      dict(label='Supported orthogroups',count=group_count,families=spec['families'],classification='Supported',orthogroups=True)]
             assignments=[];table_start=table_end=-1
         # Keep evidence paragraphs separate from the structured counts and links.
@@ -186,19 +207,14 @@ def load_brief(path):
         for index,line in enumerate(chunk.splitlines()):
             if table_start<=index<table_end or not line.strip() or line.removeprefix('- ')==count_line or line.startswith('- Key orthogroups:') or line.startswith('- Representative') or re.match(r'- (?:Two|Three) S\. mansoni',line):continue
             evidence.append(line.removeprefix('- '))
-        group_labels={}
-        for link in ORTHOGROUP_LINK.finditer(chunk):
-            group_labels.setdefault(link['group_id'],link['group_label'])
-        features.append({**spec,'metrics':metrics,'count_text':count_line,
-            'orthogroups':list(dict.fromkeys(re.findall(r'OG\d{7}',chunk))),
-            'orthogroup_labels':group_labels,
-            'proteins':list(dict.fromkeys(re.findall(PROTEIN_PATTERN,chunk))),
+        features.append({**spec,'metrics':metrics,'count_text':count_line,'groups':group_targets(chunk),
+            'proteins':list(dict.fromkeys(re.findall(PROTEIN_PATTERN,ORTHOGROUP_LINK.sub(r'\g<group_label>',chunk)))),
             'evidence':evidence,'assignments':assignments})
     additional=_tabular(text,'Candidate family')
     for row in additional:
         row['families']=FAMILY_JOINS.get(row['Candidate family'],())
-        row['count']=int(re.search(r'\d+',row['Supported proteins'])[0])
-        row['orthogroups']=tuple(dict.fromkeys(re.findall(r'OG\d{7}',row['Priority and rationale']))) if not row['families'] else ()
+        row['count']=None if row['Supported proteins']=='Live' else int(re.search(r'\d+',row['Supported proteins'])[0])
+        row['groups']=group_targets(row['Priority and rationale'])
     references=[]
     for match in re.finditer(CITATION_PATTERN,text):
         label,url=(match[1],match[2]) if match[1] else (match[3],match[4])
@@ -226,7 +242,28 @@ def load_brief(path):
 
 def protein_matches(candidates,identifier):
     """Exact full IDs or exact accession suffixes only; never a substring family guess."""
-    return candidates[candidates.sequence_id.eq(identifier) | candidates.sequence_id.str.split('__').str[-1].eq(identifier)]
+    exact=candidates[candidates.sequence_id.eq(identifier)]
+    return exact if len(exact) else candidates[candidates.sequence_id.str.rsplit('__',n=1).str[-1].eq(identifier)]
+
+
+def resolved_proteins(candidates,identifier,registry=None):
+    matches=protein_matches(candidates,identifier)
+    if matches.empty and registry:
+        loci={link['protein_id'] for link in registry['protein_links']
+              if link.get('published_locus')==identifier and link['match_level']=='published_named_protein'}
+        matches=candidates[candidates.sequence_id.isin(loci)]
+    return matches.drop_duplicates('sequence_id')
+
+
+def group_candidates(candidates,identifier,anchors,registry=None):
+    if not anchors:
+        return candidates[candidates.orthogroup.eq(identifier)]
+    ids={pid for accession in anchors for pid in resolved_proteins(candidates,accession,registry).sequence_id}
+    return candidates[candidates.sequence_id.isin(ids)].drop_duplicates('sequence_id')
+
+
+def assigned_groups(rows):
+    return rows.loc[rows.orthogroup.str.fullmatch(r'OG\d{7}',na=False),'orthogroup'].unique().tolist()
 
 
 def target_url(base,view,**selection):
@@ -240,7 +277,16 @@ def apply_target_route(candidates,params,state):
     view,protein,family,group=(params.get(k,'') for k in ('view','protein','family','orthogroup'))
     from navigation import HYPOTHESIS_PAGE,PAGES
     if view=='Introduction' and (protein or params.get('classification')=='pfam_cdd'):view=HYPOTHESIS_PAGE
-    route=(view,protein,family,group,params.get('workspace',''),params.get('classification',''))
+    route_notice=''
+    if view=='Orthology' and protein:
+        matches=protein_matches(candidates,protein).drop_duplicates('sequence_id')
+        groups=assigned_groups(matches)
+        group=groups[0] if len(matches)==len(groups)==1 else ''
+        if not group:
+            if matches.empty:route_notice=f'{protein} is unavailable in the current catalogue.'
+            elif len(matches)>1:route_notice=f'{protein} matches multiple candidates. Use a full Atlas accession.'
+            else:route_notice=f'{protein} has no assigned orthogroup in the current catalogue.'
+    route=(view,protein,family,group,params.get('workspace',''),params.get('classification',''),route_notice)
     if state.get('atlas_route')==route:return
     state['atlas_route']=route
     if view in PAGES:state['atlas_page']=view
@@ -251,10 +297,13 @@ def apply_target_route(candidates,params,state):
         state['catalogue_species']=sorted(candidates.species.unique())
         state['catalogue_classification']='All';state['catalogue_query']=''
         state['component_section']='Candidate catalogue'
-    if view=='Orthology' and group:
-        state['orthology_query']=group
-        state['orthology_families']=[]
-        state['orthology_route_group']=group
+    if view=='Orthology':
+        state['orthology_route_notice']=route_notice
+        if group:
+            state['orthology_query']=group
+            state['orthology_families']=[]
+            state['orthology_route_group']=group
+        else:state.pop('orthology_route_group',None)
     if view=='Phylogeny' and group:state['phylogeny_route_group']=group
 
 
@@ -263,18 +312,18 @@ def _link(label,url,kind='target',title=''):
         f'target="_self" title="{escape(title or label,quote=True)}">{escape(label)}</a>')
 
 
-def protein_links(identifier,candidates,base,registry=None):
-    matches=protein_matches(candidates,identifier).drop_duplicates('sequence_id')
-    published=matches.empty and bool(registry)
-    if published:
-        loci={link['protein_id'] for link in registry['protein_links']
-              if link.get('published_locus')==identifier and link['match_level']=='published_named_protein'}
-        matches=candidates[candidates.sequence_id.isin(loci)].drop_duplicates('sequence_id')
-    if matches.empty:return f'<span class="research-unavailable" title="No matching candidate in the current catalogue">{escape(identifier)} · unavailable</span>'
-    return ' '.join(_link(identifier if len(matches)==1 else row.sequence_id,
+def candidate_label(row,with_name=False,full_id=False):
+    accession=row.sequence_id if full_id else row.sequence_id.rsplit('__',1)[-1]
+    name=str(getattr(row,'candidate_annotation',row.family))
+    return f'{name} · {accession}' if with_name else accession
+
+
+def protein_links(identifier,candidates,base,registry=None,with_name=False):
+    matches=resolved_proteins(candidates,identifier,registry)
+    if matches.empty:return f'<span class="research-unavailable">{escape(identifier)} · Dossier unavailable</span>'
+    return ' '.join(_link(candidate_label(row,with_name,len(matches)>1),
         target_url(base,'Protein dossier',protein=row.sequence_id),'protein',
-        f'Published transcript {identifier} · catalogue locus {row.sequence_id}' if published else
-        f'{row.sequence_id} · {row.family} · {row.audit_classification}') for row in matches.itertuples())
+        f'{candidate_label(row,True,True)} · {row.family} · {row.audit_classification}') for row in matches.itertuples())
 
 
 def family_links(families,candidates,base,labels=None):
@@ -292,15 +341,24 @@ def available_families(families,candidates):
     return sorted(name for name in set(candidates.family) if family_key(name) in wanted)
 
 
-def orthogroup_link(identifier,candidates,base,label=''):
-    members=candidates.loc[candidates.orthogroup.eq(identifier),'family']
-    if members.empty:
-        return f'<span class="research-unavailable">{escape(label or "Orthogroup")} · unavailable</span>'
-    if not label:
-        labels=members.value_counts()
-        label=str(labels.index[0]) if len(labels) else 'Orthogroup assignments'
-    return _link(label,target_url(base,'Orthology',orthogroup=identifier),'orthogroup',
-                 'Open orthogroup assignments and members')
+def orthogroup_link(identifier,candidates,base,label='',anchors=(),registry=None):
+    matches=group_candidates(candidates,identifier,anchors,registry)
+    groups=assigned_groups(matches)
+    if not groups:
+        detail='No assigned orthogroup' if len(matches) else 'Orthogroup unavailable'
+        return f'<span class="research-unavailable">{escape(label or identifier or "Candidate")} · {detail}</span>'
+    links=[]
+    for group in groups:
+        members=matches[matches.orthogroup.eq(group)]
+        if anchors:
+            representative=next(members.itertuples())
+            text=candidate_label(representative,True)
+            href=target_url(base,'Orthology',protein=representative.sequence_id)
+        else:
+            text=str(members.family.value_counts().index[0])
+            href=target_url(base,'Orthology',orthogroup=group)
+        links.append(_link(text,href,'orthogroup',f'{group} · Open orthogroup assignments and members'))
+    return ' '.join(links)
 
 
 def rich_text(text,candidates,base,registry=None):
@@ -310,8 +368,9 @@ def rich_text(text,candidates,base,registry=None):
     for match in re.finditer(pattern,text):
         parts.append(escape(text[end:match.start()]))
         token=match[0].strip('`')
-        if match['group_id']:
-            parts.append(orthogroup_link(match['group_id'],candidates,base,match['group_label']))
+        if match['group_label']:
+            group,label,anchors=group_target(match)
+            parts.append(orthogroup_link(group,candidates,base,label,anchors,registry))
         elif match[1] or match[3]:
             label,url=(match[1],match[2]) if match[1] else (match[3],match[4])
             parts.append(f'<a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} ↗</a>')
@@ -335,8 +394,8 @@ def metric_comparison(metric,candidates):
         status=supported_mask(candidates)
     else:status=candidates.audit_classification.eq(metric['classification'])
     selected=candidates[family_scope & status]
-    live=selected.loc[selected.orthogroup.ne(''),'orthogroup'].nunique() if metric.get('orthogroups') else selected.sequence_id.nunique()
-    return dict(label=metric['label'],brief=metric['count'],live=int(live),matches=metric['count']==live)
+    live=len(assigned_groups(selected)) if metric.get('orthogroups') else selected.sequence_id.nunique()
+    return dict(label=metric['label'],brief=metric['count'],live=int(live),matches=metric['count'] in (None,live))
 
 
 def comparisons(brief,candidates):
@@ -344,7 +403,9 @@ def comparisons(brief,candidates):
     for feature in brief['features']:
         rows.extend(dict(category=feature['label'],**metric_comparison(m,candidates)) for m in feature['metrics'])
     for row in brief['additional']:
-        rows.append(dict(category=row['Candidate family'],**metric_comparison(dict(label='Supported candidates',count=row['count'],families=row['families'],group_scope=row.get('orthogroups',()),classification='Supported'),candidates)))
+        groups={group for ident,_,anchors in row['groups']
+                for group in assigned_groups(group_candidates(candidates,ident,anchors))} if not row['families'] else ()
+        rows.append(dict(category=row['Candidate family'],**metric_comparison(dict(label='Supported candidates',count=row['count'],families=row['families'],group_scope=groups,classification='Supported'),candidates)))
     return rows
 
 
@@ -364,17 +425,19 @@ def _reference_links(registry,families,candidates,cited_in=''):
 def priority_trace(brief,candidates,registry):
     """Connect the brief's representatives and orthogroups to scoped registry evidence."""
     from literature import evidence_for
-    targets=[(feature['label'],feature['proteins'],feature['orthogroups'],feature['families'])
+    targets=[(feature['label'],feature['proteins'],feature['groups'],feature['families'])
              for feature in brief['features']]
     targets.extend((row['Candidate family'],re.findall(PROTEIN_PATTERN,row['Representative S. mansoni IDs']),
-                    row['orthogroups'],row['families']) for row in brief['additional'])
+                    row['groups'] if not row['families'] else (),row['families']) for row in brief['additional'])
     for row in brief['roadmap']:
         label=row['Candidate or orthogroup']
         display=ORTHOGROUP_LINK.sub(lambda match:match['group_label'],label)
-        targets.append((display,re.findall(PROTEIN_PATTERN,label),re.findall(r'OG\d{7}',label),()))
+        targets.append((display,re.findall(PROTEIN_PATTERN,display),group_targets(label),()))
     rows=[]
-    for label,proteins,groups,families in targets:
-        ids={pid for accession in proteins for pid in protein_matches(candidates,accession).sequence_id}
+    for label,proteins,targets_by_group,families in targets:
+        ids={pid for accession in proteins for pid in resolved_proteins(candidates,accession,registry).sequence_id}
+        groups={group for ident,_,anchors in targets_by_group
+                for group in assigned_groups(group_candidates(candidates,ident,anchors,registry))}
         scoped=candidates[candidates.sequence_id.isin(ids)|candidates.orthogroup.isin(groups)]
         if scoped.empty and families:
             scoped=candidates[candidates.family.isin(available_families(families,candidates))]
@@ -382,7 +445,7 @@ def priority_trace(brief,candidates,registry):
             links=evidence_for(registry,row.family,row.sequence_id)
             for link in links or [{}]:
                 rid=link.get('reference_id','')
-                rows.append(dict(priority=label,protein_id=row.sequence_id,family=row.family,
+                rows.append(dict(priority=label,protein_id=row.sequence_id,protein_name=row.candidate_annotation,family=row.family,
                                  priority_scope='Representative accession' if row.sequence_id in ids else
                                  'Orthogroup context' if row.orthogroup in groups else 'Family context',
                                  orthogroup=row.orthogroup,grade=row.grade,support=row.family_support_level,
@@ -402,18 +465,23 @@ def feature_card(feature,candidates,base,registry=None):
         metrics+=f'<div class="research-metric {badge}"><strong>{comparison["live"]:,}</strong><span>{escape(metric["label"])}</span>{diff}</div>'
     evidence=''.join('<p>'+render(p)+'</p>' for p in feature['evidence'])
     for row in feature['assignments']:
-        evidence+='<p>'+render(' · '.join(row.values()))+'</p>'
-    group_labels=feature.get('orthogroup_labels',{})
-    group_links=' '.join(orthogroup_link(group,candidates,base,group_labels.get(group,''))
-                         for group in feature['orthogroups'])
+        identifier=row['Protein ID']
+        current=resolved_proteins(candidates,identifier,registry)
+        assignment=' / '.join(dict.fromkeys(f'{r.family} ({r.audit_classification.lower()})'
+                                            for r in current.itertuples()))
+        evidence+='<p>'+render(' · '.join(filter(None,(identifier,assignment,row['Main justification']))))+'</p>'
+    group_links=' '.join(orthogroup_link(group,candidates,base,label,anchors,registry)
+                         for group,label,anchors in feature['groups'])
+    proteins=' '.join(protein_links(pid,candidates,base,registry,with_name=True) for pid in feature['proteins'])
+    references=_reference_links(registry,feature['families'],candidates,cited_in='\n'.join(feature['evidence']))
     return (f'<article class="research-card" aria-label="{escape(feature["label"])}">'
         f'<h3>{escape(feature["label"])}</h3><div class="research-metrics">{metrics}</div>'
         f'<p class="research-objective">{escape(feature["objective"])}</p>'
         f'<div class="research-card-label">Explore families</div><div class="research-links">{family_links(feature["families"],candidates,base)}</div>'
         f'<div class="research-card-label">Explore groups by family or protein</div><div class="research-links">{group_links}</div>'
-        f'<div class="research-card-label">Representative proteins</div><div class="research-links">{render(" · ".join(feature["proteins"]))}</div>'
+        f'<div class="research-card-label">Representative proteins</div><div class="research-links">{proteins}</div>'
         f'<div class="research-next"><span>Next investigation</span><p>{escape(feature["next"])}</p></div>'
-        f'<details><summary>Evidence & interpretation</summary><div class="research-evidence"><span class="research-tag published">Published evidence / research context</span>{evidence}<p>{_reference_links(registry,feature["families"],candidates)}</p></div></details></article>')
+        f'<details><summary>Evidence & interpretation</summary><div class="research-evidence"><span class="research-tag published">Published evidence / research context</span>{evidence}<p>{references}</p></div></details></article>')
 
 
 def research_priorities_panel(candidates,base,source,registry=None):
@@ -426,7 +494,7 @@ def research_priorities_panel(candidates,base,source,registry=None):
         st.warning('The research-priority brief needs a format update: '+str(error));return
     render=partial(rich_text,candidates=candidates,base=base,registry=registry)
     st.markdown('<section class="research-intro"><h2 id="research-priorities">Research Priorities & Target Discovery</h2><p>'+render(brief.get('overview',OVERVIEW))+'</p></section>',unsafe_allow_html=True)
-    st.caption('Counts use unique proteins with audited family support across the full catalogue. Select an accession for its dossier or a family-labelled group for its orthology record.')
+    st.caption('Counts, names and links follow the current candidate workbook. Select a protein for its dossier or its orthogroup for the member list.')
     checks=comparisons(brief,candidates)
     differences=[r for r in checks if not r['matches']]
     if differences:st.warning(f'{len(differences)} count(s) have changed since the brief was written. Cards show the live catalogue counts.')
@@ -442,9 +510,11 @@ def research_priorities_panel(candidates,base,source,registry=None):
                 diff=f'<p class="research-difference">Brief count: {check["brief"]:,}</p>' if not check['matches'] else ''
                 count_label=f'{check["live"]:,} supported candidates'
                 rationale=row['Priority and rationale']
+                proteins=' '.join(protein_links(pid,candidates,base,registry,with_name=True)
+                                  for pid in re.findall(PROTEIN_PATTERN,row['Representative S. mansoni IDs']))
                 references=_reference_links(registry,row['families'],candidates,cited_in=rationale)
                 cards.append('<article class="research-additional"><h4>'+escape(row['Candidate family'])+'</h4><span class="research-tag supported">'+escape(count_label)+'</span>'+diff+
-                    '<p>'+render(rationale)+'</p><div class="research-links">'+family_links(row['families'],candidates,base)+'</div><div class="research-links">'+render(row['Representative S. mansoni IDs'])+'</div>'+
+                    '<p>'+render(rationale)+'</p><div class="research-links">'+family_links(row['families'],candidates,base)+'</div><div class="research-links">'+proteins+'</div>'+
                     ('<p>'+references+'</p>' if references else '')+'</article>')
             st.markdown('<div class="research-additional-grid">'+''.join(cards)+'</div>',unsafe_allow_html=True)
             if brief.get('additional_evidence'):
@@ -480,7 +550,10 @@ def research_priorities_panel(candidates,base,source,registry=None):
         for ref in brief['references']:st.markdown(f'[{ref["label"]}]({ref["url"]})')
         if differences:
             st.dataframe(pd.DataFrame(differences).drop(columns='matches').rename(columns={'category':'Research category','label':'Measure','brief':'Research brief','live':'Live catalogue'}),hide_index=True,width='stretch')
-        st.download_button('Download research-priority brief',source.read_text(encoding='utf-8-sig'),source.name,'text/markdown')
+        counts=['| Target | Measure | Current count |','| --- | --- | --- |']
+        counts.extend(f'| {row["category"]} | {row["label"]} | {row["live"]:,} |' for row in checks)
+        download=source.read_text(encoding='utf-8-sig').rstrip()+'\n\n## Catalogue counts at download\n\n'+'\n'.join(counts)+'\n'
+        st.download_button('Download research-priority brief',download,source.name,'text/markdown')
         if registry:
             from literature import tsv
             st.download_button('Download candidate-to-reference traceability',tsv(priority_trace(brief,candidates,registry)),

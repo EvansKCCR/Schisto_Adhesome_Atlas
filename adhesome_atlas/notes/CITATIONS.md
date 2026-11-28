@@ -1,5 +1,9 @@
 # Resource citations
 
+## Schistosome integrin structure and ligand compatibility
+
+Adu EA, Owoloye A, Shakela N et al. (2026). **Computational structural analysis of *Schistosoma* integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate.** *BMC Genomics*. The comparative modelling study prioritized Smα1/Smβ1 for RGD-compatible engagement and retained Smα3/Smβ1 as a plausible receptor pair. [Publisher article](https://link.springer.com/article/10.1186/s12864-026-13429-9)
+
 ## Experimental schistosome integrin-adhesome evidence
 
 Gelmedin V et al. (2017). **Evidence for Integrin – Venus Kinase Receptor 1 Alliance in the Ovary of Schistosoma mansoni Females Controlling Cell Survival.** *PLOS Pathogens*, 13(1), e1006147. [doi:10.1371/journal.ppat.1006147](https://doi.org/10.1371/journal.ppat.1006147).

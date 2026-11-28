@@ -22,3 +22,4 @@ kindlin_ipp	R19	metazoan_interaction	Kindlin-associated IPP recruitment	https://
 layered_adhesion	R20	metazoan_interaction	Paxillin recruitment and actin assembly	https://doi.org/10.1083/jcb.201701176
 actin_regulation	R20	metazoan_interaction	Paxillin recruitment and actin assembly	https://doi.org/10.1083/jcb.201701176
 fak_src	R21	metazoan_interaction	Receptor-proximal kinase coupling	https://doi.org/10.1128/MCB.14.3.1680-1688.1994
+integrin_ligand_recognition	R22	schistosome_computational_model	Integrin heterodimer architecture and ligand compatibility	https://doi.org/10.1186/s12864-026-13429-9

@@ -8,6 +8,10 @@ from atlas_paths import compressed_path
 
 def orthology_panel(candidates):
     st.header('Orthology')
+    notice=st.session_state.get('orthology_route_notice','') if st.query_params.get('view')=='Orthology' else ''
+    if notice:
+        st.info(notice)
+        return
     from orthogroup_dashboard import statistics_panel,reset_filters,PREFIX
     from orthogroup_variation import REPORT_VARIATION
     statistics_folder=ROOT/'orthology'

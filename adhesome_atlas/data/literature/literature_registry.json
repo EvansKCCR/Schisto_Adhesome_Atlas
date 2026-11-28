@@ -965,6 +965,44 @@
         "M14"
       ],
       "evidence_level": "general_metazoan_mechanism"
+    },
+    "R22": {
+      "reference_id": "R22",
+      "authors": "Adu et al.",
+      "year": 2026,
+      "title": "Computational structural analysis of Schistosoma integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate",
+      "journal": "BMC Genomics",
+      "doi": "10.1186/s12864-026-13429-9",
+      "pmid": "",
+      "publisher_url": "https://link.springer.com/article/10.1186/s12864-026-13429-9",
+      "verified_on": "2026-11-28",
+      "study_species": [
+        "Schistosoma mansoni"
+      ],
+      "studied_protein_or_family": "Smα1, Smα3 and Smβ1 integrins",
+      "biological_process": "Integrin heterodimer architecture and ligand compatibility",
+      "experimental_methods": "Comparative sequence analysis, structural modelling, ligand challenge and molecular dynamics",
+      "experimental_finding": "The models prioritized Smα1/Smβ1 for RGD-compatible engagement and retained Smα3/Smβ1 as a plausible alternative.",
+      "evidence_origin": "schistosome_computational_model",
+      "reference_type": "primary computational study",
+      "linked_pathways": [
+        "integrin_ligand_recognition"
+      ],
+      "source_crosswalk_sheet": "",
+      "source_crosswalk_row": null,
+      "doi_url": "https://doi.org/10.1186/s12864-026-13429-9",
+      "pubmed_url": "",
+      "reference_verification_status": "bibliography_verified",
+      "verification_source": "https://link.springer.com/article/10.1186/s12864-026-13429-9",
+      "verification_date": "2026-11-28",
+      "linked_library_protein_ids": [],
+      "linked_family_labels": [
+        "Integrin alpha",
+        "Integrin beta"
+      ],
+      "linked_orthogroups": [],
+      "linked_simulator_interactions": [],
+      "evidence_level": "family_context"
     }
   },
   "protein_links": [
@@ -4170,7 +4208,8 @@
       "R18": "bibliography_verified",
       "R19": "bibliography_verified",
       "R20": "bibliography_verified",
-      "R21": "bibliography_verified"
+      "R21": "bibliography_verified",
+      "R22": "bibliography_verified"
     },
     "support_counts": {
       "specific supported": 7652,
@@ -4179,11 +4218,11 @@
     "inputs": {
       "files/main_library/adhesome_candidates_list.xlsx": "8d1352ef695e0595779c90ba1409ca3431f1315e67dc17313a2657be25bedbfd",
       "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
-      "data/literature/reference_sources.json": "a968aaacc1d4d2f8d4a6859658fc6275dcd4c2c0545fbf39f76a4ce9f5ed0cd9",
+      "data/literature/reference_sources.json": "a92939cf248cdb999b869cf037d2f5849497c1e89570c7146039ba4c04048a44",
       "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",
       "adhesome_network/orthogroup_concensus_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
       "adhesome_network/orthogroup_concensus_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757",
-      "Target_prioritization.md": "0faaa6ac4dc7cfbbd9ce8d4a8958559798a2af4c8932e327fc60bb633c0b7db9"
+      "Target_prioritization.md": "1a1fff81ef51531f06b92d5703474557fb2fbb41fbee04f3e25120f5147c78bf"
     }
   },
   "interactions": [
