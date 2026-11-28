@@ -45,10 +45,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 [data-testid="stExpander"]{border-radius:5px;border:1px solid var(--atlas-line);background:#fff;overflow:hidden}
 [data-testid="stExpander"] summary{padding:12px 15px}
 [data-testid="stExpander"] summary p{font-size:.94rem;font-weight:650;color:var(--atlas-deep)}
-[data-testid="stTabs"] [role="tablist"]{gap:8px;border-bottom:1px solid var(--atlas-line)}
-[data-testid="stTabs"] [role="tab"]{padding:10px 14px;color:var(--atlas-text);font-weight:600}
-[data-testid="stTabs"] [aria-selected="true"]{background:#fff;color:var(--atlas-deep);border-radius:0;font-weight:750}
-[data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:var(--atlas-accent)!important}
+[data-testid="stTabs"] [role="tablist"]{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;padding:7px;border:1px solid var(--atlas-line);border-radius:9px;background:var(--atlas-tint);overflow:visible}
+[data-testid="stTabs"] [role="tab"]{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:46px;padding:9px 14px;border:1px solid var(--atlas-line);border-radius:6px;background:white;color:var(--atlas-deep);font-weight:700;text-align:center;white-space:normal;cursor:pointer;transition:background .15s,border-color .15s}
+[data-testid="stTabs"] [role="tab"] p{margin:0;color:inherit;font-size:1rem;line-height:1.3;white-space:normal}
+[data-testid="stTabs"] [role="tab"]:hover{background:#e7e3fa;border-color:var(--atlas-primary)}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:var(--atlas-primary);border-color:var(--atlas-primary);box-shadow:inset 0 -3px 0 var(--atlas-cyan);color:white}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]:hover{background:var(--atlas-deep);border-color:var(--atlas-deep)}
+[data-testid="stTabs"] [role="tab"]:focus{outline:2px solid var(--atlas-focus);outline-offset:2px}
+[data-testid="stTabs"] :is([data-baseweb="tab-highlight"],[data-baseweb="tab-border"],[data-testid="stTabsScrollLeft"],[data-testid="stTabsScrollRight"]){display:none}
+.st-key-research_explorers [role="tab"]{flex:1 1 12rem;min-height:54px}
+@media(max-width:620px){[data-testid="stTabs"] [role="tab"]{flex:1 1 9rem;justify-content:flex-start;text-align:left}.st-key-research_explorers [role="tab"]{flex-basis:100%}}
 [data-testid="stAlert"]{border-radius:12px;font-size:.95rem}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{color:var(--atlas-muted)!important;font-size:.88rem!important;line-height:1.55;opacity:1}
 [data-testid="stMarkdownContainer"] a{color:var(--atlas-primary);text-underline-offset:3px}
@@ -143,6 +149,11 @@ iframe{max-width:100%;border-radius:6px}
 '''
 
 
+def _icon_url(paths):
+    svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'
+    return f'url("data:image/svg+xml,{quote(svg)}")'
+
+
 def navigation_icons_css():
     """Small local vector symbols; native radio labels keep their keyboard behavior."""
     icons=[
@@ -167,8 +178,41 @@ def navigation_icons_css():
 [data-testid="stSidebar"] .st-key-atlas_page [role="radiogroup"] label:has(input:focus-visible){outline:2px solid var(--atlas-primary);outline-offset:2px}
 '''
     for index,paths in enumerate(icons,1):
-        svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'
-        css+=f'[data-testid="stSidebar"] .st-key-atlas_page [role="radiogroup"]>:nth-child({index}){{--nav-icon:url("data:image/svg+xml,{quote(svg)}")}}\n'
+        css+=f'[data-testid="stSidebar"] .st-key-atlas_page [role="radiogroup"]>:nth-child({index}){{--nav-icon:{_icon_url(paths)}}}\n'
+    return css
+
+
+def explorer_icons_css():
+    """Decorate native tab buttons without modifying their accessible labels."""
+    icons={
+        'target':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/>',
+        'compare':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M6 9h3m6 0h3M6 14h3m6 0h3"/>',
+        'route':'<circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><path d="m7 17 3.5-3.5m3-3 3.5-3.5"/>',
+        'grid':'<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
+        'domains':'<path d="M3 12h18"/><rect x="5" y="8" width="5" height="8" rx="1"/><rect x="13" y="7" width="6" height="10" rx="1"/>',
+        'motif':'<circle cx="10" cy="10" r="6"/><path d="m14 14 6 6M7.5 10h5"/>',
+        'layers':'<path d="m3 8 9-4 9 4-9 4zm0 4 9 4 9-4M3 16l9 4 9-4"/>',
+        'tree':'<path d="M4 5v14m0-7h7m0-5v10m0-10h9m-9 10h9"/><circle cx="20" cy="7" r="1"/><circle cx="20" cy="17" r="1"/>',
+        'sequence':'<path d="m8 5-6 7 6 7m8-14 6 7-6 7m-2-15-4 16"/>',
+        'book':'<path d="M4 5h6c2 0 2 1 2 2v13c0-2-1-2-3-2H4zm16 0h-6c-2 0-2 1-2 2v13c0-2 1-2 3-2h5z"/>',
+        'bars':'<path d="M4 5v15h16M8 16v-5m5 5V8m5 8V5"/>',
+        'pin':'<path d="M18 10c0 4-6 9-6 9s-6-5-6-9a6 6 0 1 1 12 0z"/><circle cx="12" cy="10" r="2"/>',
+        'list':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8m-8 5h5"/>',
+        'members':'<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 7h7M7 9l4 7m6-7-4 7"/>',
+        'pair':'<path d="M4 8h16m-4-4 4 4-4 4m4 4H4m4-4-4 4 4 4"/>',
+    }
+    groups={
+        'research_explorers':('target','compare','route'),
+        'dossier_explorers':('grid','domains','motif','layers','tree','sequence','book'),
+        'functional_explorers':('bars','tree','pin','layers'),
+        'orthologue_explorers':('grid','list','members','pair'),
+    }
+    css=''
+    for key,group in groups.items():
+        for index,icon in enumerate(group,1):
+            css+=f'.st-key-{key} [role="tablist"]>[role="tab"]:nth-child({index}){{--explorer-icon:{_icon_url(icons[icon])}}}\n'
+        css+=f'''.st-key-{key} [role="tab"]::before{{content:"";flex:0 0 20px;width:20px;height:20px;background:currentColor;-webkit-mask:var(--explorer-icon) center/contain no-repeat;mask:var(--explorer-icon) center/contain no-repeat;pointer-events:none}}
+'''
     return css
 
 
@@ -176,7 +220,7 @@ def apply_style():
     from scientific_text import install_streamlit,install_browser_typography
     install_streamlit()
     st.set_page_config(page_title='Schisto-Adhesome Atlas | Integrin–adhesome',page_icon='🧬',layout='wide',initial_sidebar_state='auto')
-    st.markdown('<style>'+TOKENS_CSS+APP_CSS+navigation_icons_css()+'</style>',unsafe_allow_html=True)
+    st.markdown('<style>'+TOKENS_CSS+APP_CSS+navigation_icons_css()+explorer_icons_css()+'</style>',unsafe_allow_html=True)
     install_browser_typography()
 
 

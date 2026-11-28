@@ -69,7 +69,7 @@ def candidate_reports_panel(candidates):
     groups=hogs[hogs.Orthogroup.isin(set(selected.Orthogroup)-{''})]
     direct=direct[direct.candidate_id.isin(selected.candidate_id)]
     for col,label,value in zip(st.columns(4),['Candidates','Orthogroups','Reference taxa','Relationship records'],[selected.candidate_id.nunique(),groups.Orthogroup.nunique(),direct.reference_species.nunique(),len(direct)]): col.metric(label,value)
-    tabs=st.tabs(['Overview','Candidate assignments','Orthogroup members','Direct orthologues'])
+    tabs=st.tabs(['Overview','Candidate assignments','Orthogroup members','Direct orthologues'],key='orthologue_explorers')
     with tabs[0]:
         if len(selected):plotly_chart(px.bar(selected.groupby(['species','HOG_status']).size().reset_index(name='Candidates'),x='species',y='Candidates',color='HOG_status'),width='stretch')
         st.dataframe(pd.DataFrame({'Reference taxon':refs}),hide_index=True,width='stretch')

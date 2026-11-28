@@ -82,7 +82,7 @@ def functional_category_panel(candidates):
     display=['Category','Unique proteins']+labels+['Supported family labels','Unique orthogroups']
     curated={'Adhesome_tier','Primary_functional_branch'}<=set(candidates)
     tabs=st.tabs(['Functional repertoire','Family breakdown','Localization evidence']+
-                 (['Curated tiers and branches'] if curated else []))
+                 (['Curated tiers and branches'] if curated else []),key='functional_explorers')
     with tabs[0]:
         include=st.checkbox('Include the unassigned category in figures',key='functional_include_unassigned')
         chart_categories=CATEGORIES if include else CATEGORIES[:-1]

@@ -303,7 +303,8 @@ elif page=='Protein dossier':
         domains,direct=cached_dossier(loaded_signature,protein)
         st.link_button('Locate this candidate on the interactive hypothesis ↗',hypothesis_url(app_url,protein))
         st.subheader(row.display_annotation);st.caption(protein+' · '+row.species+' · catalogue family: '+row.family+' · catalogue grade '+row.grade)
-        tabs=st.tabs(['Overview','Domains','Motif','Topology','Orthology','Sequence & SMART','Literature and biological evidence'])
+        tabs=st.tabs(['Overview','Domains','Motif','Topology','Orthology','Sequence & SMART','Literature and biological evidence'],
+                      key='dossier_explorers')
         with tabs[0]:table(records.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}))
         with tabs[1]:
             st.write('Pfam: '+str(row.architecture));st.write('CDD: '+str(row.NCBI_CDD_architecture))

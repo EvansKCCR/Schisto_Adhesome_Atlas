@@ -498,7 +498,8 @@ def research_priorities_panel(candidates,base,source,registry=None):
     checks=comparisons(brief,candidates)
     differences=[r for r in checks if not r['matches']]
     if differences:st.warning(f'{len(differences)} count(s) have changed since the brief was written. Cards show the live catalogue counts.')
-    featured,framework,roadmap=st.tabs(['Featured priorities','Target-selection framework','Experimental roadmap'])
+    featured,framework,roadmap=st.tabs(['Featured priorities','Target-selection framework','Experimental roadmap'],
+                                      key='research_explorers')
     with featured:
         if brief['priority_context']:
             st.markdown(render(brief['priority_context']),unsafe_allow_html=True)
