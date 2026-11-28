@@ -30,7 +30,12 @@ FEATURES = [
 FAMILY_JOINS = {
     'Src-family kinases': ('Src',), 'FAK': ('FAK',), 'ILK': ('ILK',),
     'Kindlin': ('kindlin',), 'Talin': ('talin',), 'Vinculin': ('vinculin',),
-    'Collagen-/laminin-like': ('collagen_like', 'laminin_like'),
+    'Collagen-like ECM proteins': ('Collagen-like extracellular-matrix protein, subtype unresolved',
+        'Laminin-G-containing collagen-like extracellular-matrix protein',
+        'Type IV collagen-like basement-membrane protein',
+        'VWC-domain-containing collagen-like extracellular-matrix protein'),
+    'Laminin-chain proteins': ('Laminin α chain', 'Laminin β chain', 'Laminin-chain protein'),
+    'Netrin-like laminin-domain proteins': ('Netrin-like laminin-domain protein',),
     'PINCH-like adaptors':('PINCH_like',),'Parvin-like actin adaptors':('Parvin_like',),
     'Paxillin-like adaptors':('paxillin_like',),'Nck adaptors':('Nck',),
     'PAK-like kinases':('PAK_like',),'Rho GTPase-like proteins':('Rho_GTPase_like',),
@@ -38,13 +43,15 @@ FAMILY_JOINS = {
     'ARPC2-like actin nucleation components':('ARPC2_like',),'PIP5K-like lipid kinases':('PIP5K_like',),
     'ADAM-like membrane metalloproteases':('ADAM_like',),'KCNH-like potassium channels':('KCNH_like',),
     'MAPK-like kinases':('MAPK-like',),
+    'Mixed-lineage MAP3Ks':('Mixed-lineage kinase family, MLK-like MAP3K',),
     'Fatty-acid-binding proteins':('Fatty-acid-binding protein (FABP)-like',),
 }
 # Explicit display joins for the two catalogue naming versions. No source family
 # assignments are renamed, inferred or combined with a different biological family.
 FAMILY_ALIASES = {
     'tetraspanin_like': ('tetraspanin_like','tetraspanin-like'),
-    'calpain_like': ('calpain_like','calpain-like'),
+    'calpain_like': ('calpain_like','calpain-like','C2-domain-containing noncanonical calpain',
+        'MIT-domain-containing noncanonical calpain family','Calpain family (Peptidase C2)'),
     'integrin_alpha': ('integrin_alpha','integrin alpha'),
     'integrin_beta': ('integrin_beta','integrin beta'),
     'collagen_like': ('collagen_like','collagen-like'),
@@ -66,17 +73,6 @@ FAMILY_ALIASES = {
         'KCNH-family voltage-gated potassium channel fragment',
         'KCNH-family potassium channel–calpain fusion protein'),
 }
-CHALLENGES = {
-    'Src-family kinases': 'Establish host-kinase selectivity.',
-    'FAK': 'Resolve ambiguous FAK-like assignments and adhesion-associated signaling.',
-    'ILK': 'Establish scaffold function; do not assume conventional kinase activity.',
-    'Kindlin': 'Test receptor activation and integrin-associated complex formation.',
-    'Talin': 'Test cytoskeletal coupling and selective small-molecule tractability.',
-    'Vinculin': 'Test assembly of the predicted adhesion machinery.',
-    'Collagen-/laminin-like': 'Validate family identity, host similarity and extracellular ligand or antigen function.',
-}
-
-
 TABLE_HEADERS={
     'Candidate or orthogroup':('Candidate or orthogroup','Development objective','First decisive experiment or analysis'),
     'Protein ID':('Protein ID','Assignment','Main justification'),
@@ -85,7 +81,9 @@ TABLE_HEADERS={
 }
 REFERENCE_HOST=r'(?:doi\.org|(?:pubmed|pmc)\.ncbi\.nlm\.nih\.gov)'
 CITATION_PATTERN=rf'\[([^\]\n]+)\]\((https://{REFERENCE_HOST}/[^\s)]+)\)|\(([^()\n]+)\)\[(https://{REFERENCE_HOST}/[^\]\s]+)\]'
-ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\(\?view=Orthology&orthogroup=(?P<group_id>OG\d{7})\)')
+ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\('
+    r'(?:https://schistoadhesomeatlas\.streamlit\.app/)?\?view=Orthology&orthogroup=(?P<group_id>OG\d{7})\)')
+PROTEIN_PATTERN=r'(?:[A-Za-z]+__)?(?:Smp_|MS3_|EWB00_|SBOV2_|SCUR1_|SINT2_|SRDH2_)\d+(?:\.\d+)?'
 ROADMAP_OBJECTIVE_END=r'\b(?:discovery|target|mechanism|characterization|validation|investigation|evaluation)'
 
 
@@ -159,7 +157,7 @@ def load_brief(path):
     sections=re.split(r'^##\s+\*\*Target\s+\d+[^\n]*\n',text,flags=re.M)
     prefix=sections[0];chunks=sections[1:]
     if len(chunks)!=3:raise ValueError('Expected three featured Target headings in Target_prioritization.md.')
-    # The third section ends where the additional-family table begins.
+    # The third featured target ends before the additional-family section.
     chunks[-1]=re.split(r'^(?:\d+[.)]\s+|#{1,6}\s*)\**Additional candidates\b',chunks[-1],flags=re.M|re.I)[0]
     features=[]
     for spec,chunk in zip(FEATURES,chunks):
@@ -183,7 +181,7 @@ def load_brief(path):
             metrics=[dict(label='Supported candidates',count=int(found[1]),families=spec['families'],classification='Supported'),
                      dict(label='Supported orthogroups',count=group_count,families=spec['families'],classification='Supported',orthogroups=True)]
             assignments=[];table_start=table_end=-1
-        # Retain the scientific prose and every reference, including the named calpain bullets.
+        # Keep evidence paragraphs separate from the structured counts and links.
         evidence=[]
         for index,line in enumerate(chunk.splitlines()):
             if table_start<=index<table_end or not line.strip() or line.removeprefix('- ')==count_line or line.startswith('- Key orthogroups:') or line.startswith('- Representative') or re.match(r'- (?:Two|Three) S\. mansoni',line):continue
@@ -194,14 +192,13 @@ def load_brief(path):
         features.append({**spec,'metrics':metrics,'count_text':count_line,
             'orthogroups':list(dict.fromkeys(re.findall(r'OG\d{7}',chunk))),
             'orthogroup_labels':group_labels,
-            'proteins':list(dict.fromkeys(re.findall(r'Smp_\d+',chunk))),
+            'proteins':list(dict.fromkeys(re.findall(PROTEIN_PATTERN,chunk))),
             'evidence':evidence,'assignments':assignments})
     additional=_tabular(text,'Candidate family')
     for row in additional:
         row['families']=FAMILY_JOINS.get(row['Candidate family'],())
         row['count']=int(re.search(r'\d+',row['Supported proteins'])[0])
         row['orthogroups']=tuple(dict.fromkeys(re.findall(r'OG\d{7}',row['Priority and rationale']))) if not row['families'] else ()
-        row['challenge']=CHALLENGES.get(row['Candidate family'],'')
     references=[]
     for match in re.finditer(CITATION_PATTERN,text):
         label,url=(match[1],match[2]) if match[1] else (match[3],match[4])
@@ -217,7 +214,8 @@ def load_brief(path):
     priority_context=re.split(r'^(?:\d+[.)]\s+|#{1,6}\s+)\**Recommended priority candidates\b',context,flags=re.M|re.I)[0].strip()
     _,_,additional_end=_table_block(text,'Candidate family')
     tail='\n'.join(text.splitlines()[additional_end:])
-    additional_evidence=re.split(r'^\s*3[.)]\s+\**A practical target-selection framework',tail,flags=re.M|re.I)[0].strip()
+    additional_evidence=re.split(r'^(?:\d+[.)]\s+|#{1,6}\s+)\**A practical target-selection framework',
+                                 tail,flags=re.M|re.I)[0].strip()
     _,_,framework_end=_table_block(text,'Evaluation criterion')
     framework_text='\n'.join(text.splitlines()[framework_end:]).strip()
     return dict(features=features,additional=additional,framework=_tabular(text,'Evaluation criterion'),
@@ -307,8 +305,7 @@ def orthogroup_link(identifier,candidates,base,label=''):
 
 def rich_text(text,candidates,base,registry=None):
     """Safe inline links to exact records, orthogroups and publications."""
-    protein_pattern=r'(?:[A-Za-z]+__)?(?:Smp_|MS3_|EWB00_|SBOV2_|SCUR1_|SINT2_|SRDH2_)\d+(?:\.\d+)?'
-    pattern=CITATION_PATTERN+'|'+ORTHOGROUP_LINK.pattern+r'|`?(?:OG\d{7}|'+protein_pattern+r')`?'
+    pattern=CITATION_PATTERN+'|'+ORTHOGROUP_LINK.pattern+r'|`?(?:OG\d{7}|'+PROTEIN_PATTERN+r')`?'
     parts=[];end=0
     for match in re.finditer(pattern,text):
         parts.append(escape(text[end:match.start()]))
@@ -318,7 +315,7 @@ def rich_text(text,candidates,base,registry=None):
         elif match[1] or match[3]:
             label,url=(match[1],match[2]) if match[1] else (match[3],match[4])
             parts.append(f'<a href="{escape(url,quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} ↗</a>')
-        elif re.fullmatch(protein_pattern,token):parts.append(protein_links(token,candidates,base,registry))
+        elif re.fullmatch(PROTEIN_PATTERN,token):parts.append(protein_links(token,candidates,base,registry))
         else:parts.append(orthogroup_link(token,candidates,base))
         end=match.end()
     from scientific_text import scientific_html
@@ -369,12 +366,12 @@ def priority_trace(brief,candidates,registry):
     from literature import evidence_for
     targets=[(feature['label'],feature['proteins'],feature['orthogroups'],feature['families'])
              for feature in brief['features']]
-    targets.extend((row['Candidate family'],re.findall(r'(?:[A-Za-z]+__)?(?:Smp|SBOV2)_\d+',row['Representative S. mansoni IDs']),
+    targets.extend((row['Candidate family'],re.findall(PROTEIN_PATTERN,row['Representative S. mansoni IDs']),
                     row['orthogroups'],row['families']) for row in brief['additional'])
     for row in brief['roadmap']:
         label=row['Candidate or orthogroup']
         display=ORTHOGROUP_LINK.sub(lambda match:match['group_label'],label)
-        targets.append((display,re.findall(r'(?:[A-Za-z]+__)?(?:Smp|SBOV2)_\d+',label),re.findall(r'OG\d{7}',label),()))
+        targets.append((display,re.findall(PROTEIN_PATTERN,label),re.findall(r'OG\d{7}',label),()))
     rows=[]
     for label,proteins,groups,families in targets:
         ids={pid for accession in proteins for pid in protein_matches(candidates,accession).sequence_id}
@@ -401,8 +398,8 @@ def feature_card(feature,candidates,base,registry=None):
     for metric in feature['metrics']:
         comparison=metric_comparison(metric,candidates)
         badge=metric['classification'].lower()
-        diff=f'<span class="research-difference">Catalogue: {comparison["live"]:,} · differs from brief</span>' if not comparison['matches'] else ''
-        metrics+=f'<div class="research-metric {badge}"><strong>{metric["count"]:,}</strong><span>{escape(metric["label"])}</span>{diff}</div>'
+        diff=f'<span class="research-difference">Brief count: {comparison["brief"]:,}</span>' if not comparison['matches'] else ''
+        metrics+=f'<div class="research-metric {badge}"><strong>{comparison["live"]:,}</strong><span>{escape(metric["label"])}</span>{diff}</div>'
     evidence=''.join('<p>'+render(p)+'</p>' for p in feature['evidence'])
     for row in feature['assignments']:
         evidence+='<p>'+render(' · '.join(row.values()))+'</p>'
@@ -414,7 +411,7 @@ def feature_card(feature,candidates,base,registry=None):
         f'<p class="research-objective">{escape(feature["objective"])}</p>'
         f'<div class="research-card-label">Explore families</div><div class="research-links">{family_links(feature["families"],candidates,base)}</div>'
         f'<div class="research-card-label">Explore groups by family or protein</div><div class="research-links">{group_links}</div>'
-        f'<div class="research-card-label">Representative proteins · <em>S. mansoni</em></div><div class="research-links">{render(" · ".join(feature["proteins"]))}</div>'
+        f'<div class="research-card-label">Representative proteins</div><div class="research-links">{render(" · ".join(feature["proteins"]))}</div>'
         f'<div class="research-next"><span>Next investigation</span><p>{escape(feature["next"])}</p></div>'
         f'<details><summary>Evidence & interpretation</summary><div class="research-evidence"><span class="research-tag published">Published evidence / research context</span>{evidence}<p>{_reference_links(registry,feature["families"],candidates)}</p></div></details></article>')
 
@@ -429,29 +426,25 @@ def research_priorities_panel(candidates,base,source,registry=None):
         st.warning('The research-priority brief needs a format update: '+str(error));return
     render=partial(rich_text,candidates=candidates,base=base,registry=registry)
     st.markdown('<section class="research-intro"><h2 id="research-priorities">Research Priorities & Target Discovery</h2><p>'+render(brief.get('overview',OVERVIEW))+'</p></section>',unsafe_allow_html=True)
-    st.markdown('<div class="research-legend"><span class="research-tag supported">Specific or broad family support</span><span class="research-tag provisional">Ambiguous or provisional assignment</span><span class="research-tag unassigned">Unresolved assignment</span><span class="research-tag published">Published evidence</span><span class="research-tag proposed">Proposed research</span></div>',unsafe_allow_html=True)
-    st.caption('Family assignments support computational prioritization. Published findings apply to the named proteins or antigens; candidate-family membership does not establish vaccine efficacy, drug activity or biological essentiality. Counts below cover the complete catalogue, independently of sidebar filters.')
+    st.caption('Counts use unique proteins with audited family support across the full catalogue. Select an accession for its dossier or a family-labelled group for its orthology record.')
     checks=comparisons(brief,candidates)
     differences=[r for r in checks if not r['matches']]
-    if differences:st.warning(f'{len(differences)} research-brief count(s) differ from the live catalogue. Both values are shown; see Count reconciliation below.')
+    if differences:st.warning(f'{len(differences)} count(s) have changed since the brief was written. Cards show the live catalogue counts.')
     featured,framework,roadmap=st.tabs(['Featured priorities','Target-selection framework','Experimental roadmap'])
     with featured:
         if brief['priority_context']:
             st.markdown(render(brief['priority_context']),unsafe_allow_html=True)
         st.markdown('<div class="research-grid">'+''.join(feature_card(f,candidates,base,registry) for f in brief['features'])+'</div>',unsafe_allow_html=True)
         with st.expander('Additional Adhesome Targets for Functional Investigation'):
-            st.caption('Functional and therapeutic research candidates. These family assignments do not establish experimentally confirmed drug targets.')
             cards=[]
             for row in brief['additional']:
                 check=next(r for r in checks if r['category']==row['Candidate family'])
-                diff=f'<p class="research-difference">Live catalogue: {check["live"]} supported candidates; brief: {check["brief"]}.</p>' if not check['matches'] else ''
-                count_label=row['Supported proteins'] if 'supported' in row['Supported proteins'].lower() else row['Supported proteins']+' supported candidates'
+                diff=f'<p class="research-difference">Brief count: {check["brief"]:,}</p>' if not check['matches'] else ''
+                count_label=f'{check["live"]:,} supported candidates'
                 rationale=row['Priority and rationale']
-                challenge=row['challenge']
-                validation='<div class="research-card-label">Principal validation challenge</div><p>'+render(challenge)+'</p>' if challenge else ''
-                references=_reference_links(registry,row['families'],candidates,cited_in=rationale+'\n'+challenge)
+                references=_reference_links(registry,row['families'],candidates,cited_in=rationale)
                 cards.append('<article class="research-additional"><h4>'+escape(row['Candidate family'])+'</h4><span class="research-tag supported">'+escape(count_label)+'</span>'+diff+
-                    '<p>'+render(rationale)+'</p>'+validation+'<div class="research-links">'+family_links(row['families'],candidates,base)+'</div><div class="research-links">'+render(row['Representative S. mansoni IDs'])+'</div>'+
+                    '<p>'+render(rationale)+'</p><div class="research-links">'+family_links(row['families'],candidates,base)+'</div><div class="research-links">'+render(row['Representative S. mansoni IDs'])+'</div>'+
                     ('<p>'+references+'</p>' if references else '')+'</article>')
             st.markdown('<div class="research-additional-grid">'+''.join(cards)+'</div>',unsafe_allow_html=True)
             if brief.get('additional_evidence'):
