@@ -108,7 +108,7 @@ def consensus_panel(candidates,literature=None):
                 row['interaction_id']=projected_interaction_id(row['reference_source_family'],row['reference_target_family'])
         html=consensus_network_html(model,st.context.url or '')
         st.iframe(html,height=1200)
-        st.caption(f'All {len(metrics):,} filtered orthogroups and {graph.number_of_edges():,} original projected pairs are retained. Layout, module focus and local hiding affect presentation only. Select a node for its complete filtered candidate membership, prediction evidence and recorded neighbors. Read labels, zoom or search for detailed exploration; overview labels suppress collisions.')
+        st.caption(f'Use Visible regions to show only the conceptual regions you want to explore. The display controls apply to the interactive view of these {len(metrics):,} orthogroups and {graph.number_of_edges():,} projected pairs. Centrality, clustering and evidence downloads use the full filtered network.')
         a,b,c=st.columns(3)
         a.download_button('Download interactive consensus HTML',html,'orthogroup_consensus_interactive.html','text/html')
         b.download_button('Download spatial annotation & coordinates',layout_table(model).to_csv(index=False),'orthogroup_spatial_layouts.csv','text/csv')
