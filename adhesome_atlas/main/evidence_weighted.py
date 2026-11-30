@@ -18,9 +18,12 @@ NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
 EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
 SOURCE, TARGET = 'Source_protein_id', 'Target_protein_id'
 WEIGHT = 'Edge_floor_estimate_0_100'
+NODE_FLOOR = 'Current_evidence_floor_75'
+OBSERVED_SCORE = 'Observed_node_score_0_100'
+NETWORK_CLASSES = ('E1','E2','E3')
+INTERFACE_RULE_FIELDS = ('supported','partial_domain','no_qualifying_pattern','not_evaluated')
 
-# Rule IDs directly addressing the complementary features in each edge template.
-# An empty endpoint means the specific motif library has no matching rule for it.
+# Rule IDs used to cross-reference older edge reports without interface rule columns.
 REQUIREMENTS = {
     'ET001': ('ITGA_FG_GAP ITGA_TM', 'ITGB_BETA_I ITGB_TM_TAIL'),
     'ET002': ('ITGB_NPXY_PROX ITGB_TM_TAIL', 'TLN_FERM_F3'),
@@ -81,14 +84,34 @@ def motif_trace(motifs, protein, requirement):
     ) or 'No specific rule mapped'
 
 
+def node_score_scale(nodes):
+    return (OBSERVED_SCORE,100) if OBSERVED_SCORE in nodes else (NODE_FLOOR,75)
+
+
+def ordered_evidence(frame, fields):
+    columns = [name for name in fields if name in frame]
+    return frame.loc[:, columns + frame.columns.difference(columns,sort=False).tolist()]
+
+
+def read_evidence_csv(path):
+    try:
+        return pd.read_csv(path,encoding='utf-8-sig',keep_default_na=False)
+    except UnicodeDecodeError:
+        # Excel's Windows CSV export may use Windows-1252 for punctuation.
+        return pd.read_csv(path,encoding='cp1252',keep_default_na=False)
+
+
 def build_weighted_network(root, candidates, motifs):
     folder = Path(root) / WEIGHTED_LIBRARY
-    nodes = pd.read_csv(folder / NODE_FILE, keep_default_na=False)
-    edges = pd.read_csv(folder / EDGE_FILE, keep_default_na=False)
+    nodes = read_evidence_csv(folder / NODE_FILE)
+    edges = read_evidence_csv(folder / EDGE_FILE)
     if nodes.protein_id.duplicated().any() or edges.Edge_ID.duplicated().any():
         raise ValueError('Weighted source tables require unique candidate and edge IDs.')
-    for column, ceiling in [('Architecture_points_40',40),('Functional_domain_points_35',35),
-                            ('Current_evidence_floor_75',75),('Potential_score_after_sequence_check_100',100)]:
+    scales = [('Architecture_points_40',40),('Functional_domain_points_35',35),
+              (NODE_FLOOR,75),('Potential_score_after_sequence_check_100',100)]
+    if OBSERVED_SCORE in nodes:
+        scales.append((OBSERVED_SCORE,100))
+    for column, ceiling in scales:
         if not pd.to_numeric(nodes[column]).between(0, ceiling).all():
             raise ValueError(f'Weighted node column {column} is outside its published scale.')
     if not pd.to_numeric(edges[WEIGHT]).between(0,100).all():
@@ -132,10 +155,17 @@ def build_weighted_network(root, candidates, motifs):
     nodes['Specific rule count'] = nodes.protein_id.map(lambda pid:len(rules.get(pid,{})))
     nodes['Specific rule evidence'] = nodes.protein_id.map(
         lambda pid:motif_trace(rules,pid,' '.join(sorted(rules[pid]))) if pid in rules else '')
-    edges['Evidence class'] = edges.Edge_confidence.str.split(':').str[0]
+    edges['Evidence class'] = edges.Edge_confidence.str.split(':',n=1).str[0].str.strip()
     for index,(side,column) in enumerate([('Source',SOURCE),('Target',TARGET)]):
-        edges[f'{side} rule trace'] = [motif_trace(rules,protein,REQUIREMENTS.get(template,('',''))[index])
-                                      for protein,template in zip(edges[column],edges.Template_ID)]
+        reported = [f'{side}_interface_rules_{name}' for name in INTERFACE_RULE_FIELDS]
+        available = [name for name in reported if name in edges]
+        if available:
+            requirements = [' '.join(dict.fromkeys(' '.join(row).replace(';',' ').split()))
+                            for row in edges[available].itertuples(index=False,name=None)]
+        else:
+            requirements = edges.Template_ID.map(lambda template:REQUIREMENTS.get(template,('',''))[index])
+        edges[f'{side} rule trace'] = [
+            motif_trace(rules,protein,requirement) for protein,requirement in zip(edges[column],requirements)]
 
     from phylogeny_view import candidate_tree_index
     tree_index = candidate_tree_index(root,catalogue.reset_index())
@@ -166,6 +196,7 @@ def graph_metrics(nodes, edges):
 
 def network_plot(nodes,edges,focus):
     fig = go.Figure()
+    score_column,ceiling = node_score_scale(nodes)
     positions = {}
     for level,layer in enumerate(LAYERS,1):
         group = nodes[nodes['Blueprint layer'].eq(layer)].sort_values(['Network_role','protein_id'])
@@ -191,11 +222,13 @@ def network_plot(nodes,edges,focus):
         if group.empty:
             continue
         coords = [positions[pid] for pid in group.protein_id]
-        labels = [f'{escape(row.protein_name)}<br>{escape(row.protein_id)}<br>{escape(row.Orthogroup)} · {row.Current_evidence_floor_75}/75'
-                  for row in group.itertuples()]
+        labels = [f'{escape(row.protein_name)}<br>{escape(row.protein_id)}<br>{escape(row.Orthogroup)}'
+                  + (f'<br>Observed score {score:g}/100' if ceiling==100 else '')
+                  + f'<br>Architecture + domains {floor:g}/75'
+                  for row,score,floor in zip(group.itertuples(),group[score_column],group[NODE_FLOOR])]
         fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],name=layer,
             mode='markers',text=labels,hovertemplate='%{text}<extra></extra>',customdata=group.protein_id,
-            marker={'color':COLORS[level-1],'size':[17 if pid==focus else 9+score/12 for pid,score in zip(group.protein_id,group.Current_evidence_floor_75)],
+            marker={'color':COLORS[level-1],'size':[17 if pid==focus else 9+6.25*score/ceiling for pid,score in zip(group.protein_id,group[score_column])],
                     'opacity':[1 if not focus or pid in neighbors else .32 for pid in group.protein_id],
                     'line':{'color':'white','width':1.2}}))
     fig.update_layout(height=610,font_color='#000',plot_bgcolor='#fff',dragmode='pan',
@@ -246,14 +279,16 @@ def blueprint_panel(source,nodes,app_url):
         else:
             candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid))
             columns=['protein_id','protein_name','Species','Orthogroup','Library_grade','Classification confidence',
-                     'Functional branch','Functional module or role','Current_evidence_floor_75','Protein dossier']
+                     'Functional branch','Functional module or role']
+            columns.extend(field for field in (OBSERVED_SCORE,NODE_FLOOR,'Sequence_motif_evidence_state') if field in candidates)
+            columns.append('Protein dossier')
             st.dataframe(candidates.reindex(columns=columns),hide_index=True,width='stretch',
                          column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
 
 
 def weighted_panel(root,signature,candidates,motifs,app_url):
     st.subheader('Evidence-Weighted Schistosoma Adhesome Network')
-    st.caption('Candidate pairs retain the curated protein-level edge templates, confidence classes and weight estimates. Motif rule traces describe the corresponding requirements at each endpoint. A context match does not establish binding or change the reported weight.')
+    st.caption('Candidate pairs use the current library’s confidence classes and reported edge floors. Interface observations and rule coverage come from the edge report. Rule traces cross-reference the context-filtered motif library.')
     try:
         nodes,edges,evidence = cached_network(root,signature,candidates,motifs)
     except (OSError,ValueError,KeyError) as error:
@@ -272,18 +307,24 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         if diagram.is_file():st.download_button('Download the conceptual architecture diagram',
                            diagram.read_bytes(),diagram.name,'image/png')
         if source:st.code(source,language='mermaid')
-        st.write('Architecture contributes up to 40 points and functional domains up to 35. The source reserves up to 25 points for sequence and motif checks. Blank motif points stay blank. Edge floor estimates use the reported 0–100 scale. Pathway-only records appear in the evidence table.')
+        st.write('Architecture and functional domains contribute up to 40 and 35 points, respectively. The observed node score includes up to 25 additional points from assessed sequence patterns. Blank motif points indicate unavailable observations. Edge floors retain the reported 0–100 scale. E1–E3 records enter the candidate graph and E4 records are available in the evidence table.')
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())
     species = left.selectbox('Weighted network species', [*options,'All species'])
-    classes = right.multiselect('Edge evidence classes', ['E1','E2','E3','E4'], default=['E1','E2','E3'])
+    classes = right.multiselect('Edge evidence classes', [*NETWORK_CLASSES,'E4'], default=list(NETWORK_CLASSES))
     if species != 'All species':
         nodes = nodes[nodes.Species.eq(species)]
         edges = edges[edges.Species.eq(species)]
     selected = edges[edges['Evidence class'].isin(classes)]
-    links = selected[~selected.Edge_confidence.str.contains('pathway-only|not network-ready',regex=True)]
-    for col,label,value in zip(st.columns(4),['Candidates','Network edges','Evidence records','Candidates with specific rules'],
-                               [len(nodes),len(links),len(selected),int(nodes['Specific rule count'].gt(0).sum())]):
+    links = selected[selected['Evidence class'].isin(NETWORK_CLASSES)]
+    motif_label = 'Candidates with specific rules'
+    motif_count = int(nodes['Specific rule count'].gt(0).sum())
+    contextual_matches = 'Canonical_sequence_rules_with_context_compatible_match'
+    if contextual_matches in nodes:
+        motif_label = 'Candidates with contextual sequence matches'
+        motif_count = int(pd.to_numeric(nodes[contextual_matches],errors='coerce').gt(0).sum())
+    for col,label,value in zip(st.columns(4),['Candidates','Network edges','Evidence records',motif_label],
+                               [len(nodes),len(links),len(selected),motif_count]):
         col.metric(label,value)
     views=['Spatial hypothesis','Candidate-pair network','Node and edge evidence','Centrality and clustering']
     section = st.radio('Weighted network section',views,
@@ -308,13 +349,19 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         st.download_button('Download weighted topology',metrics.to_csv(index=False),'weighted_topology.csv','text/csv')
     if focus:
         st.link_button('Open candidate dossier ↗',atlas_url(app_url,'Protein dossier',focus))
-        st.dataframe(nodes[nodes.protein_id.eq(focus)],hide_index=True,width='stretch')
-        st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
         selected = selected[selected[SOURCE].eq(focus)|selected[TARGET].eq(focus)]
     if section=='Node and edge evidence' or focus:
-        if not focus:
-            st.dataframe(nodes,hide_index=True,width='stretch')
-        st.dataframe(selected,hide_index=True,width='stretch')
+        node_evidence = nodes[nodes.protein_id.eq(focus)] if focus else nodes
+        st.dataframe(ordered_evidence(node_evidence,
+            ['protein_id','protein_name','Species','Network_role',OBSERVED_SCORE,NODE_FLOOR,
+             'Sequence_motif_points_25','Motif_scan_coverage_fraction','Sequence_motif_evidence_state',
+             'Functional_interface_evidence_state']),hide_index=True,width='stretch')
+        if focus:
+            st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
+        st.dataframe(ordered_evidence(selected,
+            ['Edge_ID','Species','Template_ID',SOURCE,TARGET,'Edge_confidence','Original_edge_confidence',
+             WEIGHT,'Atlas_claim_status','Pair_rule_coverage_fraction','Source_interface_rules_supported',
+             'Target_interface_rules_supported','Motif_observation_summary']),hide_index=True,width='stretch')
     c,d = st.columns(2)
     c.download_button('Download node evidence',nodes.to_csv(index=False),'weighted_nodes.csv','text/csv')
     d.download_button('Download edge evidence',selected.to_csv(index=False),'weighted_edges.csv','text/csv')
