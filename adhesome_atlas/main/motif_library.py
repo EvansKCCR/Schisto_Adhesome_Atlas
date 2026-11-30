@@ -12,6 +12,7 @@ from atlas_paths import compressed_path
 
 GENERAL = 'files/motif_library/general'
 SPECIFIC = 'files/motif_library/specific'
+EVOLUTIONARY_REPORT = 'evolutionary_motifs.tsv'
 ALIASES = {
     'sequence_id': ('protein_id',), 'motif_id': ('rule_id',),
     'motif_function': ('feature', 'motif_name'),
@@ -40,10 +41,10 @@ def motif_rows(frame, source):
     return frame
 
 
-def specific_files(root):
+def specific_files(root, report='context_filtered.tsv'):
     folder = Path(root) / SPECIFIC
-    return [compressed_path(group / 'context_filtered.tsv') for group in sorted(folder.iterdir())
-            if group.is_dir() and compressed_path(group / 'context_filtered.tsv').is_file()] if folder.is_dir() else []
+    return [path for group in sorted(folder.iterdir()) if group.is_dir()
+            if (path := compressed_path(group / report)).is_file()] if folder.is_dir() else []
 
 
 def load_specific(root):
@@ -55,6 +56,20 @@ def load_specific(root):
             raise ValueError(f'{path.name} is missing {", ".join(sorted(missing))}')
         frames.append(motif_rows(frame, path.relative_to(root).as_posix()))
     return pd.concat(frames, ignore_index=True) if frames else motif_rows(pd.DataFrame(), SPECIFIC)
+
+
+def load_evolutionary(root):
+    required = ('protein_id', 'parent_rule_id', 'variant_id', 'locus_id', 'start_aa',
+                'end_aa', 'evaluation_status', 'motif_conservation_status')
+    frames = []
+    for path in specific_files(root, EVOLUTIONARY_REPORT):
+        frame = pd.read_csv(path, sep='\t', keep_default_na=False, dtype=str)
+        if missing := set(required).difference(frame):
+            raise ValueError(f'{path.relative_to(root).as_posix()} is missing {", ".join(sorted(missing))}')
+        frame['sequence_id'] = frame['protein_id']
+        frame['source'] = path.relative_to(root).as_posix()
+        frames.append(frame)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=['sequence_id', *required])
 
 
 def general_inventory(root):

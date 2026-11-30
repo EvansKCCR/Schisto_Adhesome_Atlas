@@ -19,7 +19,7 @@ from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_books,load_sequences,d
                   optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
                   annotate_motif_sites,remove_absence_flags)
 from atlas_paths import compressed_path,consensus_root,read_text_asset
-from motif_library import general_inventory,general_members,read_general
+from motif_library import EVOLUTIONARY_REPORT,general_inventory,general_members,load_evolutionary,read_general,specific_files
 from figure_exports import plotly_chart,figure_download_settings
 from curated_network import consensus_panel
 from orthology_explorer import orthology_panel
@@ -132,11 +132,45 @@ def phylogeny_links(signature,_candidates):
     return candidate_tree_index(ROOT,_candidates)
 
 
+@st.cache_data(show_spinner='Reading evolutionary motif reports…',max_entries=1)
+def evolutionary_motifs(signature):
+    return load_evolutionary(ROOT)
+
+
+def evolutionary_motif_view(rows,key):
+    st.subheader('Evolutionary motif variants')
+    if rows.empty:
+        st.info('No evolutionary motif variants match this protein or catalogue selection.')
+        return
+    rows=annotate_motif_sites(rows,all_candidates)
+    st.caption('Each row records a reported variant at a protein locus. Evaluation, conservation and scoring eligibility follow the source reports.')
+    filters=[('parent_rule_id','Motif rule'),('evaluation_status','Evaluation status'),
+             ('motif_conservation_status','Conservation status')]
+    for column,(field,label) in zip(st.columns(3),filters):
+        values=column.multiselect(label,sorted(rows[field].unique()),key=f'{key}_evolutionary_{field}')
+        if values:rows=rows[rows[field].isin(values)]
+    for column,label,count in zip(st.columns(3),['Variant records','Loci','Proteins'],
+        [len(rows),rows.loc[rows.locus_id.ne(''),['sequence_id','locus_id']].drop_duplicates().shape[0],rows.sequence_id.nunique()]):
+        column.metric(label,count)
+    fields=['sequence_id','catalogue_family','catalogue_species','orthogroup','parent_rule_id',
+            'variant_id','matched_sequence','start_aa','end_aa','locus_id','evaluation_status',
+            'motif_conservation_status','domain_or_topology_region','structural_context_status',
+            'alignment_support','scoring_eligible','score_application','source']
+    table(rows[[field for field in fields if field in rows]])
+    download(rows,key+'_evolutionary_motifs.csv','Download evolutionary motif records')
+
+
 def motif_workspace(sites,pool,key,protein=None):
-    inventory=general_inventory(ROOT)
-    names=general_members(inventory,protein)
-    collection=st.radio('Motif library',['Specific evidence','General screen'],horizontal=True,key=key+'_library')
+    collections=['Specific evidence','General screen']
+    if specific_files(ROOT,EVOLUTIONARY_REPORT):collections.insert(1,'Evolutionary variants')
+    collection=st.radio('Motif library',collections,horizontal=True,key=key+'_library')
+    if collection=='Evolutionary variants':
+        rows=evolutionary_motifs(loaded_signature)
+        evolutionary_motif_view(rows[rows.sequence_id.isin(pool.sequence_id)],key)
+        return
     if collection=='General screen':
+        inventory=general_inventory(ROOT)
+        names=general_members(inventory,protein)
         if not names:
             st.info('No general motif workbook is indexed for this selection.')
             return
