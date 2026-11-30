@@ -6,10 +6,10 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from data import ROOT
-from atlas_paths import candidate_workbook, consensus_root
+from atlas_paths import WEIGHTED_LIBRARY,candidate_workbook,compressed_path,consensus_root
 from figure_exports import plotly_chart
 from reconstruction import topology,network_matrices
-from consensus_view import build_view_model,consensus_network_html,layout_table,layout_signature
+from consensus_view import annotate_weighted_edge_classes,build_view_model,consensus_network_html,layout_table,layout_signature
 from topological_clustering import clustering_panel
 from library_refresh import reference_family_edges,family_key
 from functional_categories import CURATED_CLASSIFICATION,assigned_context,supported_mask
@@ -100,6 +100,13 @@ def consensus_panel(candidates,literature=None):
         @st.cache_data(show_spinner='Organizing annotation-informed network regions…',max_entries=8)
         def presentation(metrics,edges,members,rules_signature):return build_view_model(metrics,edges,members)
         model=presentation(metrics,edges,members,layout_signature())
+        from evidence_weighted import EDGE_FILE,read_evidence_csv
+        weighted_path=compressed_path(ROOT/WEIGHTED_LIBRARY/EDGE_FILE)
+        if weighted_path.is_file():
+            try:
+                annotate_weighted_edge_classes(model,read_evidence_csv(weighted_path))
+            except (OSError,ValueError,KeyError):
+                st.caption('Weighted evidence classifications are unavailable from the current edge report.')
         from literature import browser_evidence,references_for_pmids,projected_interaction_id
         model['literature']=browser_evidence(literature,members)
         if literature:

@@ -253,6 +253,33 @@ def consensus_network_html(model,app_url=''):
     return template.replace('__ATLAS_STYLE__',network_style()).replace('__LITERATURE_SCRIPT__',browser_script()).replace('__PAYLOAD__',json.dumps(payload,ensure_ascii=False,allow_nan=False).replace('<','\\u003c'))
 
 
+def annotate_weighted_edge_classes(model, weighted_edges):
+    """Link classifications only through exact supporting candidate pairs and species."""
+    fields = ['Edge_ID','Source_protein_id','Target_protein_id','Species','Edge_confidence']
+    members = model['candidates']
+    by_candidate = {}
+    for identifier, left, right, species, confidence in weighted_edges[fields].itertuples(index=False,name=None):
+        category = str(confidence).split(':',1)[0].strip()
+        if category not in {'E1','E2','E3','E4'}:
+            continue
+        if any(members.get(protein,{}).get('species') != species for protein in (left,right)):
+            continue
+        match = dict(id=identifier,source=left,target=right,species=species,category=category,confidence=confidence)
+        by_candidate.setdefault(left,[]).append((right,match))
+        by_candidate.setdefault(right,[]).append((left,match))
+    for edge in model['edges']:
+        matches = {}
+        for index in edge['evidence_rows']:
+            row = model['evidence'][index]
+            targets = set(row['target_candidates'].split(' | '))
+            shared = set(row['shared_species'].split(' | '))
+            for source in row['source_candidates'].split(' | '):
+                for target, match in by_candidate.get(source,()):
+                    if target in targets and match['species'] in shared:
+                        matches[match['id']] = match
+        edge['weighted_matches'] = [matches[key] for key in sorted(matches)]
+
+
 def layout_signature():
     """Invalidate saved presentation coordinates when any annotation/layout rule changes."""
     return hashlib.sha256(Path(__file__).read_bytes()+json.dumps(PROFILE_FIELDS).encode()).hexdigest()

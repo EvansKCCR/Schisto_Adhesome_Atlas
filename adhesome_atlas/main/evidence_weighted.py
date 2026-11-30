@@ -21,6 +21,7 @@ WEIGHT = 'Edge_floor_estimate_0_100'
 NODE_FLOOR = 'Current_evidence_floor_75'
 OBSERVED_SCORE = 'Observed_node_score_0_100'
 NETWORK_CLASSES = ('E1','E2','E3')
+EVIDENCE_CLASSES = (*NETWORK_CLASSES,'E4')
 INTERFACE_RULE_FIELDS = ('supported','partial_domain','no_qualifying_pattern','not_evaluated')
 
 # Rule IDs used to cross-reference older edge reports without interface rule columns.
@@ -299,6 +300,13 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
     if nodes.empty:
         st.info('No scored candidates match the current catalogue.')
         return
+    class_counts = edges['Evidence class'].value_counts()
+    breakdown = ' · '.join(f'{category} {class_counts.get(category,0):,}' for category in EVIDENCE_CLASSES)
+    graph_eligible = int(edges['Evidence class'].isin(NETWORK_CLASSES).sum())
+    st.caption(f'Across all {nodes.Species.nunique()} species, {len(nodes):,} scored candidates and '
+               f'{len(edges):,} proposed interaction records ({breakdown}). '
+               f'{graph_eligible:,} E1–E3 records are eligible for the candidate graph. '
+               'The counts below follow the species and evidence-class filters.')
     folder = Path(root)/WEIGHTED_LIBRARY
     blueprint = folder/'network_blueprint.txt'
     source = blueprint.read_text(encoding='utf-8-sig') if blueprint.is_file() else ''
@@ -311,7 +319,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())
     species = left.selectbox('Weighted network species', [*options,'All species'])
-    classes = right.multiselect('Edge evidence classes', [*NETWORK_CLASSES,'E4'], default=list(NETWORK_CLASSES))
+    classes = right.multiselect('Edge evidence classes', list(EVIDENCE_CLASSES), default=list(NETWORK_CLASSES))
     if species != 'All species':
         nodes = nodes[nodes.Species.eq(species)]
         edges = edges[edges.Species.eq(species)]
