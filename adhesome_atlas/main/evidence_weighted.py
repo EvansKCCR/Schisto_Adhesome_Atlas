@@ -12,6 +12,7 @@ from atlas_paths import WEIGHTED_LIBRARY
 from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
 from functional_categories import CURATED_CLASSIFICATION
+from library_refresh import family_key
 from weighted_blueprint import BRANCH_GROUPS,ROLE_GROUPS,blueprint_figure,parse_blueprint
 
 NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
@@ -126,6 +127,11 @@ def build_weighted_network(root, candidates, motifs):
     nodes=nodes[~nodes.protein_id.isin(missing)].copy()
     edges=edges[~stale_edges].copy()
     nodes.attrs.update(stale_nodes=len(missing),stale_edges=int(stale_edges.sum()))
+    nodes['Scored family'] = nodes.putative_audited_family
+    nodes['Catalogue family matches scored family'] = nodes['Scored family'].map(family_key).eq(
+        nodes.protein_id.map(catalogue.family).map(family_key))
+    mismatched = set(nodes.loc[~nodes['Catalogue family matches scored family'],'protein_id'])
+    edges['Catalogue families match scored pair'] = ~edges[SOURCE].isin(mismatched)&~edges[TARGET].isin(mismatched)
     if 'Final_conservation_selection' not in catalogue:
         nodes=nodes.drop(columns='Current_final_selection',errors='ignore')
     for col, field in [('Species','species'),('Orthogroup','orthogroup'),('putative_audited_family','family'),
@@ -302,11 +308,17 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         return
     class_counts = edges['Evidence class'].value_counts()
     breakdown = ' · '.join(f'{category} {class_counts.get(category,0):,}' for category in EVIDENCE_CLASSES)
-    graph_eligible = int(edges['Evidence class'].isin(NETWORK_CLASSES).sum())
+    eligible = edges['Evidence class'].isin(NETWORK_CLASSES)&edges['Catalogue families match scored pair']
+    graph_eligible = int(eligible.sum())
     st.caption(f'Across all {nodes.Species.nunique()} species, {len(nodes):,} scored candidates and '
                f'{len(edges):,} proposed interaction records ({breakdown}). '
                f'{graph_eligible:,} E1–E3 records are eligible for the candidate graph. '
                'The counts below follow the species and evidence-class filters.')
+    reassigned = int((~nodes['Catalogue family matches scored family']).sum())
+    if reassigned:
+        st.caption(f'{reassigned:,} scored candidates have revised family assignments. '
+                   'Their evidence records show both the scored family and the current catalogue assignment. '
+                   'Spatial placement and candidate graph links use concordant assignments.')
     folder = Path(root)/WEIGHTED_LIBRARY
     blueprint = folder/'network_blueprint.txt'
     source = blueprint.read_text(encoding='utf-8-sig') if blueprint.is_file() else ''
@@ -315,7 +327,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         if diagram.is_file():st.download_button('Download the conceptual architecture diagram',
                            diagram.read_bytes(),diagram.name,'image/png')
         if source:st.code(source,language='mermaid')
-        st.write('Architecture and functional domains contribute up to 40 and 35 points, respectively. The observed node score includes up to 25 additional points from assessed sequence patterns. Blank motif points indicate unavailable observations. Edge floors retain the reported 0–100 scale. E1–E3 records enter the candidate graph and E4 records are available in the evidence table.')
+        st.write('Architecture and functional domains contribute up to 40 and 35 points, respectively. The observed node score includes up to 25 additional points from assessed sequence patterns. Blank motif points indicate unavailable observations. Edge floors retain the reported 0–100 scale. E1–E3 records with matching family assignments at both endpoints enter the candidate graph. All classes are available in the evidence table.')
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())
     species = left.selectbox('Weighted network species', [*options,'All species'])
@@ -324,7 +336,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         nodes = nodes[nodes.Species.eq(species)]
         edges = edges[edges.Species.eq(species)]
     selected = edges[edges['Evidence class'].isin(classes)]
-    links = selected[selected['Evidence class'].isin(NETWORK_CLASSES)]
+    links = selected[selected['Evidence class'].isin(NETWORK_CLASSES)&selected['Catalogue families match scored pair']]
     motif_label = 'Candidates with specific rules'
     motif_count = int(nodes['Specific rule count'].gt(0).sum())
     contextual_matches = 'Canonical_sequence_rules_with_context_compatible_match'
@@ -338,11 +350,13 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
     section = st.radio('Weighted network section',views,
                        horizontal=True,key='weighted_section')
     if section=='Spatial hypothesis':
-        if source:blueprint_panel(source,nodes,app_url)
+        if source:blueprint_panel(source,nodes[nodes['Catalogue family matches scored family']],app_url)
         else:st.info('The Mermaid blueprint is unavailable in the current network library.')
         return
-    if section!='Node and edge evidence' and st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates'):
-        nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
+    if section!='Node and edge evidence':
+        nodes = nodes[nodes['Catalogue family matches scored family']]
+        if st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates'):
+            nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
     if nodes.empty:
         st.info('No connected candidates match the selected species and evidence classes.')
         return
@@ -361,14 +375,16 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
     if section=='Node and edge evidence' or focus:
         node_evidence = nodes[nodes.protein_id.eq(focus)] if focus else nodes
         st.dataframe(ordered_evidence(node_evidence,
-            ['protein_id','protein_name','Species','Network_role',OBSERVED_SCORE,NODE_FLOOR,
+            ['protein_id','protein_name','Species','putative_audited_family','Scored family',
+             'Catalogue family matches scored family','Network_role',OBSERVED_SCORE,NODE_FLOOR,
              'Sequence_motif_points_25','Motif_scan_coverage_fraction','Sequence_motif_evidence_state',
              'Functional_interface_evidence_state']),hide_index=True,width='stretch')
         if focus:
             st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
         st.dataframe(ordered_evidence(selected,
             ['Edge_ID','Species','Template_ID',SOURCE,TARGET,'Edge_confidence','Original_edge_confidence',
-             WEIGHT,'Atlas_claim_status','Pair_rule_coverage_fraction','Source_interface_rules_supported',
+             WEIGHT,'Atlas_claim_status','Catalogue families match scored pair',
+             'Pair_rule_coverage_fraction','Source_interface_rules_supported',
              'Target_interface_rules_supported','Motif_observation_summary']),hide_index=True,width='stretch')
     c,d = st.columns(2)
     c.download_button('Download node evidence',nodes.to_csv(index=False),'weighted_nodes.csv','text/csv')

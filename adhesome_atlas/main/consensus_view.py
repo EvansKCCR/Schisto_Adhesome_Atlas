@@ -256,13 +256,19 @@ def consensus_network_html(model,app_url=''):
 def annotate_weighted_edge_classes(model, weighted_edges):
     """Link classifications only through exact supporting candidate pairs and species."""
     fields = ['Edge_ID','Source_protein_id','Target_protein_id','Species','Edge_confidence']
+    fields.extend(field for field in ('Source_family','Target_family') if field in weighted_edges)
     members = model['candidates']
     by_candidate = {}
-    for identifier, left, right, species, confidence in weighted_edges[fields].itertuples(index=False,name=None):
+    for record in weighted_edges[fields].to_dict('records'):
+        identifier, left, right = (record[name] for name in ('Edge_ID','Source_protein_id','Target_protein_id'))
+        species, confidence = record['Species'], record['Edge_confidence']
         category = str(confidence).split(':',1)[0].strip()
         if category not in {'E1','E2','E3','E4'}:
             continue
         if any(members.get(protein,{}).get('species') != species for protein in (left,right)):
+            continue
+        if any(family_key(record.get(field)) not in ('',family_key(members[protein]['family']))
+               for protein,field in ((left,'Source_family'),(right,'Target_family'))):
             continue
         match = dict(id=identifier,source=left,target=right,species=species,category=category,confidence=confidence)
         by_candidate.setdefault(left,[]).append((right,match))
