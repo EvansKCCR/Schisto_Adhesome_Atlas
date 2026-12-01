@@ -57,7 +57,7 @@ def candidate_reports_panel(candidates):
         if field not in annotations:continue
         report[field]=report.candidate_id.map(annotations[field])
     refs=sorted(direct.reference_species.unique())
-    st.caption(f'{candidates.species.nunique()} candidate species; {len(refs)} reference taxa in the active direct-orthologue report. Reference names and copy counts follow the report headers. Orthogroup IDs belong to this run; no historical groups are merged.')
+    st.caption(f'{candidates.species.nunique()} candidate species and {len(refs)} reference taxa in the direct-orthologue report. The orthogroup table separates current catalogue matches from the original run membership and copy counts.')
     a,b=st.columns(2)
     species=a.multiselect('Orthology species',sorted(report.species.unique()),default=sorted(report.species.unique()),key='orthology_species')
     families=b.multiselect('Orthology families',sorted(report.family.unique()),key='orthology_families')
@@ -66,14 +66,17 @@ def candidate_reports_panel(candidates):
     if families:selected=selected[selected.family.isin(families)]
     if query:selected=selected[selected.astype(str).apply(lambda col:col.str.contains(query,case=False,regex=False)).any(axis=1)]
     if selected.empty:st.info('No candidate assignments match this orthogroup or the selected orthology filters in the current library.')
-    groups=hogs[hogs.Orthogroup.isin(set(selected.Orthogroup)-{''})]
+    groups=hogs[hogs.Orthogroup.isin(set(selected.Orthogroup)-{''})].copy()
+    active_members=(selected.groupby('Orthogroup').candidate_id
+                    .agg(lambda ids:', '.join(sorted(set(ids)))))
+    groups.insert(1,'Current candidate IDs',groups.Orthogroup.map(active_members))
     direct=direct[direct.candidate_id.isin(selected.candidate_id)]
     for col,label,value in zip(st.columns(4),['Candidates','Orthogroups','Reference taxa','Relationship records'],[selected.candidate_id.nunique(),groups.Orthogroup.nunique(),direct.reference_species.nunique(),len(direct)]): col.metric(label,value)
     tabs=st.tabs(['Overview','Candidate assignments','Orthogroup members','Direct orthologues'],key='orthologue_explorers')
     with tabs[0]:
         if len(selected):plotly_chart(px.bar(selected.groupby(['species','HOG_status']).size().reset_index(name='Candidates'),x='species',y='Candidates',color='HOG_status'),width='stretch')
         st.dataframe(pd.DataFrame({'Reference taxon':refs}),hide_index=True,width='stretch')
-        numeric=[col for col in groups if col not in ['Orthogroup','Matched_candidates']]
+        numeric=[col for col in hogs if col not in ['Orthogroup','Matched_candidates']]
         display=groups.head(40).copy()
         if not display.empty:
             counts=display.set_index('Orthogroup')[numeric].map(lambda value:len([v for v in str(value).split(',') if v.strip()]))

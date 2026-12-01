@@ -12,7 +12,7 @@ from reconstruction import topology,network_matrices
 from consensus_view import annotate_weighted_edge_classes,build_view_model,consensus_network_html,layout_table,layout_signature
 from topological_clustering import clustering_panel
 from library_refresh import reference_family_edges,family_key
-from functional_categories import CURATED_CLASSIFICATION,assigned_context,supported_mask
+from functional_categories import CATALOGUE_GRADES,CURATED_CLASSIFICATION,assigned_context,supported_mask
 
 NET=consensus_root(ROOT)
 PROJECTION_VERSION='consensus-projection-5'
@@ -68,7 +68,7 @@ def consensus_panel(candidates,literature=None):
     st.subheader('Orthogroup consensus adhesome network')
     st.write('Curated metazoan adhesome interactions are projected through the family crosswalk onto orthogroups in the active catalogue. Edges require specific or broad supported family identities at both ends in at least one shared species. All candidate memberships and original grades remain available. Each edge retains its supporting candidate IDs, shared species, reference families, symbols, interaction types, effects, sources and PMIDs.')
     a,b=st.columns(2)
-    grades=a.multiselect('Network candidate grades',['A','B','C','D'],default=['A','B','C','D'],help='Grades are independent of family identity support. All selected profiles remain visible; only specific/broad supported family identities transfer reference edges.')
+    grades=a.multiselect('Network candidate grades',CATALOGUE_GRADES,default=CATALOGUE_GRADES,help='Ungraded records have no workbook grade. Only specific or broad family support transfers reference edges.')
     species=b.multiselect('Network species',sorted(candidates.species.unique()),default=sorted(candidates.species.unique()))
     selected=candidates[candidates.grade.isin(grades)&candidates.species.isin(species)]
     families=st.multiselect('Network families',sorted(selected.family.unique()))

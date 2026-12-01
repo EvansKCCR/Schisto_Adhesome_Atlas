@@ -8,7 +8,7 @@ from library_refresh import CONSENSUS_EXPORTS, DERIVED_FILES, ORTHOGROUP_EXPORT,
 from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, candidate_workbook, consensus_root
 from motif_library import load_specific, motif_rows
 ROOT=Path(__file__).resolve().parents[1]
-SCHEMA_VERSION='atlas-data-9'
+SCHEMA_VERSION='atlas-data-10'
 CANDIDATE_FILE=CANDIDATE_WORKBOOK
 CANDIDATE_SHEET='Audited_family_assignment'
 CDD_FILE=f'{MAIN_LIBRARY}/NCBI_CDD.xlsx'
@@ -117,6 +117,8 @@ def adapt_candidate_library(frame, root=ROOT):
     from functional_categories import UNASSIGNED,assign_modules,support_state,workbook_categories
 
     df=normalize_audit_columns(remove_absence_flags(frame))
+    grades=df.grade.fillna('').astype(str).str.strip()
+    df['grade']=grades.mask(grades.eq(''),'Ungraded')
     family_columns=('putative_audited_family','putative_audited_family_new') if 'Review_status' in df else ('putative_audited_family_new','putative_audited_family')
     family_column=next((name for name in family_columns if name in df),None)
     if family_column is None:

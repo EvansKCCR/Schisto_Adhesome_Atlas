@@ -16,6 +16,7 @@ UNASSIGNED='Unassigned/unresolved'
 CATEGORIES=['Extracellular','Membrane and receptors','Membrane-actin clutch',
     'Kinase and phosphatase','Adaptors and small GTPases','Actin and regulator',UNASSIGNED]
 SUPPORT_STATES=['specific supported','broad supported','provisional','ambiguous','unresolved']
+CATALOGUE_GRADES=('A','B','C','D','Ungraded')
 COLORS=dict(zip(CATEGORIES,['#207950','#26779b','#b08224','#855098','#526ca0','#b85e48','#738079']))
 CURATED_CLASSIFICATION={
     'Adhesome_tier':'Adhesome tier',

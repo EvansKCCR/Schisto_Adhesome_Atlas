@@ -178,7 +178,7 @@ def _write_changed(path,body):
 
 def refresh_derived(candidates,root,persist=True):
     """One coherent in-memory snapshot; disk mirrors are optional on read-only hosts."""
-    from functional_categories import CURATED_CLASSIFICATION,support_state,SUMMARY_FILE
+    from functional_categories import CATALOGUE_GRADES,CURATED_CLASSIFICATION,support_state,SUMMARY_FILE
     root=Path(root);net=consensus_root(root)
     raw_bytes=(net/'interactions.csv').read_bytes();cross_bytes=(net/'Schistosome_human_gene_family_crosswalk.csv').read_bytes()
     edges,diagnostics=_cached_reference(raw_bytes,cross_bytes)
@@ -198,7 +198,8 @@ def refresh_derived(candidates,root,persist=True):
             assignment_records=len(group),total=group.sequence_id.nunique(),
             supported_proteins=group.loc[supported,'sequence_id'].nunique(),
             unsupported_proteins=group.loc[~supported,'sequence_id'].nunique(),
-            **{'grade_'+grade:group.loc[group.grade.eq(grade),'sequence_id'].nunique() for grade in ['A','B','C','D']},
+            **{('grade_ungraded' if grade=='Ungraded' else 'grade_'+grade):
+               group.loc[group.grade.eq(grade),'sequence_id'].nunique() for grade in CATALOGUE_GRADES},
             human_mapping_symbols=symbol_map.get(family_key(family),''))
         row.update({name:group.loc[group.species.eq(name),'sequence_id'].nunique() for name in species});inventory.append(row)
         row.update({'support_'+state.replace(' ','_'):int(count)
@@ -217,8 +218,8 @@ def refresh_derived(candidates,root,persist=True):
     if (root/'notes/Target_prioritization.md').exists():primary.append(root/'notes/Target_prioritization.md')
     provenance=dict(version=VERSION,inputs={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in primary},
         assignment_records=len(candidates),candidates=int(candidates.sequence_id.nunique()),families=len(inventory),species=species,
-        grade_counts={g:int(candidates.grade.eq(g).sum()) for g in ['A','B','C','D']},
-        unique_grade_counts={g:int(candidates.loc[candidates.grade.eq(g),'sequence_id'].nunique()) for g in ['A','B','C','D']},
+        grade_counts={g:int(candidates.grade.eq(g).sum()) for g in CATALOGUE_GRADES},
+        unique_grade_counts={g:int(candidates.loc[candidates.grade.eq(g),'sequence_id'].nunique()) for g in CATALOGUE_GRADES},
         support_counts={str(state):int(n) for state,n in support_state(candidates.drop_duplicates('sequence_id')).value_counts().items()},
         **diagnostics)
     outputs={EDGE_FILE:edges,INVENTORY_FILE:inventory,MEMBERS_FILE:members}
@@ -240,7 +241,7 @@ def _data_span(html):
 
 def refresh_family_html(html,candidates,root,literature=None):
     """Refresh only data/grade adapters; keep authored controls, special evidence and styling."""
-    from functional_categories import CATEGORIES,support_state
+    from functional_categories import CATALOGUE_GRADES,CATEGORIES,support_state
     start,end,old=_data_span(html);snapshot=refresh_derived(candidates,root,persist=False)
     inventory=snapshot['inventory'];reference=snapshot['reference'];active=set(candidates.family)
     aliases=family_index(active)
@@ -254,8 +255,8 @@ def refresh_family_html(html,candidates,root,literature=None):
             supported_n=int(row['supported_proteins']),unsupported_n=int(row['unsupported_proteins']),
             support_counts={str(state):int(n) for state,n in group.support.value_counts().items()},
             counts={s:int(group.species.eq(s).sum()) for s in species_names},
-            grade_by_species={s:{g:int((sub.grade==g).sum()) for g in ['A','B','C','D']} for s,sub in group.groupby('species')},
-            grades={g:int(group.grade.eq(g).sum()) for g in ['A','B','C','D']},strong=int(row['supported_proteins']),
+            grade_by_species={s:{g:int((sub.grade==g).sum()) for g in CATALOGUE_GRADES} for s,sub in group.groupby('species')},
+            grades={g:int(group.grade.eq(g).sum()) for g in CATALOGUE_GRADES},strong=int(row['supported_proteins']),
             human_symbols=[s for s in row['human_mapping_symbols'].split(';') if s]))
     field_map={'s':'species','id':'sequence_id','f':'family','c':'assignment_confidence','g':'grade','support':'family_support_level',
         'decision':'family_decision','name':'candidate_annotation','pfam':'architecture','cdd':'NCBI_CDD_architecture',
@@ -320,7 +321,7 @@ def refresh_family_html(html,candidates,root,literature=None):
 
 
 def _dynamic_family_controls(html):
-    html=html.replace('All A / B / C</option>','All A / B / C / D</option>')
+    html=re.sub(r'All A / B / C(?: / D)?</option>','All grades</option>',html)
     html=re.sub(r'const ZONECOLORS=\[[^\]]*\];',"const ZONECOLORS=['#16724e','#166b84','#956415','#8a4050','#6650a7','#526b86','#64746d','#536c80','#79664f'];",html,count=1)
     html=html.replace("['All seven species',...DATA.meta.species]","['All '+DATA.meta.species.length+' species',...DATA.meta.species]")
     html=html.replace('B · Unassigned','Grade B').replace('C · Provisional','Grade C').replace('D · Unassigned','Grade D')
@@ -333,7 +334,7 @@ def _dynamic_family_controls(html):
     html=re.sub(r'function chooseRows\(f,opts\)\{.*?(?=function countFmt)',
         "function chooseRows(f,opts){const seen=new Set();let a=(proteinsByFamily[f]||[]).filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true});if(opts.species!=='all')a=a.filter(r=>r.s===opts.species);if(opts.grade!=='all')a=a.filter(r=>opts.grade==='AB'?['A','B'].includes(r.g):r.g===opts.grade);return a}\n",html,count=1,flags=re.S)
     html=re.sub(r'function summaryStats\(opts\)\{.*?(?=function selectedEvidenceFilter)',r'''function summaryStats(opts){const all=DATA.candidates.filter(p=>(opts.species==='all'||p.s===opts.species)&&(opts.grade==='all'||opts.grade==='AB'&&['A','B'].includes(p.g)||p.g===opts.grade));
-const counts=['A','B','C','D'].map(g=>all.filter(p=>p.g===g).length).join(' / '),fields=[['Candidates',all.length,'protein records'],['Inventory groups',visibleFamilies.length,'displayed in network'],['Human ref. edges',activeEdges.filter(e=>e.kind==='human_reference_transfer').length,'family-level hypotheses'],['Grades A / B / C / D',counts,'source grades']];
+const grades=['A','B','C','D','Ungraded'],counts=grades.map(g=>all.filter(p=>p.g===g).length).join(' / '),fields=[['Candidates',all.length,'protein records'],['Inventory groups',visibleFamilies.length,'displayed in network'],['Human ref. edges',activeEdges.filter(e=>e.kind==='human_reference_transfer').length,'family-level hypotheses'],['A / B / C / D / Ungraded',counts,'catalogue grades']];
 $('topstats').innerHTML=fields.map(([n,v,tag])=>`<div class="metric"><span>${escapeHtml(n)}</span><b>${escapeHtml(v)}</b><small>${escapeHtml(tag)}</small></div>`).join('')}
 ''',html,count=1,flags=re.S)
     html=html.replace('gradeC=r.length-gradeA-gradeB','gradeC=r.filter(x=>x.g===\'C\').length,gradeD=r.filter(x=>x.g===\'D\').length')
@@ -349,11 +350,12 @@ $('topstats').innerHTML=fields.map(([n,v,tag])=>`<div class="metric"><span>${esc
   &&e.shared_species.some(species=>e.source_candidates.some(id=>eligible.get(id)===species)
    &&e.target_candidates.some(id=>eligible.get(id)===species))));
 }""")
-    for name in ['B','C','D']:
+    for name in ['B','C','D','Ungraded']:
         pattern=r'(<select\b[^>]*\bid=[\"\']grade[\"\'][^>]*>)(.*?)(</select>)'
         def add_option(match):
             if re.search(r'value=[\"\']'+name+r'[\"\']',match[2]):return match[0]
-            return match[1]+match[2]+f'<option value="{name}">Grade {name}</option>'+match[3]
+            label=name if name=='Ungraded' else f'Grade {name}'
+            return match[1]+match[2]+f'<option value="{name}">{label}</option>'+match[3]
         html=re.sub(pattern,add_option,html,count=1,flags=re.S)
     # Default to the complete inventory; the authored core subset remains available.
     def all_scope(match):
