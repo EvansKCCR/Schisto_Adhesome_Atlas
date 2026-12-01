@@ -55,10 +55,6 @@ Parvin family	R17	metazoan_mechanism	https://doi.org/10.1038/nrm1789	general_met
 Parvin family	R18	metazoan_mechanism	https://doi.org/10.1002/pro.4014	general_metazoan_mechanism
 Parvin family	R19	metazoan_interaction	https://doi.org/10.1242/jcs.155879	general_metazoan_mechanism
 Rho-family small GTPase	R05	schistosoma_pathway	https://doi.org/10.1371/journal.pone.0006998	family_level
-Src	R04	schistosoma_family	https://doi.org/10.1016/j.molbiopara.2004.07.010	family_level
-Src	R05	schistosoma_pathway	https://doi.org/10.1371/journal.pone.0006998	family_level
-Src	R06	schistosoma_pathway	https://doi.org/10.1074/jbc.M110.210336	family_level
-Src	R21	metazoan_interaction	https://doi.org/10.1128/MCB.14.3.1680-1688.1994	general_metazoan_mechanism
 Src-family non-receptor tyrosine kinase	R04	schistosoma_family	https://doi.org/10.1016/j.molbiopara.2004.07.010	family_level
 Src-family non-receptor tyrosine kinase	R05	schistosoma_pathway	https://doi.org/10.1371/journal.pone.0006998	family_level
 Src-family non-receptor tyrosine kinase	R06	schistosoma_pathway	https://doi.org/10.1074/jbc.M110.210336	family_level

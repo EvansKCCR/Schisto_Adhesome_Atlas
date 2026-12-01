@@ -202,7 +202,6 @@
         "Sman__Smp_136300"
       ],
       "linked_family_labels": [
-        "Src",
         "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
@@ -248,7 +247,6 @@
       ],
       "linked_family_labels": [
         "Rho-family small GTPase",
-        "Src",
         "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
@@ -294,7 +292,6 @@
       ],
       "linked_family_labels": [
         "Abl-family non-receptor tyrosine kinase",
-        "Src",
         "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [
@@ -957,7 +954,6 @@
       "linked_library_protein_ids": [],
       "linked_family_labels": [
         "FAK/PTK2-family focal-adhesion tyrosine kinase",
-        "Src",
         "Src-family non-receptor tyrosine kinase"
       ],
       "linked_orthogroups": [],
@@ -3150,7 +3146,6 @@
     {
       "source_family": "Src",
       "family_labels": [
-        "Src",
         "Src-family non-receptor tyrosine kinase"
       ],
       "reference_ids": [
@@ -3160,7 +3155,7 @@
       ],
       "interpretation": "SmTK3/TK6 literature; individual Smp match unresolved",
       "source_count": 30,
-      "current_count": 39,
+      "current_count": 30,
       "source_orthogroups": 2,
       "current_orthogroups": 2,
       "source_examples": [
@@ -4216,7 +4211,7 @@
       "unresolved": 1686
     },
     "inputs": {
-      "files/main_library/adhesome_candidates_list.xlsx": "8d1352ef695e0595779c90ba1409ca3431f1315e67dc17313a2657be25bedbfd",
+      "files/main_library/adhesome_candidates_list.xlsx": "7e337e52a82ef46309cbb3659aef61199d55dd326c310cbd88c0df255f4d18e4",
       "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
       "data/literature/reference_sources.json": "a92939cf248cdb999b869cf037d2f5849497c1e89570c7146039ba4c04048a44",
       "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",
