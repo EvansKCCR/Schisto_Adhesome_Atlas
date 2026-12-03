@@ -123,8 +123,12 @@ def string_panel(candidates,sequences=None):
         saved_networks_panel(candidates)
         return
     inventory = candidate_inventory(candidates, code, mapping_export(code))
-    classifications = st.multiselect('Query candidate classification', sorted(inventory.audit_classification.dropna().unique()), default=[name for name in ['Supported','Provisional'] if name in set(inventory.audit_classification)], key='string_query_classification')
-    inventory = inventory[inventory.audit_classification.isin(classifications)]
+    classification_options=sorted(inventory.audit_classification.dropna().unique())
+    classifications = st.multiselect('Query candidate classification', classification_options,
+        key='string_query_classification',
+        help='Optional family-assignment filter. Leave empty to use every assignment in the sidebar selection.')
+    if classifications:
+        inventory = inventory[inventory.audit_classification.isin(classifications)]
     selection = st.radio('Select STRING query proteins by', ['Protein families', 'Orthogroups'], horizontal=True, key='string_query_selection')
     if selection == 'Protein families':
         selected = st.multiselect('Protein families for STRING', sorted(inventory.query_family.unique()), key='string_query_families')

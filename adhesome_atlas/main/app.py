@@ -34,6 +34,8 @@ from candidate_profiles import profile_payload,candidate_map_html,atlas_url
 from research_priorities import apply_target_route
 from library_refresh import refresh_family_html
 from source_watch import reconcile_selections,watch_sources
+from functional_categories import (DEFAULT_NETWORK_CONFIDENCE,NETWORK_CONFIDENCE_LEVELS,
+                                   candidate_classification_bases,candidate_confidence_levels)
 from functional_categories_view import component_summary_panel,functional_category_panel
 from navigation import PAGES,HYPOTHESIS_PAGE,hypothesis_url
 from literature import build_registry
@@ -188,7 +190,21 @@ with st.sidebar:
     st.session_state.setdefault('catalogue_species',species_options)
     species=st.multiselect('Species',species_options,key='catalogue_species')
     families=st.multiselect('Protein families',sorted(all_candidates.family.unique()),key='catalogue_families')
-    classification=st.selectbox('Classification',['All','Supported','Specific supported','Broad supported','Ambiguous','Provisional','Unassigned'],key='catalogue_classification')
+    classification='All'
+    if page in (HYPOTHESIS_PAGE,'Interactions'):
+        confidence_levels=candidate_confidence_levels(all_candidates)
+        classification_bases=candidate_classification_bases(all_candidates)
+        st.session_state.setdefault('network_confidence',list(DEFAULT_NETWORK_CONFIDENCE))
+        confidence=st.multiselect('Classification',NETWORK_CONFIDENCE_LEVELS,
+            key='network_confidence',help='Workbook classification confidence. Select Low or Unassigned to include those candidates.')
+        basis_options=sorted(classification_bases.unique())
+        if 'network_classification_basis' in st.session_state:
+            st.session_state['network_classification_basis']=[
+                basis for basis in st.session_state['network_classification_basis'] if basis in basis_options]
+        bases=st.multiselect('Classification basis',basis_options,key='network_classification_basis',
+            help='Filter by the workbook’s Classification_basis descriptions. Leave empty to include every basis.')
+    else:
+        classification=st.selectbox('Classification',['All','Supported','Specific supported','Broad supported','Ambiguous','Provisional','Unassigned'],key='catalogue_classification')
     query=st.text_input('Search annotations',key='catalogue_query')
     figure_download_settings()
     auto_refresh=st.toggle('Automatically update inventory',value=True,key='atlas_auto_refresh',
@@ -203,6 +219,11 @@ if classification in {'Specific supported','Broad supported'}:
     selected=selected[selected.support_category.eq(classification.lower())]
 elif classification!='All':selected=selected[selected.audit_classification.eq(classification)]
 if query:selected=selected[selected.fillna('').astype(str).apply(lambda s:s.str.contains(query,case=False,regex=False)).any(axis=1)]
+if page in (HYPOTHESIS_PAGE,'Interactions'):
+    in_classification=confidence_levels.isin(confidence)
+    if bases:in_classification&=classification_bases.isin(bases)
+    network_candidates=all_candidates.loc[in_classification]
+    st.sidebar.caption(f'{network_candidates.sequence_id.nunique():,} candidates match the network classification filters.')
 
 if page=='Introduction':
     identity_banner()
@@ -227,31 +248,47 @@ if page=='Introduction':
 elif page==HYPOTHESIS_PAGE:
     st.header('Interactive integrin-adhesome hypothesis')
     st.caption('Explore candidate families, their recorded connections and evidence profiles, then inspect the linked downstream simulation.')
-    labels=all_candidates.set_index('sequence_id').display_annotation.to_dict()
-    choices=['']+sorted(set(all_candidates.sequence_id))
+    labels=network_candidates.set_index('sequence_id').display_annotation.to_dict()
+    choices=['']+sorted(labels)
+    if st.session_state.get('map_candidate') not in choices:
+        st.session_state['map_candidate']=''
+    requested_rows=all_candidates.sequence_id.eq(requested_protein)
+    if requested_rows.any() and requested_protein not in labels:
+        requested_tier=confidence_levels[requested_rows].iloc[0]
+        requested_basis=classification_bases[requested_rows].iloc[0]
+        st.info(f'The requested candidate has {requested_tier} classification confidence and is outside the current selection.')
+        def include_requested_candidate():
+            st.session_state['network_confidence']=list(dict.fromkeys([*confidence,requested_tier]))
+            if bases:st.session_state['network_classification_basis']=list(dict.fromkeys([*bases,requested_basis]))
+            st.session_state['map_candidate']=requested_protein
+        st.button('Include this candidate on the map',on_click=include_requested_candidate)
     with st.expander('Locate a candidate by accession',expanded=False):
         focus=st.selectbox('Locate a candidate on the map',choices,key='map_candidate',
-            format_func=lambda key:'Browse families and candidate profiles' if not key else key+' · '+labels[key])
+            format_func=lambda key:'Browse families and candidate profiles' if not key else key+' · '+labels[key],
+            disabled=network_candidates.empty)
     st.markdown('<span id="hypothesis-workspace"></span>',unsafe_allow_html=True)
     network_dir=consensus_root(ROOT)
     paths=[compressed_path(network_dir/name) for name in ['Schistosome_adhesome_interactive.html','Schistosome_adhesome_rebuilt.html']]
     path=next((source for source in paths if source.is_file()),None)
-    if path:
-        html=refresh_family_html(read_text_asset(path),all_candidates,ROOT,literature)
+    if network_candidates.empty:
+        st.info('No candidates match the selected classification and basis.')
+    elif path:
+        html=refresh_family_html(read_text_asset(path),network_candidates,ROOT,literature)
         motifs=cached_motifs(loaded_signature,all_candidates)
-        profiles=cached_profiles((loaded_signature,SCHEMA_VERSION),all_candidates,motifs,literature)
+        profile_scope=(loaded_signature,SCHEMA_VERSION,tuple(confidence),tuple(bases))
+        profiles=cached_profiles(profile_scope,network_candidates,motifs,literature)
         html=candidate_map_html(html,profiles,app_url=app_url,focus_candidate=focus)
         html=html.replace('</head>','<style>svg text{fill:#000!important;font-family:Arial,sans-serif}</style></head>')
         sim=network_dir/Path(SIMULATOR_FILE).name
         linked_simulator=False
         if sim.exists():
             try:
-                simulation=simulator_html(sim,all_candidates,literature)
+                simulation=simulator_html(sim,network_candidates,literature)
             except (FileNotFoundError,SimulatorAssetsError):
                 logging.getLogger(__name__).exception('Could not load the linked simulator.')
                 st.info('The simulator bundle needs an update. The candidate map and literature evidence are available below.')
             else:
-                html=linked_explorer_html(html,simulation,all_candidates.family.unique())
+                html=linked_explorer_html(html,simulation,network_candidates.family.unique())
                 linked_simulator=True
         st.iframe(html,height=980)
         label='Download interactive map and linked simulator' if linked_simulator else 'Download interactive map'
@@ -302,15 +339,17 @@ elif page=='Interactions':
     st.header('Interactions')
     st.caption('Choose a network workspace, then select the visualization, centrality, clustering or evidence section. Each section uses the full page width.')
     workspace=st.selectbox('Network workspace',['Curated orthogroup consensus','Evidence-weighted Schistosoma adhesome','STRING query & import','Literature & mechanism evidence'])
-    if workspace=='Curated orthogroup consensus':consensus_panel(all_candidates,literature)
+    if network_candidates.empty and workspace in ('Curated orthogroup consensus','Evidence-weighted Schistosoma adhesome'):
+        st.info('No candidates match the selected classification and basis.')
+    elif workspace=='Curated orthogroup consensus':consensus_panel(network_candidates,literature)
     elif workspace=='Evidence-weighted Schistosoma adhesome':
         from evidence_weighted import weighted_panel
         motifs=cached_motifs(loaded_signature,all_candidates)
-        weighted_panel(ROOT,loaded_signature,all_candidates,motifs,app_url)
-    elif workspace=='Literature & mechanism evidence':interaction_panel(literature)
+        weighted_panel(ROOT,loaded_signature,all_candidates,motifs,app_url,visible_ids=set(network_candidates.sequence_id))
+    elif workspace=='Literature & mechanism evidence':interaction_panel(literature,network_candidates)
     else:
         sequences,_=cached_sequences(loaded_signature)
-        string_panel(all_candidates,sequences)
+        string_panel(network_candidates,sequences)
 
 elif page=='Orthology':orthology_panel(all_candidates)
 elif page=='Phylogeny':

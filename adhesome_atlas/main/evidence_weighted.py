@@ -293,7 +293,7 @@ def blueprint_panel(source,nodes,app_url):
                          column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
 
 
-def weighted_panel(root,signature,candidates,motifs,app_url):
+def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     st.subheader('Evidence-Weighted Schistosoma Adhesome Network')
     st.caption('Candidate pairs use the current library’s confidence classes and reported edge floors. Interface observations and rule coverage come from the edge report. Rule traces cross-reference the context-filtered motif library.')
     try:
@@ -303,14 +303,20 @@ def weighted_panel(root,signature,candidates,motifs,app_url):
         return
     if nodes.attrs.get('stale_nodes'):
         st.caption(f'{nodes.attrs["stale_nodes"]:,} scored IDs are absent from the active workbook. The active view omits those nodes and {nodes.attrs["stale_edges"]:,} incident edge records.')
+    if visible_ids is not None:
+        nodes=nodes[nodes.protein_id.isin(visible_ids)]
+        edges=edges[edges[SOURCE].isin(visible_ids)&edges[TARGET].isin(visible_ids)]
+        evidence=evidence[evidence.sequence_id.isin(visible_ids)]
     if nodes.empty:
-        st.info('No scored candidates match the current catalogue.')
+        st.info('No scored candidates match the current classification selection.' if visible_ids is not None
+                else 'No scored candidates match the current catalogue.')
         return
     class_counts = edges['Evidence class'].value_counts()
     breakdown = ' · '.join(f'{category} {class_counts.get(category,0):,}' for category in EVIDENCE_CLASSES)
     eligible = edges['Evidence class'].isin(NETWORK_CLASSES)&edges['Catalogue families match scored pair']
     graph_eligible = int(eligible.sum())
-    st.caption(f'Across all {nodes.Species.nunique()} species, {len(nodes):,} scored candidates and '
+    scope='In the selected classifications across' if visible_ids is not None else 'Across all'
+    st.caption(f'{scope} {nodes.Species.nunique()} species, {len(nodes):,} scored candidates and '
                f'{len(edges):,} proposed interaction records ({breakdown}). '
                f'{graph_eligible:,} E1–E3 records are eligible for the candidate graph. '
                'The counts below follow the species and evidence-class filters.')

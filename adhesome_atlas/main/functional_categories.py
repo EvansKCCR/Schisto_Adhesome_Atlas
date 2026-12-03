@@ -17,6 +17,8 @@ CATEGORIES=['Extracellular','Membrane and receptors','Membrane-actin clutch',
     'Kinase and phosphatase','Adaptors and small GTPases','Actin and regulator',UNASSIGNED]
 SUPPORT_STATES=['specific supported','broad supported','provisional','ambiguous','unresolved']
 CATALOGUE_GRADES=('A','B','C','D','Ungraded')
+DEFAULT_NETWORK_CONFIDENCE=('Moderate','High','Very high')
+NETWORK_CONFIDENCE_LEVELS=(*DEFAULT_NETWORK_CONFIDENCE,'Low','Unassigned')
 COLORS=dict(zip(CATEGORIES,['#207950','#26779b','#b08224','#855098','#526ca0','#b85e48','#738079']))
 CURATED_CLASSIFICATION={
     'Adhesome_tier':'Adhesome tier',
@@ -47,6 +49,19 @@ WORKBOOK_ROLE_CATEGORIES={
 def assigned_context(values):
     labels=values.fillna('').astype(str).str.strip()
     return labels.where(~labels.str.casefold().isin(UNASSIGNED_CONTEXT),'')
+
+
+def candidate_confidence_levels(frame):
+    """Use the leading tier for qualified or ranged workbook confidence labels."""
+    values=frame.get('Classification_confidence',pd.Series('',index=frame.index))
+    normalized=values.astype('string').str.strip().str.casefold().str.replace(r'\s+',' ',regex=True)
+    return normalized.str.extract(r'^(very high|high|moderate|low)\b',expand=False).str.capitalize().fillna('Unassigned')
+
+
+def candidate_classification_bases(frame):
+    values=frame.get('Classification_basis',pd.Series('',index=frame.index))
+    basis=values.fillna('').astype(str).str.strip()
+    return basis.mask(basis.eq(''),'Not recorded')
 
 
 def key(value):

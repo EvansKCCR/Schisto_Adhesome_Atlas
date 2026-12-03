@@ -339,9 +339,10 @@ def browser_evidence(registry, candidates):
     """Compact evidence payload for the offline map, dossiers and inspectors."""
     if not registry:
         return {'references':{}, 'protein_links':{}, 'family_links':{}, 'pmid_index':{}}
+    candidate_ids=set(candidates.sequence_id)
     protein_links = defaultdict(list)
     for link in registry['protein_links']:
-        if link['protein_id']:
+        if link['protein_id'] in candidate_ids:
             protein_links[link['protein_id']].append({key:link[key] for key in
                 ['reference_id', 'match_level', 'note', 'assayed_identity']})
     return {

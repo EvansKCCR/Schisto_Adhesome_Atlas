@@ -3,7 +3,9 @@
 import pandas as pd
 import streamlit as st
 
-from literature import evidence_for, registry_exports
+from functional_categories import supported_mask
+from library_refresh import family_key
+from literature import evidence_for, registry_exports, tsv
 
 SCOPES = {
     'exact_protein_id':'Published accession correspondence',
@@ -68,14 +70,25 @@ def registry_panel(registry):
             st.download_button('Download '+name, data, name, mime, key='literature_download_'+name)
 
 
-def interaction_panel(registry):
+def interaction_panel(registry,candidates=None):
     st.subheader('Published interactions and simulator mechanisms')
-    origins = sorted({row['evidence_origin'] for row in registry['interactions']})
+    interactions=registry['interactions']
+    if candidates is not None:
+        ids=set(candidates.sequence_id)
+        families=set(candidates.loc[supported_mask(candidates),'family'].map(family_key))
+        interactions=[
+            row for row in interactions
+            if all(not row.get(field) or row[field] in ids for field in ('source_protein_id','target_protein_id'))
+            and (not row['is_reference_projected']
+                 or all(family_key(row[field]) in families for field in ('source_component','target_component')))
+        ]
+        st.caption('Candidate-linked records follow the sidebar classification selection. Reference-only studies and conceptual simulator rules remain available.')
+    origins = sorted({row['evidence_origin'] for row in interactions})
     origin = st.selectbox('Interaction evidence origin', ['All'] + origins)
     kinds = ['All', 'Published relationships', 'Reference-family projections', 'Simulated state transitions']
     kind = st.selectbox('Relationship class', kinds)
     rows = []
-    for row in registry['interactions']:
+    for row in interactions:
         row_class = ('Reference-family projections' if row['is_reference_projected'] else
                      'Simulated state transitions' if row['interaction_type'] == 'Simulated state transition'
                      else 'Published relationships')
@@ -97,5 +110,7 @@ def interaction_panel(registry):
             st.markdown(' · '.join(f'[PMID {pid}](https://pubmed.ncbi.nlm.nih.gov/{pid}/)'
                                    for pid in row['source_pmids']))
         st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch')
-    st.download_button('Download interaction evidence TSV', registry_exports(registry)['interaction_evidence.tsv'],
+    else:
+        st.info('No interaction evidence matches this selection.')
+    st.download_button('Download interaction evidence TSV', tsv(interactions),
                        'interaction_evidence.tsv', 'text/tab-separated-values')
