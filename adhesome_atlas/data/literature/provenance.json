@@ -9,7 +9,7 @@
     "Library_ID_crosswalk",
     "Supported_family_index"
   ],
-  "unique_proteins": 9294,
+  "unique_proteins": 9263,
   "source_reference_count": 14,
   "source_mapping_count": 27,
   "source_family_count": 19,
@@ -38,11 +38,11 @@
     "R22": "bibliography_verified"
   },
   "support_counts": {
-    "specific supported": 7610,
-    "unresolved": 1684
+    "specific supported": 7577,
+    "unresolved": 1686
   },
   "inputs": {
-    "files/main_library/adhesome_candidates_list.xlsx": "038b40fc294a4781960352fcd97babcbd70e865b1990371ecf522ff95ad45ecf",
+    "files/main_library/adhesome_candidates_list.xlsx": "a51e586f9c297b280c05fdcddc7fc6f1e85912fa2ad8284e6d75d1ff91d3d180",
     "files/Schisto_adhesome_focused_literature_crosswalk.xlsx": "dd20788edf1fe3435b23a2362cf01b053c1b5d287f7c5e0444570a39a58b35d5",
     "data/literature/reference_sources.json": "a92939cf248cdb999b869cf037d2f5849497c1e89570c7146039ba4c04048a44",
     "data/literature/simulator_mechanisms.json": "7262167e991ddf8b3716e9a9980fc9f70f9cc7ad6c518e583112fe849721db7c",

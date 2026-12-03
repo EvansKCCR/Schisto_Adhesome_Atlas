@@ -65,11 +65,6 @@ Talin	R02	schistosoma_pathway	https://doi.org/10.1371/journal.ppat.1006147	pathw
 Talin	R15	metazoan_mechanism	https://doi.org/10.1038/nature09621	general_metazoan_mechanism
 Talin	R16	metazoan_mechanism	https://doi.org/10.1126/science.1162912	general_metazoan_mechanism
 Talin	R18	metazoan_mechanism	https://doi.org/10.1002/pro.4014	general_metazoan_mechanism
-Talin-family integrin-actin adaptor	R01	schistosoma_direct_protein	https://doi.org/10.1371/journal.pone.0052519	pathway_level
-Talin-family integrin-actin adaptor	R02	schistosoma_pathway	https://doi.org/10.1371/journal.ppat.1006147	pathway_level
-Talin-family integrin-actin adaptor	R15	metazoan_mechanism	https://doi.org/10.1038/nature09621	general_metazoan_mechanism
-Talin-family integrin-actin adaptor	R16	metazoan_mechanism	https://doi.org/10.1126/science.1162912	general_metazoan_mechanism
-Talin-family integrin-actin adaptor	R18	metazoan_mechanism	https://doi.org/10.1002/pro.4014	general_metazoan_mechanism
 Tetraspanin	R08	schistosoma_family	https://doi.org/10.1038/nm1430	family_level
 Tetraspanin	R09	schistosoma_proteomics	https://doi.org/10.1074/jbc.M113.531558	family_level
 Tetraspanin	R10	schistosoma_family	https://doi.org/10.1038/s41541-025-01301-y	family_level
