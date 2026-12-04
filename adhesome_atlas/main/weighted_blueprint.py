@@ -10,6 +10,8 @@ import plotly.graph_objects as go
 NODE = re.compile(r'^(\w+)\["([^"]+)"\]$')
 LINK = re.compile(r'^(\w+)\s+(-->|---|-\.(.*?)\.->)\s+(\w+)$')
 PALETTE = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
+PHENOTYPE_LAYER = 'L8'
+PHENOTYPE_PALETTE = ['#1768ac','#bd541a','#007a5a','#7846a5','#856300','#ab356a']
 CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
 
 # Match only roles explicitly represented by a named blueprint node. Additional
@@ -90,11 +92,22 @@ def blueprint_positions(layers, nodes):
     return positions,bands
 
 
-def active_routes(routes, focus, downstream):
+def route_graph(routes):
     graph=nx.DiGraph()
     for start,end,directed,_ in routes:
         graph.add_edge(start,end)
         if not directed:graph.add_edge(end,start)
+    return graph
+
+
+def upstream_routes(graph, routes, output):
+    if output not in graph:return set()
+    upstream=nx.ancestors(graph,output)|{output}
+    return {route for route in routes if set(route[:2])<=upstream}
+
+
+def active_routes(routes, focus, downstream):
+    graph=route_graph(routes)
     result={route for route in routes if focus in route[:2]}
     if focus in graph and downstream:
         reached=nx.descendants(graph,focus)|{focus}
@@ -104,7 +117,12 @@ def active_routes(routes, focus, downstream):
 
 def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False):
     positions,bands=blueprint_positions(layers,nodes)
-    active=active_routes(routes,focus,downstream)
+    phenotypes=[key for key,(layer,_) in nodes.items() if layer==PHENOTYPE_LAYER]
+    phenotype_colors={key:PHENOTYPE_PALETTE[i%len(PHENOTYPE_PALETTE)] for i,key in enumerate(phenotypes)}
+    graph=route_graph(routes)
+    upstream={key:upstream_routes(graph,routes,key) for key in phenotypes}
+    route_outputs={route:[key for key in phenotypes if route in upstream[key]] for route in routes}
+    active=upstream[focus] if focus in upstream else active_routes(routes,focus,downstream)
     highlighted={focus}|{node for route in active for node in route[:2]}
     fig=go.Figure()
     colors={layer:PALETTE[index%len(PALETTE)] for index,layer in enumerate(layers)}
@@ -114,11 +132,18 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
                       fillcolor='#f7f8fb',line={'width':1,'color':'#e0e2ee'})
         fig.add_annotation(x=1,y=top-.37,text=f'<b>{escape(label)}</b>',showarrow=False,
                            xanchor='left',font={'size':14,'color':colors[layer]})
-    for route in routes:
+    for route in sorted(routes,key=lambda route:route in active):
         start,end,directed,relation=route
         x,y=positions[start];tx,ty=positions[end]
         selected=route in active
-        color='#ad472e' if selected and relation=='negative regulation' else '#4d4791' if selected else '#979ab4'
+        outputs=route_outputs[route]
+        exclusive=len(outputs)==1
+        if selected:
+            color=phenotype_colors.get(focus,'#ad472e' if relation=='negative regulation' else '#4d4791')
+        else:
+            color=phenotype_colors[outputs[0]] if exclusive else '#979ab4'
+        output_labels=', '.join(escape(nodes[key][1]) for key in outputs)
+        route_hint=f'<br>Leads to {output_labels}' if outputs else ''
         dx,dy=tx-x,ty-y
         if abs(dy)<.05:
             bow=.32 if dx>0 else -.26
@@ -126,10 +151,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         else:
             xs=[x,x,tx,tx];ys=[y,y+dy*.23,y+dy*.77,ty]
         fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',showlegend=False,
-                      opacity=1 if selected else .12 if focus else .42,
+                      opacity=1 if selected else .12 if focus else .85 if exclusive else .48,
                       name=relation or ('Association' if directed else 'Undirected association'),
-                      hovertemplate=f'{escape(nodes[start][1])} {"→" if directed else "—"} {escape(nodes[end][1])}<extra>%{{fullData.name}}</extra>',
-                      line={'color':color,'width':2.15 if selected else 1,'dash':'dash' if relation else 'solid','shape':'spline'}))
+                      hovertemplate=f'{escape(nodes[start][1])} {"→" if directed else "—"} {escape(nodes[end][1])}{route_hint}<extra>%{{fullData.name}}</extra>',
+                      line={'color':color,'width':2.6 if selected else 1.8 if exclusive else 1,
+                            'dash':'dash' if relation else 'solid','shape':'spline'}))
         if selected and directed:
             fig.add_annotation(x=tx,y=ty,ax=xs[2],ay=ys[2],xref='x',yref='y',axref='x',ayref='y',
                                text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=1.55,standoff=8)
@@ -142,7 +168,7 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],mode='markers+text',showlegend=False,
             text=labels,textposition='bottom center',textfont={'size':13,'color':'#000'},customdata=keys,
             hovertext=[f'{label}<br>{count} scored candidates in scope' if count else f'{label}<br>Blueprint context' for label,count in zip(labels,counts)],
-            hoverinfo='text',marker={'color':['#29175f' if key==focus else color for key in keys],
+            hoverinfo='text',marker={'color':[phenotype_colors.get(key,'#29175f' if key==focus else color) for key in keys],
               'symbol':['circle' if count else 'circle-open' for count in counts],
               'size':[19 if key==focus else 13 for key in keys],
               'opacity':[1 if not focus or key in highlighted else .26 for key in keys],

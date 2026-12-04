@@ -13,7 +13,7 @@ from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
 from functional_categories import CURATED_CLASSIFICATION
 from library_refresh import family_key
-from weighted_blueprint import BRANCH_GROUPS,ROLE_GROUPS,blueprint_figure,parse_blueprint
+from weighted_blueprint import BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,blueprint_figure,parse_blueprint
 
 NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
 EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
@@ -261,12 +261,18 @@ def blueprint_panel(source,nodes,app_url):
         roles.update({key:nodes[nodes['Functional branch'].eq(branch)]
                       for key,branch in BRANCH_GROUPS.items() if key in concepts})
     label=lambda key:concepts[key][1].replace('<br/>',' ')
+    outputs=[node for node,(layer,_) in concepts.items() if layer==PHENOTYPE_LAYER]
     key='weighted_blueprint_focus'
     if st.session_state.get(key) not in {'',*concepts}:st.session_state[key]=''
     a,b=st.columns([2,1])
-    focus=a.selectbox('Focus a family, module or branch',['',*concepts],key=key,
+    focus=a.selectbox('Focus a cellular output, family, module or branch',
+                      ['',*outputs,*(node for node in concepts if node not in outputs)],key=key,
                       format_func=lambda value:label(value) if value else 'All blueprint nodes')
-    downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream')
+    downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream',
+                          disabled=focus in outputs)
+    if outputs:
+        st.caption('Select a cellular output on the map or in the focus menu to trace its upstream routes. '
+                   'Each output has its own color. Gray routes are shared across outputs or show other blueprint connections.')
     st.caption('The eight layers organize the hypothetical adhesome from the ECM through the α/β integrin receptor to intracellular scaffolds, branches and outputs. Filled nodes have scored candidates in this species selection. Open nodes show blueprint context. Candidate-pair scores are available in a separate view.')
     counts={role:frame.protein_id.nunique() for role,frame in roles.items()}
     def select_point():
@@ -278,7 +284,7 @@ def blueprint_panel(source,nodes,app_url):
     with st.expander('Anchor submodules and candidate coverage'):
         for anchor,members in anchors.items():
             st.markdown(f'**{anchor.replace("<br/>"," · ")}** — '+', '.join(f'{label(node)} ({counts[node]})' for node in members))
-    if focus:
+    if focus and focus not in outputs:
         st.subheader(label(focus))
         candidates=roles[focus].copy()
         if candidates.empty:
