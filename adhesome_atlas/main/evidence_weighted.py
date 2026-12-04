@@ -271,9 +271,8 @@ def blueprint_panel(source,nodes,app_url):
     downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream',
                           disabled=focus in outputs)
     if outputs:
-        st.caption('Select a cellular output on the map or in the focus menu to trace its upstream routes. '
-                   'Each output has its own color. Gray routes are shared across outputs or show other blueprint connections.')
-    st.caption('The eight layers organize the hypothetical adhesome from the ECM through the α/β integrin receptor to intracellular scaffolds, branches and outputs. Filled nodes have scored candidates in this species selection. Open nodes show blueprint context. Candidate-pair scores are available in a separate view.')
+        st.caption('Select a node to trace downstream outputs in their key colors. '
+                   'Select a cellular output to trace the upstream routes that feed into it.')
     counts={role:frame.protein_id.nunique() for role,frame in roles.items()}
     def select_point():
         points=st.session_state.get('weighted_blueprint_plot',{}).get('selection',{}).get('points',[])

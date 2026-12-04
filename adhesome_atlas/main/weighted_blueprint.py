@@ -12,6 +12,7 @@ LINK = re.compile(r'^(\w+)\s+(-->|---|-\.(.*?)\.->)\s+(\w+)$')
 PALETTE = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
 PHENOTYPE_LAYER = 'L8'
 PHENOTYPE_PALETTE = ['#1768ac','#bd541a','#007a5a','#7846a5','#856300','#ab356a']
+NEUTRAL_ROUTE_COLOR = '#656d7a'
 CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
 
 # Match only roles explicitly represented by a named blueprint node. Additional
@@ -100,19 +101,29 @@ def route_graph(routes):
     return graph
 
 
-def upstream_routes(graph, routes, output):
-    if output not in graph:return set()
-    upstream=nx.ancestors(graph,output)|{output}
-    return {route for route in routes if set(route[:2])<=upstream}
+def reachable_routes(graph, routes, focus, *, upstream=False):
+    if focus not in graph:return set()
+    walk=nx.ancestors if upstream else nx.descendants
+    reachable=walk(graph,focus)|{focus}
+    return {route for route in routes if set(route[:2])<=reachable}
 
 
 def active_routes(routes, focus, downstream):
-    graph=route_graph(routes)
     result={route for route in routes if focus in route[:2]}
-    if focus in graph and downstream:
-        reached=nx.descendants(graph,focus)|{focus}
-        result.update(route for route in routes if set(route[:2])<=reached)
+    if downstream:result.update(reachable_routes(route_graph(routes),routes,focus))
     return result
+
+
+def add_blueprint_legend(fig, nodes, phenotype_colors):
+    def swatch(label, **style):
+        fig.add_trace(go.Scatter(x=[None],y=[None],name=label,showlegend=True,hoverinfo='skip',**style))
+
+    for key,color in phenotype_colors.items():
+        swatch(nodes[key][1].replace('<br/>',' '),mode='lines',line={'color':color,'width':3})
+    swatch('Shared or other route',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2})
+    swatch('Annotated relationship',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2,'dash':'dash'})
+    swatch('Scored candidates in scope',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10})
+    swatch('Blueprint context',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10,'symbol':'circle-open'})
 
 
 def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False):
@@ -120,16 +131,17 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
     phenotypes=[key for key,(layer,_) in nodes.items() if layer==PHENOTYPE_LAYER]
     phenotype_colors={key:PHENOTYPE_PALETTE[i%len(PHENOTYPE_PALETTE)] for i,key in enumerate(phenotypes)}
     graph=route_graph(routes)
-    upstream={key:upstream_routes(graph,routes,key) for key in phenotypes}
+    upstream={key:reachable_routes(graph,routes,key,upstream=True) for key in phenotypes}
     route_outputs={route:[key for key in phenotypes if route in upstream[key]] for route in routes}
-    active=upstream[focus] if focus in upstream else active_routes(routes,focus,downstream)
+    downstream_edges=reachable_routes(graph,routes,focus) if downstream and focus not in upstream else set()
+    active=upstream[focus] if focus in upstream else active_routes(routes,focus,False)|downstream_edges
     highlighted={focus}|{node for route in active for node in route[:2]}
     fig=go.Figure()
     colors={layer:PALETTE[index%len(PALETTE)] for index,layer in enumerate(layers)}
     for layer,label in layers.items():
         top,bottom=bands[layer]
         fig.add_shape(type='rect',x0=0,x1=100,y0=bottom,y1=top,layer='below',
-                      fillcolor='#f7f8fb',line={'width':1,'color':'#e0e2ee'})
+                      fillcolor='white',line={'width':1.5,'color':colors[layer]})
         fig.add_annotation(x=1,y=top-.37,text=f'<b>{escape(label)}</b>',showarrow=False,
                            xanchor='left',font={'size':14,'color':colors[layer]})
     for route in sorted(routes,key=lambda route:route in active):
@@ -138,10 +150,13 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         selected=route in active
         outputs=route_outputs[route]
         exclusive=len(outputs)==1
-        if selected:
-            color=phenotype_colors.get(focus,'#ad472e' if relation=='negative regulation' else '#4d4791')
+        route_color=phenotype_colors[outputs[0]] if exclusive else NEUTRAL_ROUTE_COLOR
+        if selected and focus in phenotype_colors:
+            color=phenotype_colors[focus]
+        elif selected and route not in downstream_edges:
+            color=NEUTRAL_ROUTE_COLOR
         else:
-            color=phenotype_colors[outputs[0]] if exclusive else '#979ab4'
+            color=route_color
         output_labels=', '.join(escape(nodes[key][1]) for key in outputs)
         route_hint=f'<br>Leads to {output_labels}' if outputs else ''
         dx,dy=tx-x,ty-y
@@ -173,8 +188,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
               'size':[19 if key==focus else 13 for key in keys],
               'opacity':[1 if not focus or key in highlighted else .26 for key in keys],
               'line':{'width':2}}))
+    add_blueprint_legend(fig,nodes,phenotype_colors)
     bottom=min(low for _,low in bands.values())
-    fig.update_layout(height=int(62*-bottom)+36,clickmode='event+select',dragmode='pan',
+    fig.update_layout(height=int(62*-bottom)+145,clickmode='event+select',dragmode='pan',
         margin={'l':8,'r':8,'t':8,'b':10},paper_bgcolor='white',plot_bgcolor='white',font_color='#000',
+        legend={'title':{'text':'Blueprint key'},'orientation':'h','x':0,'y':1.01,'yanchor':'bottom',
+                'itemclick':False,'itemdoubleclick':False},
         xaxis={'visible':False,'range':[0,100]},yaxis={'visible':False,'range':[bottom-.05,.05]})
     return fig
