@@ -19,7 +19,7 @@ PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candid
  'Orthology_benchmark_status','Orthology_benchmark_weight','family_specific_CDD_support',
  'identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses','stage1_family_hypothesis',
  'annotation_notes','support_category','source','Review_status','Adhesome_tier','Primary_functional_branch',
- 'Specific_module_or_role','Classification_confidence','Classification_basis',
+ 'Specific_module_or_role','Classification_confidence','Classification_basis','Taxonomic_class','Taxonomic_class_source','Orthogroup_taxonomic_class',
  'Schisto_literature_evidence_class','Schisto_literature_evidence_interpretation',
  'Schisto_literature_source_URLs']
 DOMAIN_FIELDS=['accession','short_name','start','end','evalue','bitscore','interpretation']
@@ -196,7 +196,7 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
  const actions=atlasElement('div',undefined,parent);actions.className='atlas-actions';const url=atlasDossierURL(id);
  if(url){const link=atlasElement('a','Open complete Protein dossier ↗',actions);link.href=url;link.target='_blank';link.rel='noopener'}
  const button=atlasElement('button','Download candidate profile · JSON',actions);button.setAttribute('data-atlas-profile-download','true');button.onclick=()=>atlasProfileDownload(id);
- atlasKeyValues(parent,record,['family','module','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence','Classification_basis','grade','audit_classification','family_support_level','assignment_confidence','Review_status','family_decision','annotation_resolution','length','orthogroup','orthology_scope']);
+ atlasKeyValues(parent,record,['family','module','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence','Classification_basis','grade','audit_classification','family_support_level','assignment_confidence','Review_status','family_decision','annotation_resolution','length','orthogroup','orthology_scope','Taxonomic_class','Taxonomic_class_source','Orthogroup_taxonomic_class']);
  if(record.annotation_notes)atlasElement('p',record.annotation_notes,parent);
  const links=atlasLiterature(record);
  if(links.length){

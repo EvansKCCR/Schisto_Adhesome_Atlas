@@ -6,6 +6,7 @@ import streamlit as st
 
 from data import ROOT
 from figure_exports import plotly_chart
+from orthogroup_profile import PROFILE_REPORT, PROFILE_CLASS, CANDIDATE_CLASS, profile_panel
 from orthogroup_statistics import (FILES,SPECIES,SUMMARY,CLASSIFICATIONS,GRADES,
     signature,load_statistics,catalogue_statistics,catalogue_exact_profiles,summary,filter_groups,
     species_table,species_detail,supported_family_labels,related_candidates,chart)
@@ -90,6 +91,7 @@ def _detail(group,candidates,app_url,tree_ids):
     st.subheader(group.Orthogroup)
     st.write('**'+group.Classification+'**')
     st.write('Supported family identity: **'+(group['Supported family identity'] or 'None reported')+'**')
+    if group.get(PROFILE_CLASS):st.write(f'**{PROFILE_CLASS}** — {group[PROFILE_CLASS]}')
     st.caption(f'Copy profile {group["Copy profile"]} · supported {group["Supported copies"]} / total {group["Total candidates"]} · '
         f'{group["Species with supported identity"]} species with supported identity')
     st.dataframe(species_detail(group),hide_index=True,width='stretch',height=294)
@@ -100,6 +102,8 @@ def _detail(group,candidates,app_url,tree_ids):
         for label in WORKBOOK_FIELDS.values():
             if group.get(label):st.write(f'**{label}** — {group[label]}')
     from research_priorities import target_url
+    if group.get(PROFILE_CLASS):
+        st.link_button('Open taxonomic profile ↗',target_url(app_url,'Orthology',orthogroup=group.Orthogroup,workspace='profiles'))
     if group.Orthogroup in tree_ids:
         st.link_button('Explore this orthogroup’s phylogeny ↗',target_url(app_url,'Phylogeny',orthogroup=group.Orthogroup))
     else:st.caption('No matching gene tree is present in the current phylogeny library. To be updated when additional trees are available.')
@@ -111,9 +115,11 @@ def statistics_panel(candidates,folder=None):
     folder=Path(folder) if folder is not None else ROOT/'orthology'
     from orthogroup_variation import REPORT_VARIATION,REPORT_EXACT,variation_panel
     st.subheader('Orthogroup Statistics & Explorer')
-    options=[REPORT_VARIATION,REPORT_EXACT]
+    options=[REPORT_VARIATION,REPORT_EXACT,PROFILE_REPORT]
     if st.session_state.get('og_statistics_report') not in options:st.session_state.pop('og_statistics_report',None)
     report=st.selectbox('Orthogroup report',options,key='og_statistics_report')
+    if report==PROFILE_REPORT:
+        profile_panel(candidates,folder.parent);return
     try:catalogue=cached_catalogue_statistics(candidates)
     except (KeyError,ValueError) as error:
         st.info('Orthogroup statistics await a readable candidate catalogue. '+str(error));return
@@ -170,7 +176,8 @@ def statistics_panel(candidates,folder=None):
         table_column,detail_column=st.columns([1.5,1])
         with table_column:
             table_key=PREFIX+'table'
-            st.dataframe(filtered[SUMMARY],width='stretch',hide_index=True,height=440,key=table_key,
+            fields=[*SUMMARY, *([PROFILE_CLASS] if PROFILE_CLASS in filtered else [])]
+            st.dataframe(filtered[fields],width='stretch',hide_index=True,height=440,key=table_key,
                 on_select=lambda selection_key=table_key,group_ids=ids:table_selection(selection_key,group_ids),selection_mode='single-row',
                 column_config={'Supported copies':st.column_config.NumberColumn(format='%d'),
                     'Total candidates':st.column_config.NumberColumn(format='%d'),
@@ -188,7 +195,7 @@ def statistics_panel(candidates,folder=None):
         if linked.empty:st.info('No candidate protein identifiers are linked to this orthogroup in the current Atlas library.')
         else:
             columns=[col for col in ['sequence_id','species','candidate_annotation','family','grade','audit_classification',
-                'Specific_module_or_role','Primary_functional_branch','Adhesome_tier','Classification_confidence',
+                'Specific_module_or_role','Primary_functional_branch','Adhesome_tier','Classification_confidence',CANDIDATE_CLASS,
                 'architecture','Protein dossier'] if col in linked]
             st.dataframe(linked[columns],hide_index=True,width='stretch',height=min(500,len(linked)*35+40),
                 column_config={'Protein dossier':st.column_config.LinkColumn('Protein dossier',display_text='Open dossier ↗')})

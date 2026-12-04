@@ -394,6 +394,12 @@ elif page=='Protein dossier':
         with tabs[4]:
             table(direct)
             st.write('Orthogroup: '+row.orthogroup+' · '+row.orthology_scope)
+            if row.get('Taxonomic_class'):
+                st.write(f'**Taxonomic class** — {row.Taxonomic_class} · {row.Taxonomic_class_source}')
+            if row.get('Orthogroup_taxonomic_class'):
+                from research_priorities import target_url
+                st.link_button('Explore this orthogroup’s taxonomic profile ↗',
+                               target_url(app_url,'Orthology',orthogroup=row.orthogroup,workspace='profiles'))
             if phylogeny_links(loaded_signature,all_candidates).get(protein):
                 from urllib.parse import urlencode,urlsplit,urlunsplit
                 url=urlsplit(app_url)

@@ -9,6 +9,7 @@ import plotly.express as px
 
 from orthogroup_statistics import (SPECIES,COPY_COLUMNS,GRADE_COLUMNS,SPECIES_SUPPORT_COLUMNS,WORKBOOK_FIELDS,
     related_candidates,species_table)
+from orthogroup_profile import CANDIDATE_CLASS, PROFILE_CLASS
 
 WORKBOOK='schistosoma_interspecific_copy_number_variation.xlsx'
 MARKED_TSV='schistosoma_marked_copy_variation_46.tsv'
@@ -118,7 +119,7 @@ def filter_variation(master,scope='All orthogroups',species=(),families=(),cover
     if families:frame=frame[frame.apply(lambda row:bool(set(family_labels(row))&set(families)),axis=1)]
     if coverage:frame=frame[frame['Supported copy coverage'].isin(coverage)]
     if query:
-        fields=[col for col in [*REQUIRED,*WORKBOOK_FIELDS.values()] if col in frame]
+        fields=[col for col in [*REQUIRED,*WORKBOOK_FIELDS.values(),PROFILE_CLASS] if col in frame]
         frame=frame[frame[fields].astype(str).apply(lambda values:values.str.contains(query,case=False,regex=False)).any(axis=1)]
     return frame.reset_index(drop=True)
 
@@ -229,11 +230,13 @@ def variation_panel(candidates,folder,catalogue):
             rows=st.session_state.get(table_key,{}).get('selection',{}).get('rows',[])
             if rows and 0<=rows[-1]<len(ids):st.session_state[focus_key]=ids[rows[-1]]
         left,right=st.columns([1.5,1])
-        with left:st.dataframe(chosen[REQUIRED],hide_index=True,width='stretch',height=430,key=table_key,on_select=select_row,selection_mode='single-row')
+        fields=[*REQUIRED,*([PROFILE_CLASS] if PROFILE_CLASS in chosen else [])]
+        with left:st.dataframe(chosen[fields],hide_index=True,width='stretch',height=430,key=table_key,on_select=select_row,selection_mode='single-row')
         with right:
             group=st.selectbox('Inspect summary orthogroup',ids,key=focus_key)
             row=chosen.set_index('Orthogroup',drop=False).loc[group]
             st.subheader(group);st.write('**'+(row['Supported family identity'] or 'No supported family identity')+'**')
+            if row.get(PROFILE_CLASS):st.write(f'**{PROFILE_CLASS}** — {row[PROFILE_CLASS]}')
             st.caption(f'Supported {row["Supported n"]} / total {row["Total candidates"]}; Δ = {row[DELTA]}; {row["Species present"]} species present.')
             st.dataframe(pd.DataFrame({'Species':SPECIES,'Total copies':row[SPECIES].tolist(),
                 'Supported copies':row[SPECIES_SUPPORT_COLUMNS].tolist()}),hide_index=True,width='stretch',height=294)
@@ -247,6 +250,7 @@ def variation_panel(candidates,folder,catalogue):
                     st.write(f'{row["Reference taxa count"]} reference taxa in the saved report: '+row['Reference species support'])
                 else:st.caption('Reference taxa will be shown when a matching source report is available.')
             tree_ids={path.name for path in discover_trees()[0]};base=st.context.url or ''
+            if row.get(PROFILE_CLASS):st.link_button('Open taxonomic profile ↗',target_url(base,'Orthology',orthogroup=group,workspace='profiles'))
             if group in tree_ids:st.link_button('Explore summary orthogroup phylogeny ↗',target_url(base,'Phylogeny',orthogroup=group))
             else:st.caption('No matching gene tree is present in the current library.')
             st.link_button('Open summary reference orthologues ↗',target_url(base,'Orthology',orthogroup=group,workspace='references'))
@@ -262,7 +266,7 @@ def variation_panel(candidates,folder,catalogue):
         if linked.empty:st.info('No linked candidate identifiers are present in the current Atlas.')
         else:
             fields=[name for name in ['sequence_id','species','candidate_annotation','family','grade','Adhesome_tier',
-                'Primary_functional_branch','Specific_module_or_role','Classification_confidence','architecture','Protein dossier']
+                'Primary_functional_branch','Specific_module_or_role','Classification_confidence',CANDIDATE_CLASS,'architecture','Protein dossier']
                 if name in linked]
             st.dataframe(linked[fields],hide_index=True,width='stretch',column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
         st.download_button('Download selected summary record',chosen[chosen.Orthogroup.eq(group)].to_csv(sep='\t',index=False),group+'_copy_number_summary.tsv',key=prefix+'record')

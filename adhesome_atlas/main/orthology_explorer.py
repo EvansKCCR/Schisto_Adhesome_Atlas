@@ -5,6 +5,7 @@ import streamlit as st
 from data import ROOT
 from figure_exports import plotly_chart
 from atlas_paths import compressed_path
+from orthogroup_profile import PROFILE_REPORT, CANDIDATE_CLASS
 
 def orthology_panel(candidates):
     st.header('Orthology')
@@ -18,7 +19,15 @@ def orthology_panel(candidates):
     groups=set(candidates.orthogroup.fillna('').str.strip())-{''}
     route_group=st.session_state.get('orthology_route_group')
     if route_group:
-        if route_group in groups and st.query_params.get('workspace','')!='references':
+        workspace=st.query_params.get('workspace','')
+        if workspace=='profiles':
+            st.session_state['og_statistics_report']=PROFILE_REPORT
+            st.session_state['og_profile_focus']=route_group
+            st.session_state['og_profile_classes']=[]
+            st.session_state['og_profile_query']=''
+            st.session_state['orthology_workspace']='Orthogroup Statistics & Explorer'
+            st.session_state.pop('orthology_route_group',None)
+        elif route_group in groups and workspace!='references':
             st.session_state['og_statistics_report']=REPORT_VARIATION
             st.session_state['og_variation_focus']=route_group
             for name in ['species','families','coverage']:st.session_state['og_variation_'+name]=[]
@@ -53,7 +62,7 @@ def candidate_reports_panel(candidates):
     annotations=candidates.drop_duplicates('sequence_id').set_index('sequence_id')
     report=report[report.candidate_id.isin(annotations.index)].copy()
     for field in ['family','species','candidate_annotation','grade','assignment_confidence','family_support_level',
-                  'annotation_notes','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence']:
+                  'annotation_notes','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence',CANDIDATE_CLASS]:
         if field not in annotations:continue
         report[field]=report.candidate_id.map(annotations[field])
     refs=sorted(direct.reference_species.unique())

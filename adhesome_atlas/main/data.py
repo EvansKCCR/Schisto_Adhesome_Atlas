@@ -2,13 +2,14 @@
 from pathlib import Path
 import hashlib
 import re
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 import pandas as pd
 from library_refresh import CONSENSUS_EXPORTS, DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
 from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, candidate_workbook, consensus_root
 from motif_library import load_specific, motif_rows
+from orthogroup_profile import PROFILE_CLASS, PROFILE_FILE, annotate_taxonomy, load_profiles
 ROOT=Path(__file__).resolve().parents[1]
-SCHEMA_VERSION='atlas-data-10'
+SCHEMA_VERSION='atlas-data-11'
 CANDIDATE_FILE=CANDIDATE_WORKBOOK
 CANDIDATE_SHEET='Audited_family_assignment'
 CDD_FILE=f'{MAIN_LIBRARY}/NCBI_CDD.xlsx'
@@ -83,7 +84,7 @@ def fingerprint(root=None):
     # Generated mirrors cannot trigger a self-refresh cycle; primary inputs still do.
     signature=[]
     content_sensitive={candidate_workbook(base).relative_to(base).as_posix(),
-                       'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}
+                       PROFILE_FILE,'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}
     for path in sorted(files):
         if path.name in DERIVED_FILES or path.name.startswith('~$') or path.suffix.lower() in {'.tmp','.pyc'}:continue
         try:stat=path.stat()
@@ -139,7 +140,7 @@ def adapt_candidate_library(frame, root=ROOT):
     })
     df['status']=df.support_category
     df['architecture']=df.Pfam_architecture
-    df['orthogroup']=df.Orthology_Orthogroup.fillna('')
+    df['orthogroup']=df.Orthology_Orthogroup.fillna('').astype(str).str.strip()
     df['orthology_scope']=df.Orthology_HOG_status.fillna('Not recorded')
     df['source']=candidate_workbook(root).relative_to(root).as_posix()+' / '+CANDIDATE_SHEET
     for name,source in {'family_decision':'Final_conservation_selection',
@@ -236,6 +237,9 @@ def load_catalogue(root=ROOT,books=None):
     audited=(books[candidate_key][CANDIDATE_SHEET] if books is not None else
              pd.read_excel(root/candidate_key,sheet_name=CANDIDATE_SHEET))
     df=adapt_candidate_library(audited,root)
+    try:profiles=load_profiles(root)
+    except (OSError,ValueError,BadZipFile):profiles=pd.DataFrame(columns=['Orthogroup',PROFILE_CLASS])
+    df=annotate_taxonomy(df,profiles)
     topology_rows=(books[TOPOLOGY_FILE]['Topology_predictions'] if books is not None else
         remove_absence_flags(pd.read_excel(evidence_workbook(root,TOPOLOGY_FILE),sheet_name='Topology_predictions')))
     topology=topology_rows.drop_duplicates('protein_id').set_index('protein_id')

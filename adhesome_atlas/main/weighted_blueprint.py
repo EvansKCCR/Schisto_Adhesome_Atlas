@@ -5,6 +5,7 @@ from textwrap import wrap
 
 import networkx as nx
 import plotly.graph_objects as go
+from orthogroup_profile import OTHER_TAXA, RESTRICTION_COLORS, combined_restriction
 
 
 NODE = re.compile(r'^(\w+)\["([^"]+)"\]$')
@@ -114,19 +115,20 @@ def active_routes(routes, focus, downstream):
     return result
 
 
-def add_blueprint_legend(fig, nodes, phenotype_colors):
+def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic):
     def swatch(label, **style):
         fig.add_trace(go.Scatter(x=[None],y=[None],name=label,showlegend=True,hoverinfo='skip',**style))
 
-    for key,color in phenotype_colors.items():
-        swatch(nodes[key][1].replace('<br/>',' '),mode='lines',line={'color':color,'width':3})
+    colors=RESTRICTION_COLORS if taxonomic else {nodes[key][1].replace('<br/>',' '):color for key,color in phenotype_colors.items()}
+    for label,color in colors.items():
+        swatch(label,mode='lines',line={'color':color,'width':3})
     swatch('Shared or other route',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2})
     swatch('Annotated relationship',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2,'dash':'dash'})
     swatch('Scored candidates in scope',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10})
     swatch('Blueprint context',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10,'symbol':'circle-open'})
 
 
-def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False):
+def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False,*,taxon_counts=None):
     positions,bands=blueprint_positions(layers,nodes)
     phenotypes=[key for key,(layer,_) in nodes.items() if layer==PHENOTYPE_LAYER]
     phenotype_colors={key:PHENOTYPE_PALETTE[i%len(PHENOTYPE_PALETTE)] for i,key in enumerate(phenotypes)}
@@ -135,6 +137,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
     route_outputs={route:[key for key in phenotypes if route in upstream[key]] for route in routes}
     downstream_edges=reachable_routes(graph,routes,focus) if downstream and focus not in upstream else set()
     active=upstream[focus] if focus in upstream else active_routes(routes,focus,False)|downstream_edges
+    taxonomic=taxon_counts is not None
+    node_classes={node:combined_restriction(counts) for node,counts in (taxon_counts or {}).items()}
+    route_classes={route:set() for route in routes}
+    for node,counts in (taxon_counts or {}).items():
+        for route in reachable_routes(graph,routes,node):route_classes[route].update(counts)
     highlighted={focus}|{node for route in active for node in route[:2]}
     fig=go.Figure()
     colors={layer:PALETTE[index%len(PALETTE)] for index,layer in enumerate(layers)}
@@ -159,6 +166,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
             color=route_color
         output_labels=', '.join(escape(nodes[key][1]) for key in outputs)
         route_hint=f'<br>Leads to {output_labels}' if outputs else ''
+        if taxonomic:
+            category=combined_restriction(route_classes[route])
+            color=RESTRICTION_COLORS.get(category,NEUTRAL_ROUTE_COLOR)
+            exclusive=category!=OTHER_TAXA
+            if exclusive:route_hint+='<br>Downstream of '+', '.join(sorted(route_classes[route]))+' candidates'
         dx,dy=tx-x,ty-y
         if abs(dy)<.05:
             bow=.32 if dx>0 else -.26
@@ -180,15 +192,22 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         labels=['<br>'.join(escape(line) for line in wrap(nodes[key][1].replace('<br/>',' '),26)) for key in keys]
         coords=[positions[key] for key in keys]
         counts=[candidate_counts.get(key,0) for key in keys]
+        marker_colors=[phenotype_colors.get(key,'#29175f' if key==focus else color) for key in keys]
+        if taxonomic:marker_colors=[RESTRICTION_COLORS.get(node_classes.get(key),NEUTRAL_ROUTE_COLOR) for key in keys]
+        tooltips=[]
+        for key,label,count in zip(keys,labels,counts):
+            tooltip=f'{label}<br>{count} scored candidates in scope' if count else f'{label}<br>Blueprint context'
+            if taxonomic:
+                tooltip+=''.join(f'<br>{escape(kind)}: {n}' for kind,n in taxon_counts.get(key,{}).items())
+            tooltips.append(tooltip)
         fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],mode='markers+text',showlegend=False,
             text=labels,textposition='bottom center',textfont={'size':13,'color':'#000'},customdata=keys,
-            hovertext=[f'{label}<br>{count} scored candidates in scope' if count else f'{label}<br>Blueprint context' for label,count in zip(labels,counts)],
-            hoverinfo='text',marker={'color':[phenotype_colors.get(key,'#29175f' if key==focus else color) for key in keys],
+            hovertext=tooltips,hoverinfo='text',marker={'color':marker_colors,
               'symbol':['circle' if count else 'circle-open' for count in counts],
               'size':[19 if key==focus else 13 for key in keys],
               'opacity':[1 if not focus or key in highlighted else .26 for key in keys],
               'line':{'width':2}}))
-    add_blueprint_legend(fig,nodes,phenotype_colors)
+    add_blueprint_legend(fig,nodes,phenotype_colors,taxonomic)
     bottom=min(low for _,low in bands.values())
     fig.update_layout(height=int(62*-bottom)+145,clickmode='event+select',dragmode='pan',
         margin={'l':8,'r':8,'t':8,'b':10},paper_bgcolor='white',plot_bgcolor='white',font_color='#000',

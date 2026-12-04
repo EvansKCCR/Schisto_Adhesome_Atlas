@@ -12,6 +12,8 @@ from atlas_paths import WEIGHTED_LIBRARY
 from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
 from functional_categories import CURATED_CLASSIFICATION
+from orthogroup_profile import (CANDIDATE_CLASS, CLASS_SOURCE, GROUP_CLASS, OTHER_TAXA, PROFILE_CLASS,
+    TAXON_COLORS, combined_restriction, restriction_class)
 from library_refresh import family_key
 from weighted_blueprint import BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,blueprint_figure,parse_blueprint
 
@@ -139,7 +141,8 @@ def build_weighted_network(root, candidates, motifs):
                        ('Length_aa','length'),('Current_adhesome_tier','Adhesome_tier'),
                        ('Current_final_selection','Final_conservation_selection'),('Library_grade','grade'),
                        ('Library_assignment_confidence','assignment_confidence'),
-                       ('Family support','support_category'),
+                       ('Family support','support_category'),(PROFILE_CLASS,CANDIDATE_CLASS),
+                       ('Taxonomic class source',CLASS_SOURCE),('Orthogroup taxonomic class',GROUP_CLASS),
                        *[(label,field) for field,label in CURATED_CLASSIFICATION.items() if field!='Adhesome_tier']]:
         if field in catalogue:nodes[col] = nodes.protein_id.map(catalogue[field])
     if not edges[SOURCE].map(catalogue.species).eq(edges.Species).all() or not edges[TARGET].map(catalogue.species).eq(edges.Species).all():
@@ -152,7 +155,7 @@ def build_weighted_network(root, candidates, motifs):
     for prefix, column in [('Source',SOURCE),('Target',TARGET)]:
         for suffix, field in [('protein_name','candidate_annotation'),('family','family'),('orthogroup','orthogroup'),
                               ('classification_confidence','Classification_confidence'),('functional_module','Specific_module_or_role'),
-                              ('family_support','support_category')]:
+                              ('family_support','support_category'),('taxonomic_class',CANDIDATE_CLASS)]:
             if field in catalogue:edges[f'{prefix}_{suffix}'] = edges[column].map(catalogue[field])
     nodes['Blueprint layer'] = nodes.Network_role.map(ROLE_LAYER).fillna('Specialized downstream branches')
     evidence = motifs[motifs.sequence_id.isin(nodes.protein_id)].copy()
@@ -201,7 +204,7 @@ def graph_metrics(nodes, edges):
     })
 
 
-def network_plot(nodes,edges,focus):
+def network_plot(nodes,edges,focus,*,taxonomic=False):
     fig = go.Figure()
     score_column,ceiling = node_score_scale(nodes)
     positions = {}
@@ -212,9 +215,15 @@ def network_plot(nodes,edges,focus):
         for i,pid in enumerate(group.protein_id,1):
             positions[pid] = (i/(len(group)+1),-level)
     neighbors = {focus} | set(edges.loc[edges[SOURCE].eq(focus),TARGET]) | set(edges.loc[edges[TARGET].eq(focus),SOURCE])
-    for kind, group in edges.groupby('Evidence class'):
+    edge_group='Evidence class'
+    if taxonomic:
+        classes=nodes.set_index('protein_id').get(PROFILE_CLASS,pd.Series(dtype=str)).map(restriction_class)
+        edge_group='Endpoint restriction'
+        edges=edges.assign(**{edge_group:[combined_restriction((classes.get(a,OTHER_TAXA),classes.get(b,OTHER_TAXA)))
+                                          for a,b in zip(edges[SOURCE],edges[TARGET])]})
+    for kind, group in edges.groupby(edge_group):
         xs,ys = [],[]
-        color = EDGE_COLORS.get(kind,'#777')
+        color = TAXON_COLORS[kind] if taxonomic else EDGE_COLORS.get(kind,'#777')
         for a,b,weight in group[[SOURCE,TARGET,WEIGHT]].itertuples(index=False,name=None):
             x,y = positions[a]; tx,ty = positions[b]
             xs.extend([x,tx,None]);ys.extend([y,ty,None])
@@ -222,26 +231,35 @@ def network_plot(nodes,edges,focus):
                 fig.add_annotation(x=tx,y=ty,ax=x,ay=y,xref='x',yref='y',axref='x',ayref='y',
                                    text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=1+weight/45,
                                    standoff=7,startstandoff=6)
-        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,line={'width':1.3,'color':color},
-                                 opacity=.28 if focus else .55,hoverinfo='skip'))
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,showlegend=not taxonomic,
+                                 line={'width':2.2 if taxonomic and kind!=OTHER_TAXA else 1.3,'color':color},
+                                 opacity=.28 if focus else .78 if taxonomic and kind!=OTHER_TAXA else .55,hoverinfo='skip'))
     for level,layer in enumerate(LAYERS,1):
         group = nodes[nodes['Blueprint layer'].eq(layer)]
         if group.empty:
             continue
         coords = [positions[pid] for pid in group.protein_id]
         labels = [f'{escape(row.protein_name)}<br>{escape(row.protein_id)}<br>{escape(row.Orthogroup)}'
+                  + (f'<br>{escape(str(taxon))}' if pd.notna(taxon) and taxon else '')
                   + (f'<br>Observed score {score:g}/100' if ceiling==100 else '')
                   + f'<br>Architecture + domains {floor:g}/75'
-                  for row,score,floor in zip(group.itertuples(),group[score_column],group[NODE_FLOOR])]
-        fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],name=layer,
+                  for row,score,floor,taxon in zip(group.itertuples(),group[score_column],group[NODE_FLOOR],
+                        group.get(PROFILE_CLASS,pd.Series('',index=group.index)))]
+        node_color=[TAXON_COLORS[classes.get(pid,OTHER_TAXA)] for pid in group.protein_id] if taxonomic else COLORS[level-1]
+        fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],name=layer,showlegend=not taxonomic,
             mode='markers',text=labels,hovertemplate='%{text}<extra></extra>',customdata=group.protein_id,
-            marker={'color':COLORS[level-1],'size':[17 if pid==focus else 9+6.25*score/ceiling for pid,score in zip(group.protein_id,group[score_column])],
+            marker={'color':node_color,'size':[17 if pid==focus else 9+6.25*score/ceiling for pid,score in zip(group.protein_id,group[score_column])],
                     'opacity':[1 if not focus or pid in neighbors else .32 for pid in group.protein_id],
                     'line':{'color':'white','width':1.2}}))
+    if taxonomic:
+        for name,color in TAXON_COLORS.items():
+            fig.add_trace(go.Scatter(x=[None],y=[None],mode='lines+markers',showlegend=True,name=name,
+                                     line={'color':color},marker={'color':color,'size':9},hoverinfo='skip'))
     fig.update_layout(height=610,font_color='#000',plot_bgcolor='#fff',dragmode='pan',
                       xaxis={'visible':False,'range':[0,1]},yaxis={'tickvals':[-i for i in range(1,9)],
                       'ticktext':list(LAYERS),'range':[-8.5,-.5],'gridcolor':'#e7e6ef'},
-                      margin={'t':16,'b':20,'r':20},legend={'orientation':'h','y':-.02})
+                      margin={'t':16,'b':20,'r':20},legend={'orientation':'h','y':-.02,
+                      **({'itemclick':False,'itemdoubleclick':False} if taxonomic else {})})
     return fig
 
 
@@ -270,7 +288,18 @@ def blueprint_panel(source,nodes,app_url):
                       format_func=lambda value:label(value) if value else 'All blueprint nodes')
     downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream',
                           disabled=focus in outputs)
-    if outputs:
+    color_by=st.radio('Blueprint colors',['Phenotype paths','Taxonomic restriction'],horizontal=True,key='weighted_blueprint_colors')
+    taxon_counts=None
+    if color_by=='Taxonomic restriction':
+        taxon_counts={}
+        for role,frame in roles.items():
+            if PROFILE_CLASS not in frame:continue
+            classes=frame.drop_duplicates('protein_id')[PROFILE_CLASS].map(restriction_class).value_counts().to_dict()
+            classes.pop(OTHER_TAXA,None)
+            if classes:taxon_counts[role]=classes
+        st.caption('Colored nodes contain restricted candidates in scope. Colored paths follow downstream blueprint routes from those nodes. Purple marks paths shared by both classes or nodes containing both.')
+        if not taxon_counts:st.info('No restricted candidates map to blueprint nodes in the current selection.')
+    elif outputs:
         st.caption('Select a node to trace downstream outputs in their key colors. '
                    'Select a cellular output to trace the upstream routes that feed into it.')
     counts={role:frame.protein_id.nunique() for role,frame in roles.items()}
@@ -278,7 +307,7 @@ def blueprint_panel(source,nodes,app_url):
         points=st.session_state.get('weighted_blueprint_plot',{}).get('selection',{}).get('points',[])
         selected=points[-1].get('customdata') if points else None
         if isinstance(selected,str) and selected in concepts:st.session_state[key]=selected
-    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream),width='stretch',
+    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts),width='stretch',
                  key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
     with st.expander('Anchor submodules and candidate coverage'):
         for anchor,members in anchors.items():
@@ -290,7 +319,7 @@ def blueprint_panel(source,nodes,app_url):
             st.info('This blueprint node has no scored candidate mapped in the selected species.')
         else:
             candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid))
-            columns=['protein_id','protein_name','Species','Orthogroup','Library_grade','Classification confidence',
+            columns=['protein_id','protein_name','Species','Orthogroup',PROFILE_CLASS,'Library_grade','Classification confidence',
                      'Functional branch','Functional module or role']
             columns.extend(field for field in (OBSERVED_SCORE,NODE_FLOOR,'Sequence_motif_evidence_state') if field in candidates)
             columns.append('Protein dossier')
@@ -364,9 +393,16 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         if source:blueprint_panel(source,nodes[nodes['Catalogue family matches scored family']],app_url)
         else:st.info('The Mermaid blueprint is unavailable in the current network library.')
         return
+    taxonomic=False
+    if section=='Candidate-pair network':
+        colors=st.radio('Candidate network colors',['Evidence class','Taxonomic restriction'],horizontal=True,key='weighted_pair_colors')
+        taxonomic=colors=='Taxonomic restriction'
+        if taxonomic:
+            st.caption('An edge uses the restricted class present at its endpoints. Purple connects candidates in different restricted classes.')
     if section!='Node and edge evidence':
         nodes = nodes[nodes['Catalogue family matches scored family']]
-        if st.checkbox('Hide unconnected candidates',value=True,key='weighted_hide_isolates'):
+        isolate_key='weighted_hide_taxonomic_isolates' if taxonomic else 'weighted_hide_isolates'
+        if st.checkbox('Hide unconnected candidates',value=not taxonomic,key=isolate_key):
             nodes = nodes[nodes.protein_id.isin(set(links[SOURCE]) | set(links[TARGET]))]
     if nodes.empty:
         st.info('No connected candidates match the selected species and evidence classes.')
@@ -374,7 +410,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     labels = nodes.set_index('protein_id').protein_name.to_dict()
     focus = st.selectbox('Inspect a candidate', ['']+list(labels),format_func=lambda pid:f'{labels[pid]} · {pid}' if pid else 'All visible candidates')
     if section=='Candidate-pair network':
-        plotly_chart(network_plot(nodes,links,focus),width='stretch')
+        plotly_chart(network_plot(nodes,links,focus,taxonomic=taxonomic),width='stretch')
     elif section=='Centrality and clustering':
         st.caption('Directed centrality uses hop distances. Strength sums the reported weights. Communities use modularity on the undirected topology.')
         metrics = graph_metrics(nodes,links)
@@ -386,14 +422,14 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     if section=='Node and edge evidence' or focus:
         node_evidence = nodes[nodes.protein_id.eq(focus)] if focus else nodes
         st.dataframe(ordered_evidence(node_evidence,
-            ['protein_id','protein_name','Species','putative_audited_family','Scored family',
+            ['protein_id','protein_name','Species',PROFILE_CLASS,'Orthogroup','putative_audited_family','Scored family',
              'Catalogue family matches scored family','Network_role',OBSERVED_SCORE,NODE_FLOOR,
              'Sequence_motif_points_25','Motif_scan_coverage_fraction','Sequence_motif_evidence_state',
              'Functional_interface_evidence_state']),hide_index=True,width='stretch')
         if focus:
             st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
         st.dataframe(ordered_evidence(selected,
-            ['Edge_ID','Species','Template_ID',SOURCE,TARGET,'Edge_confidence','Original_edge_confidence',
+            ['Edge_ID','Species','Template_ID',SOURCE,'Source_taxonomic_class',TARGET,'Target_taxonomic_class','Edge_confidence','Original_edge_confidence',
              WEIGHT,'Atlas_claim_status','Catalogue families match scored pair',
              'Pair_rule_coverage_fraction','Source_interface_rules_supported',
              'Target_interface_rules_supported','Motif_observation_summary']),hide_index=True,width='stretch')
