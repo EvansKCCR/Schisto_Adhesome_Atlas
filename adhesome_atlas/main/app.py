@@ -1,6 +1,7 @@
 """Multi-species Schisto-Adhesome Atlas application."""
 from pathlib import Path
 from decimal import Decimal
+from html import escape
 from runpy import run_path
 import sys
 ATLAS_ROOT=Path(__file__).resolve().parents[1]
@@ -107,6 +108,80 @@ def table(frame):
 
 def download(frame,name,label='Download table CSV'):
     st.download_button(label,frame.to_csv(index=False),name,'text/csv')
+
+
+def consolidated_architecture_html(candidates,row):
+    """Build a compact orthogroup-level schematic from curated domain calls."""
+    import re
+
+    orthogroup=str(row.get('orthogroup','')).strip()
+    if not orthogroup or orthogroup.lower() in {'nan','none'}:
+        return ''
+    members=candidates[candidates.orthogroup.astype(str).eq(orthogroup)].copy()
+    if 'Consolidated_architecture' not in members:
+        return ''
+
+    parsed=[]
+    pattern=re.compile(r'(.+?)\s*\((\d+)\s*[-–]\s*(\d+)\)')
+    for _,member in members.iterrows():
+        architecture=member.get('Consolidated_architecture')
+        if not isinstance(architecture,str) or not architecture.strip():
+            continue
+        domains=[]
+        for part in architecture.split('->'):
+            match=pattern.fullmatch(part.strip())
+            if match:
+                name,start,end=match.groups()
+                domains.append((name.strip(),int(start),int(end)))
+        if domains:
+            signature=tuple(name.casefold() for name,_,_ in domains)
+            parsed.append((signature,domains,str(member.get('sequence_id',''))))
+    if not parsed:
+        return ''
+
+    variants={}
+    for signature,domains,protein_id in parsed:
+        variant=variants.setdefault(signature,{'domains':domains,'proteins':set()})
+        if protein_id:
+            variant['proteins'].add(protein_id)
+    ordered=sorted(variants.items(),key=lambda item:(-len(item[1]['proteins']),item[0]))
+    selected_arch=row.get('Consolidated_architecture')
+    selected_names=tuple(name.casefold() for name,_,_ in pattern.findall(selected_arch)) if isinstance(selected_arch,str) else ()
+    ordered.sort(key=lambda item:(item[0]!=selected_names,-len(item[1]['proteins']),item[0]))
+    family=escape(str(row.get('family','Protein family')))
+    total=members.sequence_id.nunique()
+    width=1000
+    card_parts=[]
+    palette=(('#5f8fbe','#315f8c'),('#399e91','#217d73'),('#b088c2','#805992'),
+             ('#e6b85f','#b58a35'),('#b8bdc6','#737982'))
+    for index,(signature,variant) in enumerate(ordered[:8]):
+        domains=variant['domains']
+        low=min(start for _,start,_ in domains)
+        high=max(end for _,_,end in domains)
+        span=max(high-low+1,1)
+        # Keep short domains legible while retaining their relative placement.
+        usable_width=900-8*(len(domains)-1)
+        widths=[max(86,(end-start+1)/span*900) for _,start,end in domains]
+        total_width=sum(widths)
+        widths=[value/total_width*usable_width for value in widths]
+        x=50
+        svg=[f'<svg class="arch-svg" viewBox="0 0 {width} 78" role="img" aria-label="Domain architecture variant">',
+             '<line x1="45" y1="43" x2="955" y2="43" stroke="#9a9a9a" stroke-width="6"/>']
+        for domain_index,((name,start,end),block_width) in enumerate(zip(domains,widths)):
+            fill,stroke=palette[domain_index % len(palette)]
+            block_x=x
+            svg.append(f'<rect x="{block_x:.1f}" y="13" width="{block_width:.1f}" height="58" rx="15" fill="{fill}" stroke="{stroke}" stroke-width="2"/>')
+            label=escape(name)
+            svg.append(f'<text x="{block_x+block_width/2:.1f}" y="48" text-anchor="middle" dominant-baseline="middle" textLength="{max(block_width-16,24):.1f}" lengthAdjust="spacingAndGlyphs">{label}</text>')
+            x+=block_width+8
+        svg.append('</svg>')
+        count=len(variant['proteins'])
+        card_parts.append(f'<div class="arch-variant">{''.join(svg)}<div class="arch-count">{count} protein'+('s' if count!=1 else '')+'</div></div>')
+    extra=len(ordered)-len(card_parts)
+    more=f'<div class="arch-more">{extra} additional architecture variant'+('s' if extra!=1 else '')+' omitted</div>' if extra>0 else ''
+    return (f'<section class="consolidated-architecture"><div class="arch-title">{family}</div>'
+            f'{''.join(card_parts)}{more}<div class="arch-meta">{escape(orthogroup)} · {total} proteins in orthogroup</div>'
+            '<style>.consolidated-architecture{font-family:Arial,sans-serif;border:1px solid #dedede;border-radius:14px;padding:14px 12px 10px;background:#fff;margin:8px 0 16px}.arch-title{font-weight:700;font-size:16px;margin:0 0 2px}.arch-svg{display:block;width:100%;height:auto;overflow:visible}.arch-svg text{font-size:20px;fill:#26313e}.arch-variant{margin:0 0 2px}.arch-count,.arch-meta,.arch-more{font-size:12px;color:#777;margin:1px 0 8px}.arch-meta{margin:0}.arch-more{margin-top:4px}</style></section>')
 
 def motif_view(sites,key='motifs'):
     st.subheader('Motif context evidence')
@@ -381,6 +456,10 @@ elif page=='Protein dossier':
         with tabs[0]:table(records.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}))
         with tabs[1]:
             st.write('Pfam: '+str(row.architecture));st.write('CDD: '+str(row.NCBI_CDD_architecture))
+            architecture_view=consolidated_architecture_html(all_candidates,row)
+            if architecture_view:
+                st.subheader('Consolidated domain architecture')
+                st.html(architecture_view)
             if len(domains):
                 domain_plot=domains.assign(span=domains.end-domains.start+1,evalue=pd.to_numeric(domains.evalue,errors='coerce'))
                 plotly_chart(px.bar(domain_plot,x='span',base='start',y='short_name',orientation='h',hover_data={'accession':True,'start':True,'end':True,'evalue':':.3e'},title='CDD domain architecture',labels={'span':'Residue position','short_name':'Domain','evalue':'E-value'}),width='stretch')
