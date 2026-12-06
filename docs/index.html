@@ -60,16 +60,30 @@
     }
     .primary:hover { background: #b2f4ff; }
     .primary:focus-visible { outline-color: #fff; }
-    .hero { position: relative; isolation: isolate; }
+    .hero { position: relative; isolation: isolate; background: #142346; }
     .hero::before {
       content: ""; position: absolute; inset: 0; z-index: -1;
-      background: url("adhesome-compartments.png") center / min(100%, 110rem) auto no-repeat;
-      opacity: .32;
-      mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+      background:
+        linear-gradient(0deg, #090e22 0%, #101d3994 42%, #14234610 100%),
+        linear-gradient(90deg, #0b132bd9, #18284620 78%),
+        url("adhesome-compartments.png") center top / max(100%, 65rem) auto no-repeat;
     }
-    .hero-copy { background: #111338db; border-radius: .8rem; padding: clamp(1rem, 2vw, 1.75rem); }
-    .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
-    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: 100%; }
+    .hero .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: clamp(34rem, 58vw, 46rem);
+      align-content: end;
+      gap: 1.4rem;
+      padding-top: clamp(7rem, 18vw, 15rem);
+      padding-bottom: clamp(1.6rem, 4vw, 3rem);
+    }
+    .hero-copy { max-width: 54rem; }
+    .hero h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      text-shadow: 0 2px 18px #080e20;
+    }
+    .hero .hero-copy p:not(.eyebrow) { max-width: 70ch; }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: min(100%, 30rem); }
     .figure-grid figure { margin: 0; padding: .65rem; border-radius: .65rem; background: #fff; color: var(--ink); }
     .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
     .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -129,7 +143,8 @@
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
       .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-      .hero::before { background-size: auto 70%; }
+      .hero::before { background-position: center, center, 58% top; }
+      .hero .wrap { min-height: 0; padding-top: 6rem; }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
     }
