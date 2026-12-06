@@ -1,0 +1,26 @@
+{
+  "input_hashes_verified": true,
+  "nodes": 3142,
+  "edges": 1673,
+  "features": 4968,
+  "feature_states": {
+    "partial_component": 3499,
+    "pair_mechanism_unresolved": 695,
+    "unassessed": 386,
+    "assessed_pattern_not_recovered": 162,
+    "observed_component": 141,
+    "context_supported_site": 84,
+    "context_conflict": 1
+  },
+  "feature_increases": 63,
+  "scored_proteins": 3075,
+  "scored_edges": 1564,
+  "full_node_component_coverage": 218,
+  "missing_motif_exports": [
+    "Scura__SCUR1_91730",
+    "Sinter__SINT2_26880",
+    "Sinter__SINT2_90950"
+  ],
+  "pair_requirements_excluded_from_endpoint_score": 695,
+  "raw_motif_library_available": false
+}

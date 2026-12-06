@@ -1,0 +1,1364 @@
+{
+  "checks": {
+    "all_exported_sequences_equal_original_sources": true,
+    "all_resolved_candidates_exported": true,
+    "all_occurrence_coordinates_and_residues_match": true,
+    "all_domain_coordinates_in_sequence_bounds": true,
+    "failed_context_not_promoted": true,
+    "edge_contradictions_not_promoted": true,
+    "all_edge_endpoints_in_atlas_mapping": true,
+    "nonprotein_nodes_have_no_protein_sequence_or_score": true,
+    "edge_evidence_scope_explicit": true,
+    "successful_topology_exported_as_support": true,
+    "evaluated_no_match_not_labelled_unevaluated": true,
+    "output_schema_policy_compliant": true,
+    "evolutionary_coordinates_match": true,
+    "evolutionary_alias_coordinates_match": true,
+    "evolutionary_scores_unchanged": true,
+    "evolutionary_support_requires_alignment": true,
+    "evolutionary_eligibility_requires_all_context": true,
+    "alignment_rescues_are_traceable_proposals": true,
+    "evolutionary_score_bounds_and_context": true,
+    "evolutionary_alternatives_keep_sequence_and_provenance": true,
+    "evolutionary_feature_scores_are_maxima": true,
+    "evolutionary_edge_claims_match_canonical": true,
+    "evolutionary_edge_scores_require_two_supported_sides": true,
+    "blueprint_pair_resolution_requires_review_without_score_changes": true
+  },
+  "verified_sequence_count": 3086,
+  "reviewed_pair_count": 1673,
+  "templates": [
+    {
+      "template": "ET001",
+      "mechanism": "Integrin alpha-beta receptor heterodimer",
+      "pairs": 17,
+      "confidence_counts": {
+        "Provisional": 16,
+        "Unsupported": 1
+      },
+      "evaluation_counts": {
+        "partial_support": 16,
+        "contradicted": 1
+      },
+      "endpoints_with_sequences": 17,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET002",
+      "mechanism": "Talin FERM-F3 binds integrin beta tail",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 14,
+      "both_endpoint_screens_supported": 14
+    },
+    {
+      "template": "ET003",
+      "mechanism": "Kindlin FERM binds distal beta-integrin tail",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET004",
+      "mechanism": "Tension exposes talin VBS for vinculin",
+      "pairs": 28,
+      "confidence_counts": {
+        "Provisional": 28
+      },
+      "evaluation_counts": {
+        "partial_support": 28
+      },
+      "endpoints_with_sequences": 28,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET005",
+      "mechanism": "Vinculin actin-filament coupling",
+      "pairs": 72,
+      "confidence_counts": {
+        "Provisional": 72
+      },
+      "evaluation_counts": {
+        "partial_support": 72
+      },
+      "endpoints_with_sequences": 72,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET006",
+      "mechanism": "Alpha-actinin crosslinks actin filaments",
+      "pairs": 77,
+      "confidence_counts": {
+        "Provisional": 77
+      },
+      "evaluation_counts": {
+        "partial_support": 77
+      },
+      "endpoints_with_sequences": 77,
+      "both_endpoint_screens_supported": 72
+    },
+    {
+      "template": "ET007",
+      "mechanism": "PINCH LIM1 binds ILK ankyrin region",
+      "pairs": 16,
+      "confidence_counts": {
+        "Provisional": 16
+      },
+      "evaluation_counts": {
+        "partial_support": 16
+      },
+      "endpoints_with_sequences": 16,
+      "both_endpoint_screens_supported": 16
+    },
+    {
+      "template": "ET008",
+      "mechanism": "Parvin CH domain binds ILK pseudokinase region",
+      "pairs": 13,
+      "confidence_counts": {
+        "Provisional": 13
+      },
+      "evaluation_counts": {
+        "partial_support": 13
+      },
+      "endpoints_with_sequences": 13,
+      "both_endpoint_screens_supported": 13
+    },
+    {
+      "template": "ET009",
+      "mechanism": "PINCH adaptor bridges to Nck-family adapter",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 14,
+      "both_endpoint_screens_supported": 14
+    },
+    {
+      "template": "ET010",
+      "mechanism": "Integrin beta associates with ILK-PINCH pathway",
+      "pairs": 8,
+      "confidence_counts": {
+        "Provisional": 8
+      },
+      "evaluation_counts": {
+        "partial_support": 8
+      },
+      "endpoints_with_sequences": 8,
+      "both_endpoint_screens_supported": 8
+    },
+    {
+      "template": "ET011",
+      "mechanism": "Beta-integrin\u2013Syk-family association transferred from S. mansoni mechanism",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET012",
+      "mechanism": "Src SH2 recruited to autophosphorylated FAK",
+      "pairs": 26,
+      "confidence_counts": {
+        "Provisional": 26
+      },
+      "evaluation_counts": {
+        "partial_support": 26
+      },
+      "endpoints_with_sequences": 26,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET013",
+      "mechanism": "FAK FAT binds paxillin LD motifs",
+      "pairs": 6,
+      "confidence_counts": {
+        "Provisional": 6
+      },
+      "evaluation_counts": {
+        "partial_support": 6
+      },
+      "endpoints_with_sequences": 6,
+      "both_endpoint_screens_supported": 6
+    },
+    {
+      "template": "ET014",
+      "mechanism": "Src phosphorylates paxillin regulatory tyrosines",
+      "pairs": 30,
+      "confidence_counts": {
+        "Provisional": 30
+      },
+      "evaluation_counts": {
+        "partial_support": 30
+      },
+      "endpoints_with_sequences": 30,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET015",
+      "mechanism": "Paxillin LD motifs recruit vinculin",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 14,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET016",
+      "mechanism": "Paxillin LD4 scaffolds GIT",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 6
+    },
+    {
+      "template": "ET017",
+      "mechanism": "GIT complexes with beta-PIX",
+      "pairs": 8,
+      "confidence_counts": {
+        "Provisional": 8
+      },
+      "evaluation_counts": {
+        "partial_support": 8
+      },
+      "endpoints_with_sequences": 8,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET018",
+      "mechanism": "DOCK family catalyses Rho-family nucleotide exchange",
+      "pairs": 118,
+      "confidence_counts": {
+        "Provisional": 118
+      },
+      "evaluation_counts": {
+        "partial_support": 118
+      },
+      "endpoints_with_sequences": 118,
+      "both_endpoint_screens_supported": 101
+    },
+    {
+      "template": "ET019",
+      "mechanism": "PIX-family GEF regulates Rac/Cdc42-like GTPases",
+      "pairs": 68,
+      "confidence_counts": {
+        "Provisional": 68
+      },
+      "evaluation_counts": {
+        "partial_support": 68
+      },
+      "endpoints_with_sequences": 68,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET020",
+      "mechanism": "RhoA-family activation of ROCK",
+      "pairs": 103,
+      "confidence_counts": {
+        "Provisional": 103
+      },
+      "evaluation_counts": {
+        "partial_support": 103
+      },
+      "endpoints_with_sequences": 103,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET021",
+      "mechanism": "ROCK regulates actomyosin contractility",
+      "pairs": 24,
+      "confidence_counts": {
+        "Provisional": 24
+      },
+      "evaluation_counts": {
+        "partial_support": 24
+      },
+      "endpoints_with_sequences": 24,
+      "both_endpoint_screens_supported": 24
+    },
+    {
+      "template": "ET022",
+      "mechanism": "Cofilin-mediated filament turnover",
+      "pairs": 85,
+      "confidence_counts": {
+        "Provisional": 85
+      },
+      "evaluation_counts": {
+        "partial_support": 85
+      },
+      "endpoints_with_sequences": 85,
+      "both_endpoint_screens_supported": 85
+    },
+    {
+      "template": "ET023",
+      "mechanism": "Cortactin\u2013Arp2/3 branched actin regulation",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 15,
+      "both_endpoint_screens_supported": 6
+    },
+    {
+      "template": "ET024",
+      "mechanism": "Cortactin\u2013Arp2/3 branched actin regulation",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 15,
+      "both_endpoint_screens_supported": 6
+    },
+    {
+      "template": "ET025",
+      "mechanism": "WASP-Arp2/3 nucleation",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET026",
+      "mechanism": "WASP-Arp2/3 nucleation",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET027",
+      "mechanism": "Ena/VASP actin polymerization",
+      "pairs": 36,
+      "confidence_counts": {
+        "Provisional": 36
+      },
+      "evaluation_counts": {
+        "partial_support": 36
+      },
+      "endpoints_with_sequences": 36,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET028",
+      "mechanism": "PIP2-dependent talin activation",
+      "pairs": 24,
+      "confidence_counts": {
+        "Provisional": 24
+      },
+      "evaluation_counts": {
+        "partial_support": 24
+      },
+      "endpoints_with_sequences": 24,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET029",
+      "mechanism": "PI3K-PIP3-Akt signalling",
+      "pairs": 5,
+      "confidence_counts": {
+        "Provisional": 5
+      },
+      "evaluation_counts": {
+        "partial_support": 5
+      },
+      "endpoints_with_sequences": 5,
+      "both_endpoint_screens_supported": 5
+    },
+    {
+      "template": "ET030",
+      "mechanism": "Grb2 SH3 binds SOS proline-rich region",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET031",
+      "mechanism": "SOS catalyses Ras nucleotide exchange",
+      "pairs": 4,
+      "confidence_counts": {
+        "Provisional": 4
+      },
+      "evaluation_counts": {
+        "partial_support": 4
+      },
+      "endpoints_with_sequences": 4,
+      "both_endpoint_screens_supported": 4
+    },
+    {
+      "template": "ET032",
+      "mechanism": "GTP-loaded Ras binds Raf RBD",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET033",
+      "mechanism": "Raf\u2013MEK\u2013ERK MAPK signalling",
+      "pairs": 10,
+      "confidence_counts": {
+        "Provisional": 10
+      },
+      "evaluation_counts": {
+        "partial_support": 10
+      },
+      "endpoints_with_sequences": 10,
+      "both_endpoint_screens_supported": 10
+    },
+    {
+      "template": "ET034",
+      "mechanism": "Calpain-mediated talin cleavage",
+      "pairs": 42,
+      "confidence_counts": {
+        "Provisional": 42
+      },
+      "evaluation_counts": {
+        "partial_support": 42
+      },
+      "endpoints_with_sequences": 42,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET035",
+      "mechanism": "Tensin PTB engages integrin beta tail",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET036",
+      "mechanism": "SRCIN1/p140Cap-like negative regulation of Src",
+      "pairs": 30,
+      "confidence_counts": {
+        "Provisional": 30
+      },
+      "evaluation_counts": {
+        "partial_support": 30
+      },
+      "endpoints_with_sequences": 30,
+      "both_endpoint_screens_supported": 30
+    },
+    {
+      "template": "ET037",
+      "mechanism": "FAK phosphotyrosine-dependent Grb2 recruitment",
+      "pairs": 11,
+      "confidence_counts": {
+        "Provisional": 11
+      },
+      "evaluation_counts": {
+        "partial_support": 11
+      },
+      "endpoints_with_sequences": 11,
+      "both_endpoint_screens_supported": 11
+    },
+    {
+      "template": "ET038",
+      "mechanism": "Phosphorylated Shc recruits Grb2",
+      "pairs": 12,
+      "confidence_counts": {
+        "Provisional": 12
+      },
+      "evaluation_counts": {
+        "partial_support": 12
+      },
+      "endpoints_with_sequences": 12,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET039",
+      "mechanism": "ZASP-like extended PDZ recognition of alpha-actinin",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 15,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET040",
+      "mechanism": "Rap1-GTP recruits RIAM-like adaptor",
+      "pairs": 12,
+      "confidence_counts": {
+        "Provisional": 12
+      },
+      "evaluation_counts": {
+        "partial_support": 12
+      },
+      "endpoints_with_sequences": 12,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET041",
+      "mechanism": "RIAM recruits talin",
+      "pairs": 12,
+      "confidence_counts": {
+        "Not evaluated": 12
+      },
+      "evaluation_counts": {
+        "not_evaluated": 12
+      },
+      "endpoints_with_sequences": 12,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET042",
+      "mechanism": "Class IA PI3K regulatory-catalytic association",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET043",
+      "mechanism": "PIP2 to PIP3 conversion by class I PI3K",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET044",
+      "mechanism": "Class I PI3K generates PIP3 from PIP2",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET045",
+      "mechanism": "PTEN removes 3-phosphate from PIP3 to generate PIP2",
+      "pairs": 7,
+      "confidence_counts": {
+        "No qualifying match": 7
+      },
+      "evaluation_counts": {
+        "no_qualifying_match": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET046",
+      "mechanism": "PIP3 to PIP2 turnover by PTEN",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET047",
+      "mechanism": "PIP3-dependent PH-domain membrane recruitment",
+      "pairs": 6,
+      "confidence_counts": {
+        "Provisional": 6
+      },
+      "evaluation_counts": {
+        "partial_support": 6
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET048",
+      "mechanism": "PIP3-dependent PH-domain membrane recruitment",
+      "pairs": 5,
+      "confidence_counts": {
+        "Provisional": 5
+      },
+      "evaluation_counts": {
+        "partial_support": 5
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET049",
+      "mechanism": "PIP3-dependent PH-domain membrane recruitment",
+      "pairs": 2,
+      "confidence_counts": {
+        "Provisional": 2
+      },
+      "evaluation_counts": {
+        "partial_support": 2
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET050",
+      "mechanism": "PDPK1-dependent AKT activation-loop phosphorylation",
+      "pairs": 4,
+      "confidence_counts": {
+        "Provisional": 4
+      },
+      "evaluation_counts": {
+        "partial_support": 4
+      },
+      "endpoints_with_sequences": 4,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET051",
+      "mechanism": "PDPK1-dependent AKT activation-loop phosphorylation",
+      "pairs": 2,
+      "confidence_counts": {
+        "Provisional": 2
+      },
+      "evaluation_counts": {
+        "partial_support": 2
+      },
+      "endpoints_with_sequences": 2,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET052",
+      "mechanism": "AKT-associated mTORC1 signaling via intermediate regulators",
+      "pairs": 5,
+      "confidence_counts": {
+        "Provisional": 5
+      },
+      "evaluation_counts": {
+        "partial_support": 5
+      },
+      "endpoints_with_sequences": 5,
+      "both_endpoint_screens_supported": 5
+    },
+    {
+      "template": "ET053",
+      "mechanism": "mTORC1 scaffold assembly",
+      "pairs": 4,
+      "confidence_counts": {
+        "Provisional": 4
+      },
+      "evaluation_counts": {
+        "partial_support": 4
+      },
+      "endpoints_with_sequences": 4,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET054",
+      "mechanism": "mTORC1-dependent S6K activation",
+      "pairs": 12,
+      "confidence_counts": {
+        "Provisional": 12
+      },
+      "evaluation_counts": {
+        "partial_support": 12
+      },
+      "endpoints_with_sequences": 12,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET055",
+      "mechanism": "AKT-associated GSK3 inhibitory phosphorylation",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 15,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET056",
+      "mechanism": "Conventional actin contributes to filament assembly",
+      "pairs": 36,
+      "confidence_counts": {
+        "Provisional": 36
+      },
+      "evaluation_counts": {
+        "partial_support": 36
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET057",
+      "mechanism": "Class-II myosin motor associates with actin filament",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET058",
+      "mechanism": "Motor-containing myosin contributes to actomyosin",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET059",
+      "mechanism": "Actin filament component of actomyosin",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET060",
+      "mechanism": "ROCK-dependent regulation of myosin phosphatase targeting subunit",
+      "pairs": 12,
+      "confidence_counts": {
+        "Provisional": 12
+      },
+      "evaluation_counts": {
+        "partial_support": 12
+      },
+      "endpoints_with_sequences": 12,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET061",
+      "mechanism": "Myosin phosphatase-associated contractility regulation",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET062",
+      "mechanism": "MLCK-associated myosin light-chain regulation",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET063",
+      "mechanism": "FILAMIN-associated actin organization",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET064",
+      "mechanism": "PLASTIN-associated actin organization",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET065",
+      "mechanism": "NEURABIN-associated actin organization",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET066",
+      "mechanism": "ACTN-associated actin organization",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET067",
+      "mechanism": "VASP-associated actin organization",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET068",
+      "mechanism": "COFILIN-associated actin organization",
+      "pairs": 16,
+      "confidence_counts": {
+        "Provisional": 16
+      },
+      "evaluation_counts": {
+        "partial_support": 16
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET069",
+      "mechanism": "PROFILIN-associated actin organization",
+      "pairs": 23,
+      "confidence_counts": {
+        "Provisional": 23
+      },
+      "evaluation_counts": {
+        "partial_support": 23
+      },
+      "endpoints_with_sequences": 23,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET070",
+      "mechanism": "CORTACTIN-associated actin organization",
+      "pairs": 15,
+      "confidence_counts": {
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET071",
+      "mechanism": "ABI-associated WAVE/Arp2/3 regulation",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET072",
+      "mechanism": "Arp2/3 complex subunits",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET073",
+      "mechanism": "Arp2/3 complex subunit association",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 14,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET074",
+      "mechanism": "Integrin internalization into Rab5-positive endosomes",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 7,
+      "both_endpoint_screens_supported": 7
+    },
+    {
+      "template": "ET075",
+      "mechanism": "Endosomal sorting toward recycling compartment",
+      "pairs": 23,
+      "confidence_counts": {
+        "Provisional": 23
+      },
+      "evaluation_counts": {
+        "partial_support": 23
+      },
+      "endpoints_with_sequences": 23,
+      "both_endpoint_screens_supported": 23
+    },
+    {
+      "template": "ET076",
+      "mechanism": "Integrin recycling to plasma membrane",
+      "pairs": 23,
+      "confidence_counts": {
+        "Provisional": 23
+      },
+      "evaluation_counts": {
+        "partial_support": 23
+      },
+      "endpoints_with_sequences": 23,
+      "both_endpoint_screens_supported": 23
+    },
+    {
+      "template": "ET077",
+      "mechanism": "Fast recycling-associated integrin traffic",
+      "pairs": 21,
+      "confidence_counts": {
+        "Provisional": 21
+      },
+      "evaluation_counts": {
+        "partial_support": 21
+      },
+      "endpoints_with_sequences": 21,
+      "both_endpoint_screens_supported": 21
+    },
+    {
+      "template": "ET078",
+      "mechanism": "Recycling endosome-associated membrane remodeling",
+      "pairs": 46,
+      "confidence_counts": {
+        "Provisional": 46
+      },
+      "evaluation_counts": {
+        "partial_support": 46
+      },
+      "endpoints_with_sequences": 46,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET079",
+      "mechanism": "Endocytic membrane remodeling and early endosomal trafficking",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 14,
+      "both_endpoint_screens_supported": 13
+    },
+    {
+      "template": "ET080",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET081",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET082",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET083",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 26,
+      "confidence_counts": {
+        "Not evaluated": 26
+      },
+      "evaluation_counts": {
+        "not_evaluated": 26
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET084",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET085",
+      "mechanism": "Extracellular matrix-associated scaffold contribution",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET086",
+      "mechanism": "ECM recognition by hypothetical alpha-beta receptor repertoire",
+      "pairs": 17,
+      "confidence_counts": {
+        "No qualifying match": 2,
+        "Provisional": 15
+      },
+      "evaluation_counts": {
+        "no_qualifying_match": 2,
+        "partial_support": 15
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET087",
+      "mechanism": "Extracellular matrix remodeling context",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET088",
+      "mechanism": "Extracellular matrix remodeling context",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET089",
+      "mechanism": "Extracellular matrix remodeling context",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET090",
+      "mechanism": "Extracellular matrix remodeling context",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET091",
+      "mechanism": "Type-I PIP5K-associated PIP2 synthesis",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET092",
+      "mechanism": "PI4P to PIP2 conversion by PIP5K",
+      "pairs": 7,
+      "confidence_counts": {
+        "Not evaluated": 7
+      },
+      "evaluation_counts": {
+        "not_evaluated": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET093",
+      "mechanism": "PIP2-dependent talin recruitment and activation",
+      "pairs": 14,
+      "confidence_counts": {
+        "Provisional": 14
+      },
+      "evaluation_counts": {
+        "partial_support": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET094",
+      "mechanism": "PLC-mediated PIP2 hydrolysis",
+      "pairs": 6,
+      "confidence_counts": {
+        "Not evaluated": 6
+      },
+      "evaluation_counts": {
+        "not_evaluated": 6
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET095",
+      "mechanism": "PLC generates DAG from PIP2",
+      "pairs": 6,
+      "confidence_counts": {
+        "Not evaluated": 6
+      },
+      "evaluation_counts": {
+        "not_evaluated": 6
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET096",
+      "mechanism": "PLC generates soluble IP3 from PIP2",
+      "pairs": 6,
+      "confidence_counts": {
+        "Not evaluated": 6
+      },
+      "evaluation_counts": {
+        "not_evaluated": 6
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET097",
+      "mechanism": "DAG-associated novel PKC recruitment",
+      "pairs": 7,
+      "confidence_counts": {
+        "Provisional": 7
+      },
+      "evaluation_counts": {
+        "partial_support": 7
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    },
+    {
+      "template": "ET098",
+      "mechanism": "DAG kinase-associated DAG turnover",
+      "pairs": 14,
+      "confidence_counts": {
+        "Not evaluated": 14
+      },
+      "evaluation_counts": {
+        "not_evaluated": 14
+      },
+      "endpoints_with_sequences": 0,
+      "both_endpoint_screens_supported": 0
+    }
+  ],
+  "scope": "Computational sequence, domain, topology and pair-evidence checks",
+  "evolutionary": {
+    "patterns": 118,
+    "parent_rules": 22,
+    "evaluated_candidate_rules": 5422,
+    "unique_loci": 982,
+    "raw_pattern_hits": 1465,
+    "status_counts": {
+      "NOT_EVALUATED": 4788,
+      "PRESCREEN_ONLY": 867,
+      "NO_QUALIFYING_MATCH": 114,
+      "CONTRADICTED": 115
+    },
+    "conservation_counts": {
+      "NOT_EVALUATED": 5884
+    },
+    "scoring_eligible_loci": 0,
+    "alignment_rescue_proposals": 0,
+    "canonical_scores_changed": false,
+    "alignment_rescue": "anchored divergent-site review only; no automatic functional rescue"
+  },
+  "evolutionary_scoring": {
+    "scoring_version": "motif-evo-2.0",
+    "component_weights": {
+      "regex_match": 0.2,
+      "atlas_role_match": 0.15,
+      "expected_region": 0.2,
+      "family_architecture": 0.2,
+      "topology": 0.1,
+      "orthogroup_site_conservation": 0.15
+    },
+    "feature_evidence_units": 5422,
+    "total_regex_matches": 1465,
+    "alternative_site_matches": 0,
+    "eligible_feature_units": 0,
+    "feature_status_counts": {
+      "NOT_ASSESSED_NON_REGEX_RULE": 4788,
+      "PRESCREEN_CONTEXT_PENDING": 517,
+      "NO_MATCH_UNDER_ASSESSED_PATTERNS": 114,
+      "CONTEXT_CONFLICT": 3
+    },
+    "edge_rows": 1673,
+    "edge_complete_context_support": 0,
+    "edge_pair_context_supported": 0,
+    "claim_status_counts": {
+      "EVIDENCE_BASED_HYPOTHESIS": 1672,
+      "SOURCE_SUPPORTED_SCHISTOSOMA_INTERACTION": 1
+    },
+    "base_network_scores_modified": false,
+    "input_candidate_count": 3086,
+    "sequences_loaded": 3086,
+    "unresolved_candidate_status_counts": {}
+  },
+  "atlas_claim_declaration": "All network interactions and mechanistic claims in the Schistosoma-adhesome Atlas are evidence-based hypotheses unless an individual claim is explicitly identified as supported by a cited Schistosoma-specific source. Motif, domain, localization and evolutionary matches are computational evidence, not independent validation of binding."
+}

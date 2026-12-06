@@ -1,0 +1,10 @@
+{
+  "version": "2.0-blueprint-overlay",
+  "claim": "All network interactions and mechanistic claims are evidence-based hypotheses unless explicitly linked to cited Schistosoma-specific findings. Computational evidence is not validation of binding.",
+  "node_policy": "All tier-assigned protein candidates plus explicitly provisional SOS roles. Legacy scores only carried for unchanged identity and role (PAX role rename exception). No new numerical node score without application of original matrix.",
+  "pair_policy": "Deterministically enumerate all distinct same-species role-compatible pairs; no arbitrary representative. Pair possibilities are not independent observations. Existing eligible exact pair edge classes and numeric weights retained; new E3 only with positive features at both endpoints and non-pathway; E4 otherwise, not a numerical penalty. New scores blank.",
+  "coverage_policy": "Observed or partially supported requirements and annotated domain prescreens counted once per endpoint requirement. Coverage is a descriptive fraction of enumerated feature requirements, not a probability; unresolved exact mechanism recorded separately. Nonprotein entities do not have protein scores.",
+  "scan_policy": "Original observations immutable; no new FASTA/alignment scan. Domain prescreen on annotation string only; no inferred phosphorylation, motif or evolutionary conservation.",
+  "unresolved": "MEK-specific candidate, VKR1 mapping, myosin light chain and additional exact interfaces require targeted curation. No automatic generic family reassignment.",
+  "score_policy": "Do not treat blank scores as zero. Historical weights and current feature coverage are distinct and not interchangeable. No experimental availability penalties."
+}
