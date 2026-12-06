@@ -29,7 +29,8 @@ subgraph L3["Layer 3. Strict core adhesome"]
     VCL["Vinculin"]
     PXN["Paxillin"]
     FAK["FAK"]
-    SRC["Src / Syk-family kinases"]
+    SRC["Src-family kinases"]
+    SYK["Syk / ZAP70-family kinase"]
     ILK["ILK<br/>(pseudokinase scaffold)"]
     PINCH["PINCH"]
     PARVIN["Parvin"]
@@ -59,6 +60,7 @@ subgraph L5["Layer 5. Structural adhesome"]
     SUPV["Supervillin / spectrin-like proteins"]
     IGMULTI["Multi-Ig adhesion proteins"]
     ECMREC["Structural ECM-associated receptors"]
+    ZASP52["ZASP52-like cytoskeletal scaffold"]
 end
 
 %% =========================
@@ -80,6 +82,10 @@ subgraph L6["Layer 6. Expanded regulatory module"]
     DLC["DLC-like RhoGAP"]
     P190["p190RhoGAP-like"]
     IQGAP["IQGAP-like scaffold"]
+    SHC["Shc-like phosphotyrosine adaptor"]
+    GRB2["Grb2-family adaptor"]
+    SOS["SOS-like Ras/Rho GEF"]
+    RAS["Ras-family small GTPase"]
 end
 
 %% =========================
@@ -128,6 +134,7 @@ ITGB --> KIND
 ITGB --> FAK
 ITGB --> ILK
 SURF -.associated signaling.-> FAK
+ITGB --- SYK
 
 %% =========================
 %% CORE SCAFFOLDING
@@ -141,6 +148,10 @@ PINCH --- PARVIN
 PXN --> FAK
 FAK --> SRC
 SRC --> PXN
+FAK --- GRB2
+SHC --- GRB2
+GRB2 --- SOS
+SOS --- RAS
 PXN --> CRK
 PXN --> GITPIX
 VCL --> ACT
@@ -155,6 +166,7 @@ VCL --> FLN
 PXN --> ZYX
 ZYX --> VASP
 VASP --> ACT
+ZASP52 --- ACTN
 ACTN --> ACT
 FLN --> ACT
 CFL --> ACT
