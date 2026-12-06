@@ -78,11 +78,28 @@
     .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
     .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
     .synergy-logo { display: block; width: clamp(3.6rem, 9vw, 5rem); height: auto; flex: none; }
-    .architecture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center; gap: clamp(1rem, 5vw, 4rem); padding-block: clamp(2rem, 5vw, 3.5rem); }
-    .architecture p { color: var(--muted); max-width: 48ch; }
-    .architecture a { display: block; max-width: 28rem; margin-inline: auto; }
+    .architecture {
+      display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
+      align-items: start; gap: 1.25rem clamp(1rem, 3vw, 2rem);
+      padding-block: clamp(2rem, 5vw, 3.5rem);
+    }
+    .architecture-intro { grid-column: 1 / -1; }
+    .architecture-intro h2 { margin-bottom: .45rem; }
+    .architecture p { color: var(--muted); max-width: 74ch; margin-bottom: 0; }
+    .architecture-table {
+      overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem;
+    }
+    .architecture-table:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .architecture table { width: 100%; min-width: 35rem; border-collapse: collapse; font-size: .87rem; line-height: 1.45; }
+    .architecture th, .architecture td { text-align: left; vertical-align: top; padding: .65rem .75rem; }
+    .architecture thead { background: var(--navy); color: #fff; }
+    .architecture tbody th, .architecture tbody td { border-top: 1px solid var(--line); }
+    .architecture tbody tr:nth-child(even) { background: #f7f7fc; }
+    .architecture td:last-child { font-weight: 650; }
+    .architecture figure { margin: 0 auto; width: min(100%, 24rem); }
+    .architecture figure a { display: block; }
     .architecture img { display: block; width: 100%; height: auto; }
+    .architecture figcaption { margin-top: .6rem; color: var(--muted); font-size: .87rem; }
     .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
     .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
       border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
@@ -133,8 +150,11 @@
     .footer a:hover { color: var(--cyan); }
     .footer-links a { display: block; width: fit-content; }
     .footer-links a + a { margin-top: .35rem; }
+    @media (max-width: 980px) {
+      .architecture { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 760px) {
-      .hero .wrap, .architecture, .cards { grid-template-columns: 1fr; }
+      .hero .wrap, .cards { grid-template-columns: 1fr; }
       .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
@@ -180,14 +200,91 @@
       </div>
     </section>
     <section class="architecture wrap" aria-labelledby="architecture-title">
-      <div>
-        <h2 id="architecture-title">Proposed integrin adhesome architecture</h2>
-        <p>The schematic places the integrin α/β receptor at the membrane and organizes candidate proteins into membrane-proximal signaling, force transmission and actin regulation. The asterisk marks the proposed ZASP-like scaffold assignment.</p>
+      <div class="architecture-intro">
+        <h2 id="architecture-title">Focal adhesion and proximal signaling compartments</h2>
+        <p>Compare candidate families and proposed functions with the relationships represented in the schematic blueprint. Coverage describes the blueprint and is separate from the interaction evidence available in the Atlas.</p>
       </div>
-      <a href="adhesome-architecture.png" aria-label="Open the full integrin adhesome architecture diagram">
-        <img src="adhesome-architecture.png" width="562" height="844" loading="lazy"
-             alt="Four compartments trace the extracellular integrin receptor through membrane-proximal adaptors, talin and vinculin or ILK–PINCH–parvin scaffolds, and actin regulation.">
-      </a>
+      <div class="architecture-table" role="region" aria-label="Focal adhesion compartment table" tabindex="0">
+        <table aria-labelledby="architecture-title">
+          <thead>
+            <tr>
+              <th scope="col">Signaling compartment</th>
+              <th scope="col">Principal candidate families</th>
+              <th scope="col">Proposed functional relationship</th>
+              <th scope="col">Blueprint coverage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Extracellular matrix anchorage</th>
+              <td>Laminin, Collagen, Perlecan, Spondin</td>
+              <td>ECM–integrin engagement</td>
+              <td>Not explicitly connected</td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin receptor assembly</th>
+              <td>α-integrin, β-integrin</td>
+              <td>Heterodimer assembly</td>
+              <td>Represented</td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin activation</th>
+              <td>Talin, Kindlin, Rap1, RIAM-like proteins</td>
+              <td>Integrin recruitment and activation</td>
+              <td>Partial</td>
+            </tr>
+            <tr>
+              <th scope="row">Membrane-proximal phosphotyrosine signaling</th>
+              <td>FAK, Src, Syk, Paxillin</td>
+              <td>Kinase recruitment and scaffold phosphorylation</td>
+              <td>Represented</td>
+            </tr>
+            <tr>
+              <th scope="row">Phosphotyrosine-associated adaptor recruitment</th>
+              <td>Grb2, Shc, Nck</td>
+              <td>Coupling of kinase activity to regulatory proteins</td>
+              <td>Partial; Grb2 and Shc disconnected</td>
+            </tr>
+            <tr>
+              <th scope="row">Mechanical clutch</th>
+              <td>Talin, Vinculin, F-actin</td>
+              <td>Force-sensitive receptor–cytoskeletal coupling</td>
+              <td>Represented</td>
+            </tr>
+            <tr>
+              <th scope="row">IPP scaffold assembly</th>
+              <td>ILK, PINCH, Parvin</td>
+              <td>Alternative integrin-associated actin coupling</td>
+              <td>Represented</td>
+            </tr>
+            <tr>
+              <th scope="row">Reproductive signaling</th>
+              <td>β-integrin, ILK, PINCH, Nck, VKR1</td>
+              <td>Adhesion-associated reproductive signaling</td>
+              <td>Partial</td>
+            </tr>
+            <tr>
+              <th scope="row">Structural scaffold organization</th>
+              <td>Filamin, Ajuba, Tensin, LASP, Neurabin, Testin</td>
+              <td>Cytoskeletal anchorage and scaffold organization</td>
+              <td>Limited</td>
+            </tr>
+            <tr>
+              <th scope="row">Adhesion turnover</th>
+              <td>Calpain, Talin, Src-inhibitory adaptors</td>
+              <td>Proteolytic remodeling and kinase regulation</td>
+              <td>Partial</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <a href="adhesome-architecture.png" aria-label="Open the full integrin adhesome architecture diagram">
+          <img src="adhesome-architecture.png" width="562" height="844" loading="lazy"
+               alt="Four compartments show the extracellular integrin receptor, membrane-proximal signaling, force transmission and actin regulation.">
+        </a>
+        <figcaption>Proposed integrin adhesome architecture. The asterisk marks the proposed ZASP-like scaffold assignment.</figcaption>
+      </figure>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
       <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
