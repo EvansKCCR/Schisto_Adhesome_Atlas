@@ -47,9 +47,20 @@
         linear-gradient(118deg, #10132f, #1b2358);
     }
     .hero .wrap {
-      display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: center;
-      gap: clamp(1rem, 4vw, 4rem); padding-block: clamp(2.6rem, 7vw, 5rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(1.25rem, 4vw, 3.25rem);
+      padding-block: clamp(1.75rem, 4vw, 3.25rem);
     }
+    .compartment-overview {
+      display: block;
+      max-width: 100rem;
+      margin-inline: auto;
+      padding: .45rem clamp(.5rem, 2vw, 1.25rem);
+    }
+    .compartment-overview:focus-visible { outline-offset: -4px; }
+    .compartment-overview img { display: block; width: 100%; height: auto; }
     .eyebrow { margin: 0; color: var(--cyan); font-size: .79rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
     h1, h2, h3, p { margin-top: 0; }
     h1 { margin: .5rem 0 1rem; font-size: clamp(2.2rem, 5.2vw, 4.5rem); letter-spacing: -.045em; line-height: 1.04; }
@@ -60,32 +71,15 @@
     }
     .primary:hover { background: #b2f4ff; }
     .primary:focus-visible { outline-color: #fff; }
-    .hero { position: relative; isolation: isolate; background: #142346; }
-    .hero::before {
-      content: ""; position: absolute; inset: 0; z-index: -1;
-      background:
-        linear-gradient(0deg, #090e22 0%, #101d3994 42%, #14234610 100%),
-        linear-gradient(90deg, #0b132bd9, #18284620 78%),
-        url("adhesome-compartments.png") center top / max(100%, 65rem) auto no-repeat;
-    }
-    .hero .wrap {
-      grid-template-columns: minmax(0, 1fr);
-      min-height: clamp(34rem, 58vw, 46rem);
-      align-content: end;
-      gap: 1.4rem;
-      padding-top: clamp(7rem, 18vw, 15rem);
-      padding-bottom: clamp(1.6rem, 4vw, 3rem);
-    }
-    .hero-copy { max-width: 54rem; }
     .hero h1 {
       font-family: Georgia, "Times New Roman", serif;
       font-weight: 700;
-      text-shadow: 0 2px 18px #080e20;
     }
     .hero .hero-copy p:not(.eyebrow) { max-width: 70ch; }
-    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: min(100%, 30rem); }
-    .figure-grid figure { margin: 0; padding: .65rem; border-radius: .65rem; background: #fff; color: var(--ink); }
-    .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .figure-grid figure { margin: 0; padding: .8rem; border-radius: .75rem; background: #fff; color: var(--ink); }
+    .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: .35rem; }
+    .figure-grid a:hover { background: var(--lavender); }
     .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
     .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
     .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
@@ -143,8 +137,6 @@
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
       .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-      .hero::before { background-position: center, center, 58% top; }
-      .hero .wrap { min-height: 0; padding-top: 6rem; }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
     }
@@ -164,6 +156,11 @@
     </div>
   </header>
   <main>
+    <a class="compartment-overview" href="adhesome-compartments.png"
+       aria-label="Open the full adhesome compartment overview">
+      <img src="adhesome-compartments.png" width="2244" height="597"
+           alt="Schistosome adhesome overview showing integrin α/β heterodimers, membrane-proximal signaling, and force transduction and actin coupling.">
+    </a>
     <section class="hero" aria-labelledby="atlas-title">
       <div class="wrap">
         <div class="hero-copy">
@@ -177,13 +174,13 @@
             <a href="integrin-tail-motifs.png" aria-label="Open the full integrin tail motif figure">
               <img src="integrin-tail-motifs.png" alt="Integrin alpha and beta subunits with tail motifs and proposed talin and kindlin recruitment." loading="lazy">
             </a>
-            <figcaption>Integrin α/β topology and candidate adaptor binding motifs.</figcaption>
+            <figcaption><strong>Integrin tail motifs</strong><br>Predicted topology and candidate talin and kindlin recruitment sites.</figcaption>
           </figure>
           <figure>
             <a href="membrane-proximal-signaling.png" aria-label="Open the full membrane-proximal signaling figure">
               <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal signaling through class I PI3K, PTEN, PDPK1 and AKT." loading="lazy">
             </a>
-            <figcaption>Proposed PI3K–AKT signaling downstream of integrin adhesion.</figcaption>
+            <figcaption><strong>Membrane-proximal signaling</strong><br>Proposed PI3K–AKT signaling downstream of integrin adhesion.</figcaption>
           </figure>
         </div>
       </div>
