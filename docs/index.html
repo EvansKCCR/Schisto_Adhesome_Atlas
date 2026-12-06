@@ -61,10 +61,20 @@
     .primary:hover { background: #b2f4ff; }
     .primary:focus-visible { outline-color: #fff; }
     .hero-visual { display: grid; justify-items: center; gap: .8rem; }
-    .model-card { width: min(100%, 31rem); padding: .7rem; border: 1px solid #ffffff2e; border-radius: 1rem;
-      background: linear-gradient(145deg, #ffffff12, #ffffff05); box-shadow: 0 1rem 3rem #080a2580; }
-    .model-card svg { display: block; width: 100%; height: auto; }
-    .model-caption { margin: .1rem .5rem .25rem; color: #e7e9fb; font-size: .85rem; text-align: center; }
+    .hero-banner { background: linear-gradient(180deg, #f4f1fc, #fff); }
+    .hero-banner .wrap { overflow-x: auto; }
+    .hero-banner a {
+      display: block; min-width: 56rem; aspect-ratio: 2244 / 597;
+      background: linear-gradient(90deg, #fff1, #fff3),
+        url("adhesome-compartments.png") center / contain no-repeat;
+    }
+    .hero-banner a:focus-visible { outline-offset: -4px; }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 1.5rem; }
+    .figure-grid h2 { grid-column: 1 / -1; margin-bottom: 0; }
+    .figure-grid figure { margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: white; }
+    .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
+    .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .figure-grid figcaption { margin-top: .75rem; color: var(--muted); }
     .synergy-logo { display: block; width: min(100%, 12rem); height: auto; justify-self: center; border-radius: .45rem; }
     .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
     .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
@@ -118,8 +128,21 @@
     .footer-links a + a { margin-top: .35rem; }
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
-      .model-card { width: min(100%, 27rem); }
-      .synergy-logo { width: min(40vw, 9rem); }
+      .hero-banner { background: linear-gradient(180deg, #f4f1fc, #fff); }
+    .hero-banner .wrap { overflow-x: auto; }
+    .hero-banner a {
+      display: block; min-width: 56rem; aspect-ratio: 2244 / 597;
+      background: linear-gradient(90deg, #fff1, #fff3),
+        url("adhesome-compartments.png") center / contain no-repeat;
+    }
+    .hero-banner a:focus-visible { outline-offset: -4px; }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 1.5rem; }
+    .figure-grid h2 { grid-column: 1 / -1; margin-bottom: 0; }
+    .figure-grid figure { margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: white; }
+    .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
+    .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .figure-grid figcaption { margin-top: .75rem; color: var(--muted); }
+    .synergy-logo { width: min(40vw, 9rem); }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
     }
@@ -147,45 +170,29 @@
           <a class="primary" href="https://schistoadhesomeatlas.streamlit.app/">Open the interactive Atlas <span aria-hidden="true">↗</span></a>
         </div>
         <div class="hero-visual">
-          <figure class="model-card">
-            <svg viewBox="0 0 520 330" role="img" aria-labelledby="model-title model-desc">
-              <title id="model-title">Conceptual integrin-adhesome map</title>
-              <desc id="model-desc">A hypothesis-generating schematic connecting extracellular matrix, an integrin alpha-beta receptor, intracellular adaptors and scaffolds, and actin.</desc>
-              <defs>
-                <linearGradient id="membrane" x1="0" x2="1"><stop stop-color="#69e9ff" stop-opacity=".12"/><stop offset="1" stop-color="#bd2d77" stop-opacity=".2"/></linearGradient>
-                <linearGradient id="integrin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#69e9ff"/><stop offset="1" stop-color="#8c9aff"/></linearGradient>
-              </defs>
-              <g fill="none" stroke="#e8ebff" stroke-width="3" stroke-linecap="round" opacity=".82">
-                <path d="M74 73 C118 40 161 101 204 67 S286 46 325 72"/>
-                <path d="M91 101 C132 72 171 124 211 92 S282 73 310 95"/>
-                <path d="M104 52 C136 29 166 66 197 47 S265 37 295 56"/>
-              </g>
-              <text x="75" y="31" fill="#c5f7ff" font-size="15" font-weight="700">EXTRACELLULAR MATRIX</text>
-              <path d="M260 99 L260 108" stroke="#d9defe" stroke-width="2" stroke-dasharray="3 4"/>
-              <rect x="20" y="143" width="480" height="35" rx="17" fill="url(#membrane)" stroke="#a8b2ed" stroke-opacity=".55"/>
-              <text x="34" y="166" fill="#c9cbe2" font-size="13">PLASMA MEMBRANE</text>
-              <path d="M242 120 C234 139 238 154 250 166 L250 210" fill="none" stroke="url(#integrin)" stroke-width="12" stroke-linecap="round"/>
-              <path d="M279 120 C288 139 283 153 271 166 L271 210" fill="none" stroke="#ffbf67" stroke-width="12" stroke-linecap="round"/>
-              <circle cx="243" cy="114" r="18" fill="#69e9ff" stroke="#fff" stroke-width="2"/>
-              <circle cx="280" cy="114" r="18" fill="#ffbf67" stroke="#fff" stroke-width="2"/>
-              <text x="225" y="118" fill="#111338" font-size="12" font-weight="800">α</text>
-              <text x="276" y="118" fill="#111338" font-size="12" font-weight="800">β</text>
-              <text x="224" y="202" fill="#fff" font-size="14" font-weight="700">Integrin α/β</text>
-              <path d="M260 214 L260 233" stroke="#d9defe" stroke-width="2" stroke-dasharray="4 6"/>
-              <rect x="109" y="236" width="302" height="38" rx="19" fill="#302a64" stroke="#bba8ff"/>
-              <text x="260" y="260" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">Adaptors and scaffold candidates</text>
-              <path d="M260 275 L260 293" stroke="#d9defe" stroke-width="2" stroke-dasharray="4 6"/>
-              <g stroke="#ffbf67" stroke-width="4" stroke-linecap="round">
-                <path d="M96 304 C154 285 194 323 251 302 S355 284 424 309"/>
-                <path d="M112 318 C170 300 210 337 270 317 S363 302 408 322" opacity=".7"/>
-              </g>
-              <text x="260" y="292" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">ACTIN CYTOSKELETON</text>
-            </svg>
-            <figcaption class="model-caption">Working model · dashed links mark proposed relationships, not experimental validation</figcaption>
-          </figure>
           <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
         </div>
       </div>
+      <div class="hero-banner">
+        <div class="wrap">
+          <a href="adhesome-compartments.png" aria-label="Open the full adhesome diagram showing the extracellular compartment, membrane-proximal signaling, and actin coupling"></a>
+        </div>
+      </div>
+    </section>
+    <section class="figure-grid wrap" aria-labelledby="adhesome-figures">
+      <h2 id="adhesome-figures">Integrin adhesion and signaling</h2>
+      <figure>
+        <a href="integrin-tail-motifs.png" aria-label="Open the full integrin tail motif figure">
+          <img src="integrin-tail-motifs.png" alt="Integrin alpha and beta subunits with tail motifs and proposed talin and kindlin recruitment." loading="lazy">
+        </a>
+        <figcaption>Integrin α/β topology and candidate adaptor binding motifs.</figcaption>
+      </figure>
+      <figure>
+        <a href="membrane-proximal-signaling.png" aria-label="Open the full membrane-proximal signaling figure">
+          <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal signaling through class I PI3K, PTEN, PDPK1 and AKT." loading="lazy">
+        </a>
+        <figcaption>Proposed PI3K–AKT signaling downstream of integrin adhesion.</figcaption>
+      </figure>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
       <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
