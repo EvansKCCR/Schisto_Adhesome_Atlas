@@ -60,22 +60,22 @@
     }
     .primary:hover { background: #b2f4ff; }
     .primary:focus-visible { outline-color: #fff; }
-    .hero-visual { display: grid; justify-items: center; gap: .8rem; }
-    .hero-banner { background: linear-gradient(180deg, #f4f1fc, #fff); }
-    .hero-banner .wrap { overflow-x: auto; }
-    .hero-banner a {
-      display: block; min-width: 56rem; aspect-ratio: 2244 / 597;
-      background: linear-gradient(90deg, #fff1, #fff3),
-        url("adhesome-compartments.png") center / contain no-repeat;
+    .hero { position: relative; isolation: isolate; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: url("adhesome-compartments.png") center / min(100%, 110rem) auto no-repeat;
+      opacity: .32;
+      mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
     }
-    .hero-banner a:focus-visible { outline-offset: -4px; }
-    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 1.5rem; }
-    .figure-grid h2 { grid-column: 1 / -1; margin-bottom: 0; }
-    .figure-grid figure { margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: white; }
+    .hero-copy { background: #111338db; border-radius: .8rem; padding: clamp(1rem, 2vw, 1.75rem); }
+    .hero .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: 100%; }
+    .figure-grid figure { margin: 0; padding: .65rem; border-radius: .65rem; background: #fff; color: var(--ink); }
     .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
     .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .figure-grid figcaption { margin-top: .75rem; color: var(--muted); }
-    .synergy-logo { display: block; width: min(100%, 12rem); height: auto; justify-self: center; border-radius: .45rem; }
+    .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
+    .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+    .synergy-logo { display: block; width: clamp(3.6rem, 9vw, 5rem); height: auto; flex: none; }
     .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
     .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
       border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
@@ -128,21 +128,8 @@
     .footer-links a + a { margin-top: .35rem; }
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
-      .hero-banner { background: linear-gradient(180deg, #f4f1fc, #fff); }
-    .hero-banner .wrap { overflow-x: auto; }
-    .hero-banner a {
-      display: block; min-width: 56rem; aspect-ratio: 2244 / 597;
-      background: linear-gradient(90deg, #fff1, #fff3),
-        url("adhesome-compartments.png") center / contain no-repeat;
-    }
-    .hero-banner a:focus-visible { outline-offset: -4px; }
-    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 1.5rem; }
-    .figure-grid h2 { grid-column: 1 / -1; margin-bottom: 0; }
-    .figure-grid figure { margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; background: white; }
-    .figure-grid a { display: grid; place-items: center; aspect-ratio: 4 / 3; }
-    .figure-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .figure-grid figcaption { margin-top: .75rem; color: var(--muted); }
-    .synergy-logo { width: min(40vw, 9rem); }
+      .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+      .hero::before { background-size: auto 70%; }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
     }
@@ -158,41 +145,33 @@
           <small>GHID-KCCR</small>
         </div>
       </div>
+      <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
     </div>
   </header>
   <main>
     <section class="hero" aria-labelledby="atlas-title">
       <div class="wrap">
-        <div>
+        <div class="hero-copy">
           <p class="eyebrow">Comparative parasite proteomics</p>
           <h1 id="atlas-title">Schisto-Adhesome Atlas</h1>
           <p>Explore integrin adhesion and candidate adhesome proteins across seven <i>Schistosoma</i> species. The Atlas connects protein annotations, comparative genomics and interaction evidence to identify conserved families and prioritize candidates for schistosomiasis research.</p>
           <a class="primary" href="https://schistoadhesomeatlas.streamlit.app/">Open the interactive Atlas <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="hero-visual">
-          <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
+        <div class="figure-grid" role="group" aria-label="Integrin adhesion and signaling">
+          <figure>
+            <a href="integrin-tail-motifs.png" aria-label="Open the full integrin tail motif figure">
+              <img src="integrin-tail-motifs.png" alt="Integrin alpha and beta subunits with tail motifs and proposed talin and kindlin recruitment." loading="lazy">
+            </a>
+            <figcaption>Integrin α/β topology and candidate adaptor binding motifs.</figcaption>
+          </figure>
+          <figure>
+            <a href="membrane-proximal-signaling.png" aria-label="Open the full membrane-proximal signaling figure">
+              <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal signaling through class I PI3K, PTEN, PDPK1 and AKT." loading="lazy">
+            </a>
+            <figcaption>Proposed PI3K–AKT signaling downstream of integrin adhesion.</figcaption>
+          </figure>
         </div>
       </div>
-      <div class="hero-banner">
-        <div class="wrap">
-          <a href="adhesome-compartments.png" aria-label="Open the full adhesome diagram showing the extracellular compartment, membrane-proximal signaling, and actin coupling"></a>
-        </div>
-      </div>
-    </section>
-    <section class="figure-grid wrap" aria-labelledby="adhesome-figures">
-      <h2 id="adhesome-figures">Integrin adhesion and signaling</h2>
-      <figure>
-        <a href="integrin-tail-motifs.png" aria-label="Open the full integrin tail motif figure">
-          <img src="integrin-tail-motifs.png" alt="Integrin alpha and beta subunits with tail motifs and proposed talin and kindlin recruitment." loading="lazy">
-        </a>
-        <figcaption>Integrin α/β topology and candidate adaptor binding motifs.</figcaption>
-      </figure>
-      <figure>
-        <a href="membrane-proximal-signaling.png" aria-label="Open the full membrane-proximal signaling figure">
-          <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal signaling through class I PI3K, PTEN, PDPK1 and AKT." loading="lazy">
-        </a>
-        <figcaption>Proposed PI3K–AKT signaling downstream of integrin adhesion.</figcaption>
-      </figure>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
       <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
