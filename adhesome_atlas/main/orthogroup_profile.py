@@ -63,6 +63,7 @@ def combined_restriction(classes):
 
 def profile_panel(candidates, root):
     import streamlit as st
+    from functional_categories import supported_mask
     from orthogroup_statistics import SPECIES_FULL, related_candidates
     from research_priorities import target_url
 
@@ -72,20 +73,25 @@ def profile_panel(candidates, root):
     if profiles.empty:
         st.info('No orthogroup taxonomic profile is present in the current library.');return
     st.caption('Taxonomic classes describe representation across the sampled taxa. Current Atlas counts are linked by exact orthogroup ID.')
-    current=candidates.groupby('orthogroup').sequence_id.nunique()
-    profiles['Current Atlas candidates']=profiles.Orthogroup.map(current).fillna(0).astype(int)
+    reported_taxa=profiles.columns[profiles.columns.get_loc('Assigned candidates')+1:]
+    current=candidates.groupby('orthogroup')
+    profiles['Current Atlas candidates']=profiles.Orthogroup.map(current.sequence_id.nunique()).fillna(0).astype(int)
+    supported=candidates[supported_mask(candidates)].groupby('orthogroup').sequence_id.nunique()
+    profiles['Current supported copies']=profiles.Orthogroup.map(supported).fillna(0).astype(int)
+    profiles['Current Atlas family labels']=profiles.Orthogroup.map(current.family.agg(
+        lambda names:'; '.join(sorted(set(names.dropna())-{''})))).fillna('')
     left,right=st.columns(2)
     classes=left.multiselect('Orthogroup taxonomic class',sorted(set(profiles[PROFILE_CLASS])-{''}),key='og_profile_classes')
     query=right.text_input('Find an orthogroup or family',key='og_profile_query').strip()
     selected=profiles
     if classes:selected=selected[selected[PROFILE_CLASS].isin(classes)]
     if query:
-        fields=['Orthogroup',PROFILE_CLASS,*[field for field in ('Family labels','Tiers') if field in selected]]
+        fields=['Orthogroup',PROFILE_CLASS,'Current Atlas family labels',*[field for field in ('Family labels','Tiers') if field in selected]]
         selected=selected[selected[fields].astype(str).apply(lambda values:values.str.contains(query,case=False,regex=False)).any(axis=1)]
     st.caption(f'{len(selected):,} of {len(profiles):,} profiled orthogroups')
     if selected.empty:return
-    fields=['Orthogroup',PROFILE_CLASS,'All candidates','Assigned candidates','Current Atlas candidates']
-    if 'Family labels' in selected:fields.insert(2,'Family labels')
+    fields=['Orthogroup',PROFILE_CLASS,'Current Atlas family labels','Current Atlas candidates','Current supported copies',
+            'All candidates','Assigned candidates']
     ids=selected.Orthogroup.tolist()
     focus_key='og_profile_focus';table_key='og_profile_table'
     if st.session_state.get(focus_key) not in ids:st.session_state[focus_key]=ids[0]
@@ -93,13 +99,15 @@ def profile_panel(candidates, root):
         rows=st.session_state.get(table_key,{}).get('selection',{}).get('rows',[])
         if rows and 0<=rows[-1]<len(ids):st.session_state[focus_key]=ids[rows[-1]]
     st.dataframe(selected[fields],hide_index=True,width='stretch',height=365,key=table_key,
-                 on_select=select_row,selection_mode='single-row')
+                 on_select=select_row,selection_mode='single-row',
+                 column_config={'All candidates':'Reported candidates','Assigned candidates':'Reported assigned candidates'})
     group=st.selectbox('Inspect taxonomic profile',ids,key=focus_key)
     row=selected.set_index('Orthogroup').loc[group]
     st.subheader(group+' · '+str(row[PROFILE_CLASS]))
+    if row.get('Family labels') and row['Family labels']!=row['Current Atlas family labels']:
+        st.caption('Family labels in the profile workbook: '+row['Family labels'])
     taxa=[taxon for taxon in SPECIES_FULL.values() if taxon in row]
-    refs=[taxon for taxon in profiles.columns[profiles.columns.get_loc('Assigned candidates')+1:]
-          if taxon not in {*taxa,'Current Atlas candidates'}]
+    refs=[taxon for taxon in reported_taxa if taxon not in taxa]
     left,right=st.columns(2)
     left.dataframe(pd.DataFrame({'Schistosoma species':taxa,'Reported copies':row[taxa].tolist()}),hide_index=True,width='stretch')
     right.dataframe(pd.DataFrame({'Reference taxon':refs,'Reported representation':row[refs].tolist()}),hide_index=True,width='stretch')

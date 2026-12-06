@@ -19,10 +19,11 @@ CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
 # Match only roles explicitly represented by a named blueprint node. Additional
 # source roles remain available in the candidate-pair view.
 ROLE_GROUPS = {
+    'ECM2':'COLLAGEN_IV LAMININ_CHAIN LAMININ_ALPHA LAMININ_BETA',
     'ECM3':'ADAM','ITGA':'ITGA','ITGB':'ITGB','TLN':'TLN TLN_PARTIAL','KIND':'KINDLIN',
-    'VCL':'VCL','PXN':'PAX_CAND','FAK':'FAK','SRC':'SRC SYK','ILK':'ILK','PINCH':'PINCH',
-    'PARVIN':'PARVIN','ACTN':'ACTN','VASP':'VASP','CFL':'COFILIN','PROF':'PROFILIN','ACT':'ACTIN',
-    'MYO2':'MYOII','MYOU':'MYO_UNCONV','SRCIN1':'SRCIN1','PI3K':'PI3K','PIP5K':'PIPK',
+    'VCL':'VCL','PXN':'PAX_CAND PAXILLIN','FAK':'FAK','SRC':'SRC SYK','ILK':'ILK','PINCH':'PINCH',
+    'PARVIN':'PARVIN','ACTN':'ACTN','FLN':'FILAMIN','VASP':'VASP','CFL':'COFILIN','PROF':'PROFILIN','ACT':'ACTIN',
+    'MYO2':'MYOII','MYOU':'MYO_UNCONV','SRCIN1':'SRCIN1','PI3K':'PI3K','PIP5K':'PIPK','PTEN':'PTEN',
     'GITPIX':'GIT PIX_PARTIAL','DOCK':'DOCK',
 }
 BRANCH_GROUPS = {
@@ -124,7 +125,7 @@ def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic):
         swatch(label,mode='lines',line={'color':color,'width':3})
     swatch('Shared or other route',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2})
     swatch('Annotated relationship',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2,'dash':'dash'})
-    swatch('Scored candidates in scope',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10})
+    swatch('Candidates in scope',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10})
     swatch('Blueprint context',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10,'symbol':'circle-open'})
 
 
@@ -196,7 +197,7 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         if taxonomic:marker_colors=[RESTRICTION_COLORS.get(node_classes.get(key),NEUTRAL_ROUTE_COLOR) for key in keys]
         tooltips=[]
         for key,label,count in zip(keys,labels,counts):
-            tooltip=f'{label}<br>{count} scored candidates in scope' if count else f'{label}<br>Blueprint context'
+            tooltip=f'{label}<br>{count} candidates in scope' if count else f'{label}<br>Blueprint context'
             if taxonomic:
                 tooltip+=''.join(f'<br>{escape(kind)}: {n}' for kind,n in taxon_counts.get(key,{}).items())
             tooltips.append(tooltip)
