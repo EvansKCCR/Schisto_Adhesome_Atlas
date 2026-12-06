@@ -1,0 +1,8 @@
+sequence_id	panel_label	species	source_orthogroup	original_protein_id	sequence_selection	sequence_length
+Sbovis__SBOV2_18770	target	Sbovis	OG0012338	SBOV2_18770.1	gene_id_longest_isoform	93
+Scura__SCUR1_19340	target	Scura	OG0012338	SCUR1_19340.1	gene_id_longest_isoform	139
+Shae__MS3_00004398	target	Shae	OG0012338	MS3_00004398.1_mrna	gene_id_longest_isoform	139
+Sinter__SINT2_18410	target	Sinter	OG0012338	SINT2_18410.1	gene_id_longest_isoform	139
+Sman__Smp_195080	target	Sman	OG0012338	Smp_195080.1	gene_id_longest_isoform	140
+Srhoda__SRDH2_19750	target	Srhoda	OG0012338	SRDH2_19750.1	gene_id_longest_isoform	140
+clonorchis_sinensis__csin110782	reference	clonorchis_sinensis	OG0012338	csin110782	exact_id	137
