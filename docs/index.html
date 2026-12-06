@@ -60,18 +60,51 @@
     }
     .primary:hover { background: #b2f4ff; }
     .primary:focus-visible { outline-color: #fff; }
-    .synergy-logo { display: block; width: min(100%, 23rem); height: auto; justify-self: center; }
+    .hero-visual { display: grid; justify-items: center; gap: .8rem; }
+    .model-card { width: min(100%, 31rem); padding: .7rem; border: 1px solid #ffffff2e; border-radius: 1rem;
+      background: linear-gradient(145deg, #ffffff12, #ffffff05); box-shadow: 0 1rem 3rem #080a2580; }
+    .model-card svg { display: block; width: 100%; height: auto; }
+    .model-caption { margin: .1rem .5rem .25rem; color: #e7e9fb; font-size: .85rem; text-align: center; }
+    .synergy-logo { display: block; width: min(100%, 12rem); height: auto; justify-self: center; border-radius: .45rem; }
+    .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
+    .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
+      border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
+    .scope-item strong { display: block; color: var(--ink); font-size: 1rem; }
+    .icon { display: block; width: 2rem; height: 2rem; flex: 0 0 2rem; color: var(--blue); }
+    .icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round; }
     .explore { padding-block: clamp(2rem, 5vw, 3.5rem); }
     h2 { margin-bottom: 1rem; font-size: clamp(1.65rem, 3vw, 2.2rem); letter-spacing: -.025em; }
+    .section-intro { max-width: 65ch; color: var(--muted); }
     .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-    .card { border: 1px solid var(--line); border-top: .2rem solid var(--blue); border-radius: .5rem; padding: 1.15rem; }
+    .card { border: 1px solid var(--line); border-top: .2rem solid var(--blue); border-radius: .7rem; padding: 1.15rem;
+      background: linear-gradient(180deg, #fafaff, #fff 4rem); box-shadow: 0 .25rem .8rem #1718320a; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 .65rem 1.5rem #17183216; }
+    .card { transition: transform .18s ease, box-shadow .18s ease; }
     .card:nth-child(2) { border-top-color: var(--violet); }
     .card:nth-child(3) { border-top-color: var(--pink); }
     .card.workflow-card { grid-column: 1 / -1; border-top-color: var(--amber); }
     .card.publication-card { grid-column: 1 / -1; border-top-color: var(--violet); }
+    .card-title { display: flex; align-items: center; gap: .65rem; }
     .card h3 { margin-bottom: .5rem; font-size: 1.11rem; line-height: 1.3; }
     .card p { margin-bottom: .85rem; color: var(--muted); }
     .card-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .94rem; font-weight: 700; }
+    .journey { margin-top: 2.5rem; padding: clamp(1.1rem, 3vw, 1.8rem); border-radius: .8rem;
+      background: var(--lavender); }
+    .journey h3 { margin-bottom: .35rem; font-size: 1.2rem; }
+    .journey-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+    .journey-step { position: relative; padding: 1rem; border: 1px solid #ded8f2; border-radius: .65rem; background: #fff; }
+    .step-number { display: inline-grid; width: 1.8rem; height: 1.8rem; place-items: center; margin-bottom: .6rem;
+      border-radius: 50%; background: var(--navy); color: white; font-size: .82rem; font-weight: 800; }
+    .journey-step strong { display: block; margin-bottom: .3rem; }
+    .journey-step p { margin-bottom: .6rem; color: var(--muted); font-size: .93rem; }
+    .evidence-lens { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1rem; }
+    .lens-label { color: var(--muted); font-size: .9rem; font-weight: 700; }
+    .lens-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem; border-radius: 2rem;
+      background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: .86rem; font-weight: 650; }
+    .lens-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--blue); }
+    .lens-chip:nth-of-type(3) .lens-dot { background: var(--violet); }
+    .lens-chip:nth-of-type(4) .lens-dot { background: var(--pink); }
     .evidence-note { margin: 1.1rem 0 0; padding: .8rem 1rem; background: var(--lavender); border-radius: .4rem; color: var(--muted); }
     .footer { background: #191919; color: #f5f4f8; }
     .footer .wrap {
@@ -85,7 +118,9 @@
     .footer-links a + a { margin-top: .35rem; }
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
-      .synergy-logo { width: min(48vw, 10rem); justify-self: start; }
+      .model-card { width: min(100%, 27rem); }
+      .synergy-logo { width: min(40vw, 9rem); }
+      .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
     }
   </style>
@@ -111,14 +146,58 @@
           <p>Explore integrin adhesion and candidate adhesome proteins across seven <i>Schistosoma</i> species. The Atlas connects protein annotations, comparative genomics and interaction evidence to identify conserved families and prioritize candidates for schistosomiasis research.</p>
           <a class="primary" href="https://schistoadhesomeatlas.streamlit.app/">Open the interactive Atlas <span aria-hidden="true">↗</span></a>
         </div>
-        <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
+        <div class="hero-visual">
+          <figure class="model-card">
+            <svg viewBox="0 0 520 330" role="img" aria-labelledby="model-title model-desc">
+              <title id="model-title">Conceptual integrin-adhesome map</title>
+              <desc id="model-desc">A hypothesis-generating schematic connecting extracellular matrix, an integrin alpha-beta receptor, intracellular adaptors and scaffolds, and actin.</desc>
+              <defs>
+                <linearGradient id="membrane" x1="0" x2="1"><stop stop-color="#69e9ff" stop-opacity=".12"/><stop offset="1" stop-color="#bd2d77" stop-opacity=".2"/></linearGradient>
+                <linearGradient id="integrin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#69e9ff"/><stop offset="1" stop-color="#8c9aff"/></linearGradient>
+              </defs>
+              <g fill="none" stroke="#e8ebff" stroke-width="3" stroke-linecap="round" opacity=".82">
+                <path d="M74 73 C118 40 161 101 204 67 S286 46 325 72"/>
+                <path d="M91 101 C132 72 171 124 211 92 S282 73 310 95"/>
+                <path d="M104 52 C136 29 166 66 197 47 S265 37 295 56"/>
+              </g>
+              <text x="75" y="31" fill="#c5f7ff" font-size="15" font-weight="700">EXTRACELLULAR MATRIX</text>
+              <path d="M260 99 L260 108" stroke="#d9defe" stroke-width="2" stroke-dasharray="3 4"/>
+              <rect x="20" y="143" width="480" height="35" rx="17" fill="url(#membrane)" stroke="#a8b2ed" stroke-opacity=".55"/>
+              <text x="34" y="166" fill="#c9cbe2" font-size="13">PLASMA MEMBRANE</text>
+              <path d="M242 120 C234 139 238 154 250 166 L250 210" fill="none" stroke="url(#integrin)" stroke-width="12" stroke-linecap="round"/>
+              <path d="M279 120 C288 139 283 153 271 166 L271 210" fill="none" stroke="#ffbf67" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="243" cy="114" r="18" fill="#69e9ff" stroke="#fff" stroke-width="2"/>
+              <circle cx="280" cy="114" r="18" fill="#ffbf67" stroke="#fff" stroke-width="2"/>
+              <text x="225" y="118" fill="#111338" font-size="12" font-weight="800">α</text>
+              <text x="276" y="118" fill="#111338" font-size="12" font-weight="800">β</text>
+              <text x="224" y="202" fill="#fff" font-size="14" font-weight="700">Integrin α/β</text>
+              <path d="M260 214 L260 233" stroke="#d9defe" stroke-width="2" stroke-dasharray="4 6"/>
+              <rect x="109" y="236" width="302" height="38" rx="19" fill="#302a64" stroke="#bba8ff"/>
+              <text x="260" y="260" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">Adaptors and scaffold candidates</text>
+              <path d="M260 275 L260 293" stroke="#d9defe" stroke-width="2" stroke-dasharray="4 6"/>
+              <g stroke="#ffbf67" stroke-width="4" stroke-linecap="round">
+                <path d="M96 304 C154 285 194 323 251 302 S355 284 424 309"/>
+                <path d="M112 318 C170 300 210 337 270 317 S363 302 408 322" opacity=".7"/>
+              </g>
+              <text x="260" y="292" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">ACTIN CYTOSKELETON</text>
+            </svg>
+            <figcaption class="model-caption">Working model · dashed links mark proposed relationships, not experimental validation</figcaption>
+          </figure>
+          <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
+        </div>
       </div>
+    </section>
+    <section class="scope-strip wrap" aria-label="Atlas scope">
+      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
+      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 4h18v24H7zM11 10h10M11 15h10M11 20h6"/><circle cx="23" cy="22" r="5" fill="#fff"/></svg></span><span><strong>Candidate evidence</strong>Domains, motifs and localization</span></div>
+      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="7" cy="16" r="3"/><circle cx="25" cy="7" r="3"/><circle cx="25" cy="25" r="3"/><path d="m10 15 12-7M10 17l12 7M25 10v12"/></svg></span><span><strong>Network hypotheses</strong>Families, pathways and outputs</span></div>
     </section>
     <section class="explore wrap" aria-labelledby="explore">
       <h2 id="explore">Explore the data</h2>
+      <p class="section-intro">Move from protein-level annotations to evolutionary context and then to interaction hypotheses. Each view opens in the interactive Atlas.</p>
       <div class="cards">
         <article class="card">
-          <h3>Protein annotations</h3>
+          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h16v24H8zM12 9h8M12 14h8M12 19h4"/><circle cx="22" cy="22" r="4" fill="#fff"/><path d="M22 20v4M20 22h4"/></svg></span><h3>Protein annotations</h3></div>
           <p>Inspect family assignments, domain architecture, motifs, predicted localization and supporting evidence.</p>
           <div class="card-links">
             <a href="https://schistoadhesomeatlas.streamlit.app/?view=Components">Components</a>
@@ -126,7 +205,7 @@
           </div>
         </article>
         <article class="card">
-          <h3>Comparative genomics</h3>
+          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 4c14 4 0 20 14 24M23 4C9 8 23 24 9 28M11 8h10M9 14h14M9 20h14M11 26h10"/></svg></span><h3>Comparative genomics</h3></div>
           <p>Compare copy profiles and evolutionary relationships among candidates and reference proteins.</p>
           <div class="card-links">
             <a href="https://schistoadhesomeatlas.streamlit.app/?view=Orthology">Orthology</a>
@@ -134,27 +213,45 @@
           </div>
         </article>
         <article class="card">
-          <h3>Interaction hypotheses</h3>
+          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="6" cy="16" r="3"/><circle cx="16" cy="7" r="3"/><circle cx="26" cy="16" r="3"/><circle cx="16" cy="26" r="3"/><path d="m8 14 6-5M18 9l6 5M24 18l-6 6M14 24l-6-6M9 16h14"/></svg></span><h3>Interaction hypotheses</h3></div>
           <p>Explore family connections, open candidate profiles and simulate predicted downstream effects.</p>
           <div class="card-links">
             <a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactive+hypothesis">Interactive network</a>
           </div>
         </article>
         <article class="card workflow-card">
-          <h3>Methods and reproducibility</h3>
+          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 6h20v20H6zM11 11h10M11 16h10M11 21h6"/><path d="m20 22 2 2 4-5"/></svg></span><h3>Methods and reproducibility</h3></div>
           <div class="card-links">
             <a href="https://github.com/EvansKCCR/Thesis">Integrated workflow for systematic reconstruction of the integrin-adhesome</a>
           </div>
         </article>
         <article class="card publication-card">
-          <h3>Recent publication</h3>
+          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h12l5 5v19H8zM20 4v6h5M12 15h9M12 20h9M12 25h6"/></svg></span><h3>Recent publication</h3></div>
           <p>Adu et al. · <i>BMC Genomics</i> · <time datetime="2026-10-02">2 October 2026</time></p>
           <div class="card-links">
             <a href="https://link.springer.com/article/10.1186/s12864-026-13429-9">Computational structural analysis of <i>Schistosoma</i> integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate</a>
           </div>
         </article>
       </div>
-      <p class="evidence-note">The Atlas differentiates computationally inferred family-level interactions from experimentally validated associations. Network-based projections and simulations provide a hypothesis-generating framework to guide future experimental investigation.</p>
+      <section class="journey" aria-labelledby="journey-title">
+        <h3 id="journey-title">A route through the evidence</h3>
+        <p class="section-intro">Use the Atlas as an evidence-to-hypothesis workflow:</p>
+        <div class="journey-grid">
+          <div class="journey-step"><span class="step-number">1</span><strong>Characterize candidates</strong><p>Review family assignments, domain architecture, motifs and predicted cellular location.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Components">Browse components ↗</a></div>
+          <div class="journey-step"><span class="step-number">2</span><strong>Compare evolutionary context</strong><p>Trace orthogroup copy profiles and inspect available family phylogenies.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Orthology">Explore orthology ↗</a></div>
+          <div class="journey-step"><span class="step-number">3</span><strong>Build interaction hypotheses</strong><p>Follow candidate-linked paths and examine the evidence behind proposed connections.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactive+hypothesis">Open the network ↗</a></div>
+        </div>
+      </section>
+      <div class="evidence-note">
+        <strong>How to read the network</strong>
+        <p>The Atlas differentiates computationally inferred family-level interactions from experimentally validated associations. Network-based projections and simulations provide a hypothesis-generating framework to guide future experimental investigation.</p>
+        <div class="evidence-lens" aria-label="Evidence layers">
+          <span class="lens-label">Evidence lenses:</span>
+          <span class="lens-chip"><span class="lens-dot"></span>Protein annotation</span>
+          <span class="lens-chip"><span class="lens-dot"></span>Evolutionary support</span>
+          <span class="lens-chip"><span class="lens-dot"></span>Interaction hypothesis</span>
+        </div>
+      </div>
     </section>
   </main>
   <footer class="footer">
@@ -167,7 +264,7 @@
       <div class="footer-links">
         <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">Privacy policy (GitHub Pages)</a>
         <a href="https://github.com/EvansKCCR/Schisto_Adhesome_Atlas">Source code and documentation on GitHub</a>
-        <p>Last updated <time datetime="2026-11-30">30 November 2026</time></p>
+        <p>Last updated <time datetime="2026-12-06">6 December 2026</time></p>
       </div>
     </div>
   </footer>
