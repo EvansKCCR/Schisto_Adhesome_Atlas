@@ -77,8 +77,8 @@ LAYERS = {
     'Adhesion receptors': 'ITGA ITGB',
     'Strict core adhesome': 'TLN TLN_PARTIAL KINDLIN VCL PAX_CAND PAXILLIN FAK SRC SYK ILK PINCH PARVIN',
     'Core-supporting actin module': 'ACTN VASP COFILIN PROFILIN ACTIN MYOII MYO_UNCONV CORTACTIN ARP2 ARP3 ARPC2 WASP F_ACTIN ACTOMYOSIN',
-    'Structural adhesome': '',
-    'Expanded regulatory module': 'NCK GRB2 PI3K PI3K_II PIPK GIT PIX_PARTIAL DOCK SRCIN1 RHO_FAMILY RAS ROCK PAK TENSIN CALPAIN PIP2_LIPID PIP3_LIPID PI4P_LIPID DAG_LIPID IP3_METABOLITE',
+    'Structural adhesome': 'ZASP_LIKE',
+    'Expanded regulatory module': 'NCK GRB2 SOS SHC PI3K PI3K_II PIPK GIT PIX_PARTIAL DOCK SRCIN1 RHO_FAMILY RAS ROCK PAK TENSIN CALPAIN PIP2_LIPID PIP3_LIPID PI4P_LIPID DAG_LIPID IP3_METABOLITE',
     'Specialized downstream branches': 'AKT ERK RAF RAB5 RAB11 TUBULIN',
     'Cellular outputs / phenotypes': '',
 }
@@ -88,6 +88,14 @@ TIER_LAYER = {'Adhesome-associated extracellular remodelers':'Extracellular inte
               **{layer:layer for layer in LAYERS}}
 COLORS = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
 EDGE_COLORS = {'E1':'#14644c','E2':'#574696','E3':'#ab611e','E4':'#999ba4'}
+ROLE_LABELS = {'ZASP_LIKE':'ZASP52-like','SOS':'SOS-like','GRB2':'Grb2','SHC':'Shc'}
+
+
+def role_label(role, members):
+    if role in ROLE_LABELS:return ROLE_LABELS[role]
+    if role.startswith('CURATED_FAMILY:'):return role.partition(':')[2]
+    if not protein_mask(members).any():return str(members.protein_name.iloc[0])
+    return role.replace('_',' ')
 
 
 def motif_trace(motifs, protein, requirement):
@@ -343,16 +351,86 @@ def feature_evidence(root,signature):
     return frame
 
 
-def blueprint_panel(source,nodes,app_url):
+def weighted_overlay(layers, concepts, routes, members, nodes, edges, *, include_isolates=False):
+    """Group existing candidate edges by displayed role while retaining their exact records."""
+    aliases={role:key for key in concepts for role in ROLE_GROUPS.get(key,'').split()}
+    endpoint_ids=set(edges[SOURCE])|set(edges[TARGET])
+    shown=nodes if include_isolates else nodes[nodes.protein_id.isin(endpoint_ids)]
+    layer_ids=dict(zip(LAYERS,layers))
+    default_layer=layer_ids.get('Specialized downstream branches',next(iter(layers)))
+    role_keys={}
+    for role,group in shown.groupby('Network_role',sort=True):
+        if role in aliases:continue
+        key='role:'+role
+        layer=group['Blueprint layer'].mode().iat[0]
+        concepts[key]=(layer_ids.get(layer,default_layer),role_label(role,group))
+        members[key]=group
+        role_keys[role]=key
+    mapping=nodes.Network_role.map({**aliases,**role_keys})
+    keys=dict(zip(nodes.protein_id,mapping))
+    projected=edges.assign(From=edges[SOURCE].map(keys),To=edges[TARGET].map(keys))
+    evidence_by_pair={(a,b):group for (a,b),group in projected.groupby(['From','To'],sort=False)}
+    existing={(route[0],route[1]):route for route in routes}
+    existing.update({(end,start):(start,end,directed,relation) for start,end,directed,relation in routes if not directed})
+    route_evidence={}
+    for (a,b),group in evidence_by_pair.items():
+        if a==b:continue  # Same-role candidate pairs remain available in the selected node's table.
+        route=existing.get((a,b))
+        if route is None:
+            route=(a,b,False,'')
+            routes.append(route)
+            existing[a,b]=existing[b,a]=route
+        route_evidence.setdefault(route,[]).append(group)
+    summaries={}
+    for route,groups in route_evidence.items():
+        combined=pd.concat(groups,ignore_index=True)
+        counts=combined['Evidence class'].value_counts()
+        summaries[route]=(len(combined),', '.join(f'{grade}: {counts[grade]}' for grade in EVIDENCE_CLASSES if grade in counts))
+    return summaries,projected
+
+
+def role_inventory_panel(source_nodes,source_edges,nodes,links):
+    with st.expander('Find library roles and check active filters'):
+        st.caption('A role can be present in the library and hidden by the candidate classification or edge-class selection. '
+                   'Use Classification in the sidebar and Edge evidence classes above to bring those records into view.')
+        query=st.text_input('Find a weighted role, family or orthogroup',key='weighted_role_query').strip().casefold()
+        roles=source_nodes.set_index('protein_id').Network_role
+        in_scope=nodes.Network_role.value_counts()
+        def by_role(edges):
+            return pd.concat([edges[['Edge_ID',endpoint]].assign(Role=edges[endpoint].map(roles))[['Edge_ID','Role']]
+                              for endpoint in (SOURCE,TARGET)]).drop_duplicates().Role.value_counts()
+        library_edges,visible_edges=by_role(source_edges),by_role(links)
+        rows=[]
+        for role,group in source_nodes.groupby('Network_role',sort=True):
+            label=role_label(role,group)
+            families='; '.join(sorted(set(group.putative_audited_family.dropna())-{''}))
+            ogs='; '.join(sorted(set(group.Orthogroup.dropna())-{''}))
+            if query not in ' '.join((role,label,families,ogs)).casefold():continue
+            tiers='; '.join(sorted(set(group.get('Classification confidence',pd.Series(dtype=str)).dropna())-{''}))
+            rows.append({'Role':label,'Source role':role,'Family':families,'Orthogroup':ogs,'Catalogue confidence':tiers,
+                         'Library nodes':len(group),'Nodes in scope':in_scope.get(role,0),
+                         'Library interactions':library_edges.get(role,0),'Plotted interactions':visible_edges.get(role,0)})
+        if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch',height=300)
+        else:st.info('No weighted-library roles match this search and species selection.')
+
+
+def blueprint_panel(source,nodes,app_url,links=None):
     try:
         layers,concepts,routes,anchors=parse_blueprint(source)
     except ValueError as error:
         st.info(f'The spatial blueprint could not be drawn. {error}')
         return
+    prototype_routes=tuple(routes)
     roles={key:nodes[nodes.Network_role.isin(ROLE_GROUPS.get(key,'').split())] for key in concepts}
     if 'Functional branch' in nodes:
-        roles.update({key:nodes[nodes['Functional branch'].eq(branch)]
+        roles.update({key:nodes[nodes['Functional branch'].eq(branch)&protein_mask(nodes)]
                       for key,branch in BRANCH_GROUPS.items() if key in concepts})
+    summaries={}; projected=None
+    if links is not None and st.toggle('Show current weighted evidence',value=True,key='weighted_blueprint_overlay'):
+        include_isolates=st.checkbox('Show roles without selected links',key='weighted_blueprint_isolates')
+        summaries,projected=weighted_overlay(layers,concepts,routes,roles,nodes,links,include_isolates=include_isolates)
+        st.caption('Dotted links group weighted records under the active filters. Selecting a role reveals its reported links. '
+                   'Phenotype paths follow the prototype’s directional routes.')
     label=lambda key:concepts[key][1].replace('<br/>',' ')
     outputs=[node for node,(layer,_) in concepts.items() if layer==PHENOTYPE_LAYER]
     key='weighted_blueprint_focus'
@@ -377,12 +455,14 @@ def blueprint_panel(source,nodes,app_url):
     elif outputs:
         st.caption('Select a node to trace downstream outputs in their key colors. '
                    'Select a cellular output to trace the upstream routes that feed into it.')
-    counts={role:frame.protein_id.nunique() for role,frame in roles.items()}
+    counts={role:int(protein_mask(frame).sum()) for role,frame in roles.items()}
+    entities={role:int((~protein_mask(frame)).sum()) for role,frame in roles.items()}
     def select_point():
         points=st.session_state.get('weighted_blueprint_plot',{}).get('selection',{}).get('points',[])
         selected=points[-1].get('customdata') if points else None
         if isinstance(selected,str) and selected in concepts:st.session_state[key]=selected
-    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts),width='stretch',
+    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts,
+                 weighted_routes=summaries,entity_counts=entities,hypothesis_routes=prototype_routes),width='stretch',
                  key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
     with st.expander('Anchor submodules and candidate coverage'):
         for anchor,members in anchors.items():
@@ -393,13 +473,19 @@ def blueprint_panel(source,nodes,app_url):
         if candidates.empty:
             st.info('This blueprint node has no candidate mapped in the selected species.')
         else:
-            candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid))
-            columns=['protein_id','protein_name','Species','Orthogroup',PROFILE_CLASS,'Library_grade','Classification confidence',
+            candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid)).where(protein_mask(candidates))
+            columns=['protein_id','protein_name','Node_type','Species','Orthogroup',PROFILE_CLASS,'Library_grade','Classification confidence',
                      'Functional branch','Functional module or role']
             columns.extend(field for field in (NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,'Sequence_motif_evidence_state') if field in candidates)
             columns.append('Protein dossier')
             st.dataframe(candidates.reindex(columns=columns),hide_index=True,width='stretch',
                          column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
+        if projected is not None:
+            related=projected[projected.From.eq(focus)|projected.To.eq(focus)]
+            if not related.empty:
+                st.subheader('Weighted interaction records')
+                fields=['Edge_ID',SOURCE,TARGET,'Species','Evidence class','Interaction_type','Mechanism',EDGE_SCORE,EDGE_COVERAGE]
+                st.dataframe(related[[field for field in fields if field in related]],hide_index=True,width='stretch',height=310)
 
 
 def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
@@ -417,6 +503,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     if current_scoring:
         st.caption('Atlas scores summarize assessed evidence. Coverage and observed support are reported separately. '
                    'Blank scores indicate unassessed evidence. Historical scores and confidence classes remain in the evidence tables.')
+    source_nodes,source_edges=nodes,edges
     nodes,edges=classification_scope(nodes,edges,visible_ids)
     evidence=evidence[evidence.sequence_id.isin(nodes.protein_id)]
     if nodes.empty:
@@ -455,15 +542,18 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())
     species = left.selectbox('Weighted network species', [*options,'All species'])
-    classes = right.multiselect('Edge evidence classes', list(EVIDENCE_CLASSES), default=list(NETWORK_CLASSES))
+    classes = right.multiselect('Edge evidence classes', list(EVIDENCE_CLASSES), default=list(NETWORK_CLASSES),key='weighted_edge_classes')
     if species != 'All species':
         nodes = nodes[nodes.Species.eq(species)]
         edges = edges[edges.Species.eq(species)]
+        source_nodes=source_nodes[source_nodes.Species.eq(species)]
+        source_edges=source_edges[source_edges.Species.eq(species)]
     selected = edges[edges['Evidence class'].isin(classes)]
     qualifies=selected['Catalogue families match scored pair']
     if current_scoring:qualifies=qualifies&~selected.Edge_confidence.str.contains('not network-ready',case=False,regex=False)
     else:qualifies=qualifies&selected['Evidence class'].isin(NETWORK_CLASSES)
     links=selected[qualifies]
+    role_inventory_panel(source_nodes,source_edges,nodes,links)
     motif_label = 'Candidates with specific rules'
     motif_count = int(nodes['Specific rule count'].gt(0).sum())
     contextual_matches = 'Canonical_sequence_rules_with_context_compatible_match'
@@ -480,7 +570,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     section = st.radio('Weighted network section',views,
                        horizontal=True,key='weighted_section')
     if section=='Spatial hypothesis':
-        if source:blueprint_panel(source,nodes[nodes['Catalogue family matches scored family']&protein_mask(nodes)],app_url)
+        if source:blueprint_panel(source,nodes[nodes['Catalogue family matches scored family']],app_url,links)
         else:st.info('The Mermaid blueprint is unavailable in the current network library.')
         return
     taxonomic=False
@@ -497,8 +587,10 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     if nodes.empty:
         st.info('No connected candidates match the selected species and evidence classes.')
         return
-    labels = nodes.set_index('protein_id').protein_name.to_dict()
-    focus = st.selectbox('Inspect a candidate or pathway entity', ['']+list(labels),format_func=lambda pid:f'{labels[pid]} · {pid}' if pid else 'All visible nodes')
+    names={role:role_label(role,group) for role,group in nodes.groupby('Network_role')}
+    labels={row.protein_id:' · '.join(value for value in (row.protein_name,names[row.Network_role],row.Orthogroup,row.protein_id)
+                                      if pd.notna(value) and value) for row in nodes.itertuples(index=False)}
+    focus = st.selectbox('Inspect a candidate or pathway entity', ['']+list(labels),format_func=lambda pid:labels[pid] if pid else 'All visible nodes')
     if section=='Candidate-pair network':
         plotly_chart(network_plot(nodes,links,focus,taxonomic=taxonomic),width='stretch')
     elif section=='Centrality and clustering':

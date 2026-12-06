@@ -16,14 +16,15 @@ PHENOTYPE_PALETTE = ['#1768ac','#bd541a','#007a5a','#7846a5','#856300','#ab356a'
 NEUTRAL_ROUTE_COLOR = '#656d7a'
 CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
 
-# Match only roles explicitly represented by a named blueprint node. Additional
-# source roles remain available in the candidate-pair view.
+# Match source roles to their explicitly named prototype nodes. The weighted
+# overlay adds other source roles at their reported spatial layers.
 ROLE_GROUPS = {
     'ECM2':'COLLAGEN_IV LAMININ_CHAIN LAMININ_ALPHA LAMININ_BETA',
     'ECM3':'ADAM','ITGA':'ITGA','ITGB':'ITGB','TLN':'TLN TLN_PARTIAL','KIND':'KINDLIN',
-    'VCL':'VCL','PXN':'PAX_CAND PAXILLIN','FAK':'FAK','SRC':'SRC SYK','ILK':'ILK','PINCH':'PINCH',
+    'VCL':'VCL','PXN':'PAX_CAND PAXILLIN','FAK':'FAK','SRC':'SRC','SYK':'SYK','ILK':'ILK','PINCH':'PINCH',
     'PARVIN':'PARVIN','ACTN':'ACTN','FLN':'FILAMIN','VASP':'VASP','CFL':'COFILIN','PROF':'PROFILIN','ACT':'ACTIN',
-    'MYO2':'MYOII','MYOU':'MYO_UNCONV','SRCIN1':'SRCIN1','PI3K':'PI3K','PIP5K':'PIPK','PTEN':'PTEN',
+    'MYO2':'MYOII','MYOU':'MYO_UNCONV','ZASP52':'ZASP_LIKE','SHC':'SHC','GRB2':'GRB2','SOS':'SOS','RAS':'RAS',
+    'SRCIN1':'SRCIN1','PI3K':'PI3K','PIP5K':'PIPK','PTEN':'PTEN',
     'GITPIX':'GIT PIX_PARTIAL','DOCK':'DOCK',
 }
 BRANCH_GROUPS = {
@@ -116,7 +117,7 @@ def active_routes(routes, focus, downstream):
     return result
 
 
-def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic):
+def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic, weighted=False, entities=False):
     def swatch(label, **style):
         fig.add_trace(go.Scatter(x=[None],y=[None],name=label,showlegend=True,hoverinfo='skip',**style))
 
@@ -125,24 +126,33 @@ def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic):
         swatch(label,mode='lines',line={'color':color,'width':3})
     swatch('Shared or other route',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2})
     swatch('Annotated relationship',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2,'dash':'dash'})
+    if weighted:swatch('Weighted-library link',mode='lines',line={'color':NEUTRAL_ROUTE_COLOR,'width':2,'dash':'dot'})
     swatch('Candidates in scope',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10})
     swatch('Blueprint context',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10,'symbol':'circle-open'})
+    if entities:swatch('Pathway entity',mode='markers',marker={'color':NEUTRAL_ROUTE_COLOR,'size':10,'symbol':'diamond-open'})
 
 
-def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False,*,taxon_counts=None):
+def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False,*,taxon_counts=None,
+                     weighted_routes=None,entity_counts=None,hypothesis_routes=None):
+    weighted_routes=weighted_routes or {}
+    entity_counts=entity_counts or {}
     positions,bands=blueprint_positions(layers,nodes)
     phenotypes=[key for key,(layer,_) in nodes.items() if layer==PHENOTYPE_LAYER]
     phenotype_colors={key:PHENOTYPE_PALETTE[i%len(PHENOTYPE_PALETTE)] for i,key in enumerate(phenotypes)}
-    graph=route_graph(routes)
-    upstream={key:reachable_routes(graph,routes,key,upstream=True) for key in phenotypes}
+    paths=routes if hypothesis_routes is None else hypothesis_routes
+    graph=route_graph(paths)
+    upstream={key:reachable_routes(graph,paths,key,upstream=True) for key in phenotypes}
     route_outputs={route:[key for key in phenotypes if route in upstream[key]] for route in routes}
-    downstream_edges=reachable_routes(graph,routes,focus) if downstream and focus not in upstream else set()
+    downstream_edges=reachable_routes(graph,paths,focus) if downstream and focus not in upstream else set()
     active=upstream[focus] if focus in upstream else active_routes(routes,focus,False)|downstream_edges
     taxonomic=taxon_counts is not None
     node_classes={node:combined_restriction(counts) for node,counts in (taxon_counts or {}).items()}
     route_classes={route:set() for route in routes}
     for node,counts in (taxon_counts or {}).items():
-        for route in reachable_routes(graph,routes,node):route_classes[route].update(counts)
+        for route in reachable_routes(graph,paths,node):route_classes[route].update(counts)
+    if taxonomic:
+        for route in weighted_routes:
+            for endpoint in route[:2]:route_classes[route].update(taxon_counts.get(endpoint,{}))
     highlighted={focus}|{node for route in active for node in route[:2]}
     fig=go.Figure()
     colors={layer:PALETTE[index%len(PALETTE)] for index,layer in enumerate(layers)}
@@ -167,6 +177,10 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
             color=route_color
         output_labels=', '.join(escape(nodes[key][1]) for key in outputs)
         route_hint=f'<br>Leads to {output_labels}' if outputs else ''
+        weighted=route in weighted_routes
+        if weighted:
+            number,classes=weighted_routes[route]
+            route_hint+=f'<br>Weighted library: {number} interaction records<br>{escape(classes)}'
         if taxonomic:
             category=combined_restriction(route_classes[route])
             color=RESTRICTION_COLORS.get(category,NEUTRAL_ROUTE_COLOR)
@@ -179,11 +193,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         else:
             xs=[x,x,tx,tx];ys=[y,y+dy*.23,y+dy*.77,ty]
         fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',showlegend=False,
-                      opacity=1 if selected else .12 if focus else .85 if exclusive else .48,
+                      opacity=1 if selected else .12 if focus else .85 if exclusive else .72 if weighted else .48,
                       name=relation or ('Association' if directed else 'Undirected association'),
                       hovertemplate=f'{escape(nodes[start][1])} {"→" if directed else "—"} {escape(nodes[end][1])}{route_hint}<extra>%{{fullData.name}}</extra>',
-                      line={'color':color,'width':2.6 if selected else 1.8 if exclusive else 1,
-                            'dash':'dash' if relation else 'solid','shape':'spline'}))
+                      line={'color':color,'width':2.6 if selected else 1.8 if exclusive or weighted else 1,
+                            'dash':'dot' if weighted else 'dash' if relation else 'solid','shape':'spline'}))
         if selected and directed:
             fig.add_annotation(x=tx,y=ty,ax=xs[2],ay=ys[2],xref='x',yref='y',axref='x',ayref='y',
                                text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=1.55,standoff=8)
@@ -192,23 +206,26 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
         if not keys:continue
         labels=['<br>'.join(escape(line) for line in wrap(nodes[key][1].replace('<br/>',' '),26)) for key in keys]
         coords=[positions[key] for key in keys]
-        counts=[candidate_counts.get(key,0) for key in keys]
         marker_colors=[phenotype_colors.get(key,'#29175f' if key==focus else color) for key in keys]
         if taxonomic:marker_colors=[RESTRICTION_COLORS.get(node_classes.get(key),NEUTRAL_ROUTE_COLOR) for key in keys]
-        tooltips=[]
-        for key,label,count in zip(keys,labels,counts):
-            tooltip=f'{label}<br>{count} candidates in scope' if count else f'{label}<br>Blueprint context'
+        tooltips=[]; symbols=[]
+        for key,label in zip(keys,labels):
+            count=candidate_counts.get(key,0); entities=entity_counts.get(key,0)
+            summary=[f'{count} candidates in scope'] if count else []
+            if entities:summary.append(f'{entities} pathway entities')
+            tooltip=label+'<br>'+'<br>'.join(summary or ['Blueprint context'])
             if taxonomic:
                 tooltip+=''.join(f'<br>{escape(kind)}: {n}' for kind,n in taxon_counts.get(key,{}).items())
             tooltips.append(tooltip)
+            symbols.append('circle' if count else 'diamond-open' if entities else 'circle-open')
         fig.add_trace(go.Scatter(x=[p[0] for p in coords],y=[p[1] for p in coords],mode='markers+text',showlegend=False,
             text=labels,textposition='bottom center',textfont={'size':13,'color':'#000'},customdata=keys,
             hovertext=tooltips,hoverinfo='text',marker={'color':marker_colors,
-              'symbol':['circle' if count else 'circle-open' for count in counts],
+              'symbol':symbols,
               'size':[19 if key==focus else 13 for key in keys],
               'opacity':[1 if not focus or key in highlighted else .26 for key in keys],
               'line':{'width':2}}))
-    add_blueprint_legend(fig,nodes,phenotype_colors,taxonomic)
+    add_blueprint_legend(fig,nodes,phenotype_colors,taxonomic,bool(weighted_routes),any(entity_counts.values()))
     bottom=min(low for _,low in bands.values())
     fig.update_layout(height=int(62*-bottom)+145,clickmode='event+select',dragmode='pan',
         margin={'l':8,'r':8,'t':8,'b':10},paper_bgcolor='white',plot_bgcolor='white',font_color='#000',
