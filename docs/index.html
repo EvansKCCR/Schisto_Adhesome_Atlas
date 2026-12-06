@@ -78,6 +78,11 @@
     .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
     .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
     .synergy-logo { display: block; width: clamp(3.6rem, 9vw, 5rem); height: auto; flex: none; }
+    .architecture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center; gap: clamp(1rem, 5vw, 4rem); padding-block: clamp(2rem, 5vw, 3.5rem); }
+    .architecture p { color: var(--muted); max-width: 48ch; }
+    .architecture a { display: block; max-width: 28rem; margin-inline: auto; }
+    .architecture img { display: block; width: 100%; height: auto; }
     .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
     .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
       border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
@@ -129,7 +134,7 @@
     .footer-links a { display: block; width: fit-content; }
     .footer-links a + a { margin-top: .35rem; }
     @media (max-width: 760px) {
-      .hero .wrap, .cards { grid-template-columns: 1fr; }
+      .hero .wrap, .architecture, .cards { grid-template-columns: 1fr; }
       .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
       .scope-strip, .journey-grid { grid-template-columns: 1fr; }
       .footer .wrap { grid-template-columns: 1fr; }
@@ -173,6 +178,16 @@
           </figure>
         </div>
       </div>
+    </section>
+    <section class="architecture wrap" aria-labelledby="architecture-title">
+      <div>
+        <h2 id="architecture-title">Proposed integrin adhesome architecture</h2>
+        <p>The schematic places the integrin α/β receptor at the membrane and organizes candidate proteins into membrane-proximal signaling, force transmission and actin regulation. The asterisk marks the proposed ZASP-like scaffold assignment.</p>
+      </div>
+      <a href="adhesome-architecture.png" aria-label="Open the full integrin adhesome architecture diagram">
+        <img src="adhesome-architecture.png" width="562" height="844" loading="lazy"
+             alt="Four compartments trace the extracellular integrin receptor through membrane-proximal adaptors, talin and vinculin or ILK–PINCH–parvin scaffolds, and actin regulation.">
+      </a>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
       <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
