@@ -78,28 +78,23 @@
     .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
     .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
     .synergy-logo { display: block; width: clamp(3.6rem, 9vw, 5rem); height: auto; flex: none; }
-    .architecture {
-      display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
-      align-items: start; gap: 1.25rem clamp(1rem, 3vw, 2rem);
-      padding-block: clamp(2rem, 5vw, 3.5rem);
-    }
-    .architecture-intro { grid-column: 1 / -1; }
-    .architecture-intro h2 { margin-bottom: .45rem; }
-    .architecture p { color: var(--muted); max-width: 74ch; margin-bottom: 0; }
-    .architecture-table {
-      overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem;
-    }
-    .architecture-table:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-    .architecture table { width: 100%; min-width: 35rem; border-collapse: collapse; font-size: .87rem; line-height: 1.45; }
-    .architecture th, .architecture td { text-align: left; vertical-align: top; padding: .65rem .75rem; }
-    .architecture thead { background: var(--navy); color: #fff; }
-    .architecture tbody th, .architecture tbody td { border-top: 1px solid var(--line); }
-    .architecture tbody tr:nth-child(even) { background: #f7f7fc; }
-    .architecture td:last-child { font-weight: 650; }
-    .architecture figure { margin: 0 auto; align-self: start; width: min(100%, 24rem); }
-    .architecture figure a { display: block; }
-    .architecture img { display: block; width: 100%; height: auto; }
-    .architecture figcaption { margin-top: .6rem; color: var(--muted); font-size: .87rem; }
+    .inventory { padding-block: clamp(1.8rem, 4vw, 3rem); }
+    .inventory h2 { margin-bottom: .45rem; }
+    .inventory p { color: var(--muted); max-width: 76ch; }
+    .inventory-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
+    .inventory-scroll:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .inventory table { width: 100%; min-width: 43rem; border-collapse: collapse; font-size: .9rem; line-height: 1.45; }
+    .inventory th, .inventory td { text-align: left; vertical-align: top; padding: .7rem .85rem; }
+    .inventory thead { background: var(--navy); color: #fff; }
+    .inventory thead th:first-child { width: 23%; }
+    .inventory thead th:last-child { width: 18%; }
+    .inventory tbody tr { border-top: 1px solid var(--line); }
+    .inventory tbody tr:nth-child(even) { background: #f8f8fc; }
+    .coverage { display: inline-block; padding: .2rem .55rem; border-radius: .45rem;
+      background: #edf0f4; color: #3e4959; font-size: .8rem; font-weight: 650; }
+    .coverage-partial { background: #ece9fa; color: #453479; }
+    .coverage-limited { background: #fff1d8; color: #684912; }
+    .coverage-represented { background: #e3f3ed; color: #235846; }
     .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
     .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
       border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
@@ -150,9 +145,6 @@
     .footer a:hover { color: var(--cyan); }
     .footer-links a { display: block; width: fit-content; }
     .footer-links a + a { margin-top: .35rem; }
-    @media (max-width: 980px) {
-      .architecture { grid-template-columns: minmax(0, 1fr); }
-    }
     @media (max-width: 760px) {
       .hero .wrap, .cards { grid-template-columns: 1fr; }
       .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
@@ -199,110 +191,113 @@
         </div>
       </div>
     </section>
-    <section class="architecture wrap" aria-labelledby="architecture-title">
-      <div class="architecture-intro">
-        <h2 id="architecture-title">Focal adhesion and proximal signaling compartments</h2>
-        <p>Compare candidate families and proposed functions with the relationships represented in the schematic blueprint. Coverage describes the blueprint and is separate from the interaction evidence available in the Atlas.</p>
-      </div>
-      <div class="architecture-table" role="region" aria-label="Focal adhesion compartment table" tabindex="0">
-        <table aria-labelledby="architecture-title">
+    <section class="inventory wrap" aria-labelledby="inventory-title">
+      <h2 id="inventory-title">Adhesome signaling inventory</h2>
+      <p id="inventory-description">Candidate families and proposed signaling axes in the <i>Schistosoma</i> adhesome. Blueprint coverage describes how the proposed relationships are represented in the blueprint.</p>
+      <div class="inventory-scroll" role="region" aria-labelledby="inventory-title" tabindex="0">
+        <table aria-labelledby="inventory-title" aria-describedby="inventory-description">
           <thead>
             <tr>
               <th scope="col">Signaling compartment</th>
               <th scope="col">Principal candidate families</th>
-              <th scope="col">Proposed functional relationship</th>
+              <th scope="col">Proposed signaling axis</th>
               <th scope="col">Blueprint coverage</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Extracellular matrix anchorage</th>
-              <td>Laminin, Collagen, Perlecan, Spondin</td>
-              <td>ECM–integrin engagement</td>
-              <td>ECM ligands shown as a group</td>
-            </tr>
-            <tr>
-              <th scope="row">Integrin receptor assembly</th>
-              <td>α-integrin, β-integrin</td>
-              <td>Heterodimer assembly</td>
-              <td>Represented</td>
-            </tr>
-            <tr>
-              <th scope="row">Integrin activation</th>
-              <td>Talin, Kindlin, Rap1, RIAM-like proteins</td>
-              <td>Integrin recruitment and activation</td>
-              <td>Partial</td>
-            </tr>
-            <tr>
-              <th scope="row">Membrane-proximal phosphotyrosine signaling</th>
-              <td>FAK, Src, Syk, Paxillin</td>
-              <td>Kinase recruitment and scaffold phosphorylation</td>
-              <td>Represented</td>
-            </tr>
-            <tr>
-              <th scope="row">Phosphotyrosine-associated adaptor recruitment</th>
-              <td>Grb2, Shc, Nck</td>
-              <td>Coupling of kinase activity to regulatory proteins</td>
-              <td>Grb2 and Shc linked to FAK/Src. Nck grouped with IPP.</td>
-            </tr>
-            <tr>
-              <th scope="row">Mechanical clutch</th>
-              <td>Talin, Vinculin, F-actin</td>
-              <td>Force-sensitive receptor–cytoskeletal coupling</td>
-              <td>Represented</td>
-            </tr>
-            <tr>
-              <th scope="row">IPP scaffold assembly</th>
-              <td>ILK, PINCH, Parvin</td>
-              <td>Alternative integrin-associated actin coupling</td>
-              <td>Represented</td>
-            </tr>
-            <tr>
-              <th scope="row">Rho regulation</th>
-              <td>GIT, PIX, DOCK, Rho GTPases, ROCK, PAK</td>
-              <td>Regulation of actomyosin organization</td>
-              <td>Hypothetical branch shown</td>
-            </tr>
-            <tr>
               <th scope="row">Ras–MAPK signaling</th>
-              <td>SOS-like proteins, Ras, RAF, MEK, ERK</td>
-              <td>Proposed relay from proximal adaptors to downstream signaling</td>
-              <td>Hypothetical branch shown</td>
+              <td>Grb2, Shc, SOS-like, Ras, RAF, ERK</td>
+              <td>FAK/Src → Grb2 → SOS → Ras → RAF → MEK → ERK</td>
+              <td><span class="coverage coverage-limited">Discontinuous</span></td>
             </tr>
             <tr>
               <th scope="row">PI3K–AKT signaling</th>
-              <td>PI3K, PTEN, PDPK1, AKT, mTOR, S6K</td>
-              <td>Lipid-dependent signaling associated with survival and proliferation</td>
-              <td>Hypothetical branch shown</td>
+              <td>Class I PI3K, p85-like, PDPK1, AKT, PTEN</td>
+              <td>PI3K → PIP3 → PDPK1/AKT</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
             </tr>
             <tr>
-              <th scope="row">Reproductive signaling</th>
-              <td>β-integrin, ILK, PINCH, Nck, VKR1</td>
-              <td>Adhesion-associated reproductive signaling</td>
-              <td>Partial</td>
+              <th scope="row">Rho-GTPase regulation</th>
+              <td>GIT, PIX, DOCK, Trio/Kalirin, Dbl-family GEFs, RhoGAPs</td>
+              <td>Adaptor recruitment → Rho-family activation</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
             </tr>
             <tr>
-              <th scope="row">Structural scaffold organization</th>
-              <td>Filamin, Ajuba, Tensin, LASP, Neurabin, Testin</td>
-              <td>Cytoskeletal anchorage and scaffold organization</td>
-              <td>Limited</td>
+              <th scope="row">Actomyosin contractility</th>
+              <td>Rho-family GTPases, ROCK, Myosin-II, PPP1R12</td>
+              <td>Rho → ROCK → actomyosin regulation</td>
+              <td><span class="coverage coverage-represented">Represented, partly indirect</span></td>
             </tr>
             <tr>
-              <th scope="row">Adhesion turnover</th>
-              <td>Calpain, Talin, Src-inhibitory adaptors</td>
-              <td>Proteolytic remodeling and kinase regulation</td>
-              <td>Partial</td>
+              <th scope="row">Actin nucleation and branching</th>
+              <td>WASP, ABI, ARP2, ARP3, ARPC2, Cortactin</td>
+              <td>Actin nucleation and branch stabilization</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Actin filament remodeling</th>
+              <td>Gelsolin, ADF/Cofilin, Profilin, Ena/VASP</td>
+              <td>Filament severing, turnover and elongation</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Calcium-dependent signaling</th>
+              <td>CIB, EF-hand proteins, CaMK, Calcineurin, Calpain</td>
+              <td>Calcium-sensitive adhesion regulation</td>
+              <td><span class="coverage coverage-limited">Limited</span></td>
+            </tr>
+            <tr>
+              <th scope="row">PKC-associated signaling</th>
+              <td>PLC, DGK, conventional/novel/atypical PKC families</td>
+              <td>Phosphoinositide–DAG-associated signaling</td>
+              <td><span class="coverage">Not connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Phosphoinositide regulation</th>
+              <td>PIP5K, PI4K, PI3K, PTEN, PIKfyve</td>
+              <td>Membrane lipid remodeling and adaptor recruitment</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Growth and protein synthesis</th>
+              <td>AKT, mTOR, Raptor, S6K, GSK3</td>
+              <td>AKT–mTOR-associated growth regulation</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Cell survival and apoptosis</th>
+              <td>AKT, ERK, Caspases</td>
+              <td>Adhesion-associated survival and cell-death regulation</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin endocytosis</th>
+              <td>Rab5, Arf6, Dynamin, Endophilin, sorting nexins</td>
+              <td>Receptor internalization and endosomal sorting</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin recycling</th>
+              <td>Rab11, Rab4/Rab14, EHD, ARF-GEFs</td>
+              <td>Endosomal recycling and membrane delivery</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Microtubule organization and transport</th>
+              <td>Tubulin, MARK/PAR-1, Dynein, Tau-Tubulin kinase</td>
+              <td>Cytoskeletal transport and adhesion turnover</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Extracellular remodeling</th>
+              <td>MMP, ADAM, ADAMTS, Tolloid-like proteases</td>
+              <td>Extracellular matrix remodeling</td>
+              <td><span class="coverage">Not explicitly connected</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <figure>
-        <a href="adhesome-architecture.png" aria-label="Open the full integrin adhesome architecture diagram">
-          <img src="adhesome-architecture.png" width="861" height="1268" loading="lazy"
-               alt="Compartment blueprint showing ECM and integrin engagement, proximal scaffolds, Rho regulation, Ras–MAPK and PI3K–AKT branches, and downstream functions and outcomes.">
-        </a>
-        <figcaption>Proposed compartment-level blueprint of the <i>Schistosoma</i> adhesome. Dashed connections denote hypothetical recruitment, regulation or pathway relationships.</figcaption>
-      </figure>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
       <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
