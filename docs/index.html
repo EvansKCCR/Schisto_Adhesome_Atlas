@@ -96,7 +96,7 @@
     .architecture tbody th, .architecture tbody td { border-top: 1px solid var(--line); }
     .architecture tbody tr:nth-child(even) { background: #f7f7fc; }
     .architecture td:last-child { font-weight: 650; }
-    .architecture figure { margin: 0 auto; width: min(100%, 24rem); }
+    .architecture figure { margin: 0 auto; align-self: start; width: min(100%, 24rem); }
     .architecture figure a { display: block; }
     .architecture img { display: block; width: 100%; height: auto; }
     .architecture figcaption { margin-top: .6rem; color: var(--muted); font-size: .87rem; }
@@ -219,7 +219,7 @@
               <th scope="row">Extracellular matrix anchorage</th>
               <td>Laminin, Collagen, Perlecan, Spondin</td>
               <td>ECM–integrin engagement</td>
-              <td>Not explicitly connected</td>
+              <td>ECM ligands shown as a group</td>
             </tr>
             <tr>
               <th scope="row">Integrin receptor assembly</th>
@@ -243,7 +243,7 @@
               <th scope="row">Phosphotyrosine-associated adaptor recruitment</th>
               <td>Grb2, Shc, Nck</td>
               <td>Coupling of kinase activity to regulatory proteins</td>
-              <td>Partial; Grb2 and Shc disconnected</td>
+              <td>Grb2 and Shc linked to FAK/Src. Nck grouped with IPP.</td>
             </tr>
             <tr>
               <th scope="row">Mechanical clutch</th>
@@ -256,6 +256,24 @@
               <td>ILK, PINCH, Parvin</td>
               <td>Alternative integrin-associated actin coupling</td>
               <td>Represented</td>
+            </tr>
+            <tr>
+              <th scope="row">Rho regulation</th>
+              <td>GIT, PIX, DOCK, Rho GTPases, ROCK, PAK</td>
+              <td>Regulation of actomyosin organization</td>
+              <td>Hypothetical branch shown</td>
+            </tr>
+            <tr>
+              <th scope="row">Ras–MAPK signaling</th>
+              <td>SOS-like proteins, Ras, RAF, MEK, ERK</td>
+              <td>Proposed relay from proximal adaptors to downstream signaling</td>
+              <td>Hypothetical branch shown</td>
+            </tr>
+            <tr>
+              <th scope="row">PI3K–AKT signaling</th>
+              <td>PI3K, PTEN, PDPK1, AKT, mTOR, S6K</td>
+              <td>Lipid-dependent signaling associated with survival and proliferation</td>
+              <td>Hypothetical branch shown</td>
             </tr>
             <tr>
               <th scope="row">Reproductive signaling</th>
@@ -280,10 +298,10 @@
       </div>
       <figure>
         <a href="adhesome-architecture.png" aria-label="Open the full integrin adhesome architecture diagram">
-          <img src="adhesome-architecture.png" width="562" height="844" loading="lazy"
-               alt="Four compartments show the extracellular integrin receptor, membrane-proximal signaling, force transmission and actin regulation.">
+          <img src="adhesome-architecture.png" width="861" height="1268" loading="lazy"
+               alt="Compartment blueprint showing ECM and integrin engagement, proximal scaffolds, Rho regulation, Ras–MAPK and PI3K–AKT branches, and downstream functions and outcomes.">
         </a>
-        <figcaption>Proposed integrin adhesome architecture. The asterisk marks the proposed ZASP-like scaffold assignment.</figcaption>
+        <figcaption>Proposed compartment-level blueprint of the <i>Schistosoma</i> adhesome. Dashed connections denote hypothetical recruitment, regulation or pathway relationships.</figcaption>
       </figure>
     </section>
     <section class="scope-strip wrap" aria-label="Atlas scope">
