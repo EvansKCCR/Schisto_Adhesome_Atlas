@@ -90,6 +90,7 @@
     .inventory thead th:last-child { width: 18%; }
     .inventory tbody tr { border-top: 1px solid var(--line); }
     .inventory tbody tr:nth-child(even) { background: #f8f8fc; }
+    .inventory .inventory-group th { background: var(--lavender); color: var(--navy); }
     .coverage { display: inline-block; padding: .2rem .55rem; border-radius: .45rem;
       background: #edf0f4; color: #3e4959; font-size: .8rem; font-weight: 650; }
     .coverage-partial { background: #ece9fa; color: #453479; }
@@ -193,18 +194,82 @@
     </section>
     <section class="inventory wrap" aria-labelledby="inventory-title">
       <h2 id="inventory-title">Adhesome signaling inventory</h2>
-      <p id="inventory-description">Candidate families and proposed signaling axes in the <i>Schistosoma</i> adhesome. Blueprint coverage describes how the proposed relationships are represented in the blueprint.</p>
+      <p id="inventory-description">Candidate families and proposed functional relationships in the <i>Schistosoma</i> adhesome, from matrix anchorage and receptor assembly to downstream signaling, cytoskeletal regulation and turnover. Blueprint coverage describes which relationships the model represents.</p>
       <div class="inventory-scroll" role="region" aria-labelledby="inventory-title" tabindex="0">
         <table aria-labelledby="inventory-title" aria-describedby="inventory-description">
           <thead>
             <tr>
               <th scope="col">Signaling compartment</th>
               <th scope="col">Principal candidate families</th>
-              <th scope="col">Proposed signaling axis</th>
+              <th scope="col">Proposed functional relationship or signaling axis</th>
               <th scope="col">Blueprint coverage</th>
             </tr>
           </thead>
           <tbody>
+            <tr class="inventory-group"><th scope="rowgroup" colspan="4">Focal adhesion and proximal signaling</th></tr>
+            <tr>
+              <th scope="row">Extracellular matrix anchorage</th>
+              <td>Laminin, Collagen, Perlecan, Spondin</td>
+              <td>ECM–integrin engagement</td>
+              <td><span class="coverage">ECM ligands shown as a group</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin receptor assembly</th>
+              <td>α-integrin, β-integrin</td>
+              <td>Heterodimer assembly</td>
+              <td><span class="coverage coverage-represented">Represented</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Integrin activation</th>
+              <td>Talin, Kindlin, Rap1, RIAM-like proteins</td>
+              <td>Integrin recruitment and activation</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Membrane-proximal phosphotyrosine signaling</th>
+              <td>FAK, Src, Syk, Paxillin</td>
+              <td>Kinase recruitment and scaffold phosphorylation</td>
+              <td><span class="coverage coverage-represented">Represented</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Phosphotyrosine-associated adaptor recruitment</th>
+              <td>Grb2, Shc, Nck</td>
+              <td>Coupling of kinase activity to regulatory proteins</td>
+              <td><span class="coverage">Grb2 and Shc linked to FAK/Src. Nck grouped with IPP.</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Mechanical clutch</th>
+              <td>Talin, Vinculin, F-actin</td>
+              <td>Force-sensitive receptor–cytoskeletal coupling</td>
+              <td><span class="coverage coverage-represented">Represented</span></td>
+            </tr>
+            <tr>
+              <th scope="row">IPP scaffold assembly</th>
+              <td>ILK, PINCH, Parvin</td>
+              <td>Alternative integrin-associated actin coupling</td>
+              <td><span class="coverage coverage-represented">Represented</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Reproductive signaling</th>
+              <td>β-integrin, ILK, PINCH, Nck, VKR1</td>
+              <td>Adhesion-associated reproductive signaling</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Structural scaffold organization</th>
+              <td>Filamin, Ajuba, Tensin, LASP, Neurabin, Testin</td>
+              <td>Cytoskeletal anchorage and scaffold organization</td>
+              <td><span class="coverage coverage-limited">Limited</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Adhesion turnover</th>
+              <td>Calpain, Talin, Src-inhibitory adaptors</td>
+              <td>Proteolytic remodeling and kinase regulation</td>
+              <td><span class="coverage coverage-partial">Partial</span></td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr class="inventory-group"><th scope="rowgroup" colspan="4">Regulatory pathways and downstream functions</th></tr>
             <tr>
               <th scope="row">Ras–MAPK signaling</th>
               <td>Grb2, Shc, SOS-like, Ras, RAF, ERK</td>
