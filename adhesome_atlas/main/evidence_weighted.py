@@ -30,6 +30,19 @@ NODE_COVERAGE = 'Atlas_node_assessment_coverage'
 EDGE_COVERAGE = 'Atlas_endpoint_coverage'
 NODE_SUPPORT = 'Atlas_node_observed_support_0_100'
 EDGE_SUPPORT = 'Atlas_edge_observed_support_0_100'
+FRE_NODE_SCORE = 'FRE_family_specific_normalized_score'
+FRE_NODE_COVERAGE = 'FRE_family_specific_assessment_coverage'
+FRE_NODE_SUPPORT = 'FRE_family_specific_observed_support'
+FRE_EDGE_SCORE = 'FRE_endpoint_normalized_support'
+FRE_EDGE_COVERAGE = 'FRE_endpoint_coverage'
+FRE_EDGE_SUPPORT = 'FRE_endpoint_observed_support'
+FRE_FEATURE_SUPPORT = 'FRE_observed_support'
+FRE_NODE_FIELDS = (FRE_NODE_SCORE,FRE_NODE_COVERAGE,FRE_NODE_SUPPORT,'FRE_family_config_id',
+                   'FRE_expected_modules','FRE_assessed_requirement_count','FRE_configured_requirement_count',
+                   'FRE_context_supported_locus_count','FRE_claim_status','FRE_score_version')
+FRE_EDGE_FIELDS = (FRE_EDGE_SCORE,FRE_EDGE_COVERAGE,FRE_EDGE_SUPPORT,'FRE_endpoint_assessed',
+                   'FRE_endpoint_requirements','FRE_pair_specific_support','FRE_pair_coverage',
+                   'FRE_pair_resolution','FRE_claim_status','FRE_score_version')
 NETWORK_CLASSES = ('E1','E2','E3')
 EVIDENCE_CLASSES = (*NETWORK_CLASSES,'E4')
 INTERFACE_RULE_FIELDS = ('supported','partial_domain','no_qualifying_pattern','not_evaluated')
@@ -107,8 +120,14 @@ def motif_trace(motifs, protein, requirement):
 
 
 def node_score_scale(nodes):
+    if FRE_NODE_SCORE in nodes:return FRE_NODE_SCORE,100
     if NODE_SCORE in nodes:return NODE_SCORE,100
     return (OBSERVED_SCORE,100) if OBSERVED_SCORE in nodes else (NODE_FLOOR,75)
+
+
+def edge_score_scale(edges):
+    if FRE_EDGE_SCORE in edges:return FRE_EDGE_SCORE,1
+    return (EDGE_SCORE,100) if EDGE_SCORE in edges else (WEIGHT,100)
 
 
 def ordered_evidence(frame, fields):
@@ -159,8 +178,11 @@ def build_weighted_network(root, candidates, motifs):
     validate_score_columns(nodes,{'Architecture_points_40':40,'Functional_domain_points_35':35,
         NODE_FLOOR:75,'Potential_score_after_sequence_check_100':100,OBSERVED_SCORE:100,
         'Atlas_architecture_points_40':40,'Atlas_domain_points_35':35,'Atlas_sequence_points_25':25,
-        NODE_SCORE:100,NODE_SUPPORT:100,NODE_COVERAGE:1})
-    validate_score_columns(edges,{WEIGHT:100,EDGE_SCORE:100,EDGE_SUPPORT:100,EDGE_COVERAGE:1})
+        NODE_SCORE:100,NODE_SUPPORT:100,NODE_COVERAGE:1,
+        FRE_NODE_SCORE:100,FRE_NODE_SUPPORT:100,FRE_NODE_COVERAGE:1})
+    validate_score_columns(edges,{WEIGHT:100,EDGE_SCORE:100,EDGE_SUPPORT:100,EDGE_COVERAGE:1,
+        FRE_EDGE_SCORE:1,FRE_EDGE_COVERAGE:1,FRE_EDGE_SUPPORT:1,'FRE_pair_coverage':1,
+        'FRE_pair_specific_support':1})
     catalogue = candidates.drop_duplicates('sequence_id').set_index('sequence_id')
     missing = set(nodes.loc[protein_mask(nodes),'protein_id']) - set(catalogue.index)
     endpoints = set(edges[SOURCE]) | set(edges[TARGET])
@@ -235,11 +257,12 @@ def build_weighted_network(root, candidates, motifs):
 def graph_metrics(nodes, edges):
     graph = nx.DiGraph()
     graph.add_nodes_from(nodes.protein_id)
-    score=EDGE_SCORE if EDGE_SCORE in edges else WEIGHT
+    score,ceiling=edge_score_scale(edges)
     for source, target, weight in edges[[SOURCE,TARGET,score]].itertuples(index=False,name=None):
         if source != target:
             previous=graph.get_edge_data(source,target,{}).get('weight')
-            assessed=[float(value) for value in (weight,previous) if pd.notna(value) and value!='']
+            weight=100*float(weight)/ceiling if pd.notna(weight) and weight!='' else None
+            assessed=[value for value in (weight,previous) if value is not None]
             graph.add_edge(source,target,weight=max(assessed) if assessed else None)
     undirected = graph.to_undirected()
     communities = list(nx.community.greedy_modularity_communities(undirected)) if graph.number_of_edges() else [{n} for n in graph]
@@ -262,7 +285,10 @@ def graph_metrics(nodes, edges):
 def network_plot(nodes,edges,focus,*,taxonomic=False):
     fig = go.Figure()
     score_column,ceiling = node_score_scale(nodes)
-    edge_score=EDGE_SCORE if EDGE_SCORE in edges else WEIGHT
+    edge_score,edge_ceiling=edge_score_scale(edges)
+    family_scoring=score_column==FRE_NODE_SCORE
+    coverage_column=FRE_NODE_COVERAGE if family_scoring else NODE_COVERAGE
+    support_column=FRE_NODE_SUPPORT if family_scoring else NODE_SUPPORT
     positions = {}
     for level,layer in enumerate(LAYERS,1):
         group = nodes[nodes['Blueprint layer'].eq(layer)].sort_values(['Network_role','protein_id'])
@@ -286,7 +312,7 @@ def network_plot(nodes,edges,focus,*,taxonomic=False):
             if focus in (a,b) and a!=b:
                 fig.add_annotation(x=tx,y=ty,ax=x,ay=y,xref='x',yref='y',axref='x',ayref='y',
                                    text='',showarrow=True,arrowhead=2,arrowcolor=color,
-                                   arrowwidth=1+float(weight)/45 if pd.notna(weight) and weight!='' else 1,
+                                   arrowwidth=1+100*float(weight)/(45*edge_ceiling) if pd.notna(weight) and weight!='' else 1,
                                    standoff=7,startstandoff=6)
         fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,showlegend=not taxonomic,
                                  line={'width':2.2 if taxonomic and kind!=OTHER_TAXA else 1.3,'color':color},
@@ -297,17 +323,17 @@ def network_plot(nodes,edges,focus,*,taxonomic=False):
             continue
         coords = [positions[pid] for pid in group.protein_id]
         hover_columns=group.reindex(columns=['protein_name','protein_id','Orthogroup',PROFILE_CLASS,'Node_type',
-                                            score_column,NODE_COVERAGE,NODE_SUPPORT])
+                                            score_column,coverage_column,support_column])
         labels=[]
         for name,pid,orthogroup,taxon,kind,score,coverage,support in hover_columns.itertuples(index=False,name=None):
             fields=[escape(str(value)) for value in (name,pid,orthogroup,taxon) if pd.notna(value) and value!='']
             if pd.notna(kind) and kind!='protein':fields.append(escape(kind.replace('_',' ').capitalize())+' · pathway context')
             elif pd.isna(score) or score=='':fields.append('Score unavailable')
             else:
-                title='Atlas score' if score_column==NODE_SCORE else 'Historical score'
+                title='Family-specific score' if family_scoring else 'Atlas score' if score_column==NODE_SCORE else 'Historical score'
                 fields.append(f'{title} {float(score):g}/{ceiling}')
             if pd.notna(coverage):fields.append(f'Assessment coverage {coverage:.1%}')
-            if pd.notna(support):fields.append(f'Observed support {support:g}/100')
+            if pd.notna(support):fields.append(f'Observed support {support:g}' if family_scoring else f'Observed support {support:g}/100')
             labels.append('<br>'.join(fields))
         node_color=[TAXON_COLORS[classes.get(pid,OTHER_TAXA)] for pid in group.protein_id] if taxonomic else COLORS[level-1]
         scores=pd.to_numeric(group[score_column],errors='coerce')
@@ -347,7 +373,7 @@ def feature_evidence(root,signature):
         rows=frame[frame.Endpoint.eq(endpoint)]
         if not rows.Edge_ID.map(edges[field]).eq(rows.protein_id).all():
             raise ValueError(f'Feature records for endpoint {endpoint} do not match the edge table.')
-    validate_score_columns(frame,{'Atlas_feature_support_0_1':1})
+    validate_score_columns(frame,{'Atlas_feature_support_0_1':1,FRE_FEATURE_SUPPORT:1})
     return frame
 
 
@@ -476,7 +502,7 @@ def blueprint_panel(source,nodes,app_url,links=None):
             candidates['Protein dossier']=candidates.protein_id.map(lambda pid:atlas_url(app_url,'Protein dossier',pid)).where(protein_mask(candidates))
             columns=['protein_id','protein_name','Node_type','Species','Orthogroup',PROFILE_CLASS,'Library_grade','Classification confidence',
                      'Functional branch','Functional module or role']
-            columns.extend(field for field in (NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,'Sequence_motif_evidence_state') if field in candidates)
+            columns.extend(field for field in (*FRE_NODE_FIELDS,NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,'Sequence_motif_evidence_state') if field in candidates)
             columns.append('Protein dossier')
             st.dataframe(candidates.reindex(columns=columns),hide_index=True,width='stretch',
                          column_config={'Protein dossier':st.column_config.LinkColumn(display_text='Open dossier ↗')})
@@ -484,7 +510,7 @@ def blueprint_panel(source,nodes,app_url,links=None):
             related=projected[projected.From.eq(focus)|projected.To.eq(focus)]
             if not related.empty:
                 st.subheader('Weighted interaction records')
-                fields=['Edge_ID',SOURCE,TARGET,'Species','Evidence class','Interaction_type','Mechanism',EDGE_SCORE,EDGE_COVERAGE]
+                fields=['Edge_ID',SOURCE,TARGET,'Species','Evidence class','Interaction_type','Mechanism',*FRE_EDGE_FIELDS,EDGE_SCORE,EDGE_COVERAGE]
                 st.dataframe(related[[field for field in fields if field in related]],hide_index=True,width='stretch',height=310)
 
 
@@ -497,10 +523,16 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         return
     if nodes.attrs.get('stale_nodes'):
         st.caption(f'{nodes.attrs["stale_nodes"]:,} scored IDs are absent from the active workbook. The active view omits those nodes and {nodes.attrs["stale_edges"]:,} incident edge records.')
-    current_scoring=NODE_SCORE in nodes and EDGE_SCORE in edges
+    family_scoring=FRE_NODE_SCORE in nodes and FRE_EDGE_SCORE in edges
+    current_scoring=family_scoring or (NODE_SCORE in nodes and EDGE_SCORE in edges)
     st.caption(f'Active weighted library: {int(protein_mask(nodes).sum()):,} candidate proteins, '
                f'{int((~protein_mask(nodes)).sum()):,} pathway entities and {len(edges):,} proposed interactions.')
-    if current_scoring:
+    if family_scoring:
+        versions=', '.join(sorted(set(nodes.FRE_score_version)-{''}))
+        st.caption(f'Family requirement evidence ({versions}): {nodes[FRE_NODE_SCORE].notna().sum():,} scored proteins '
+                   f'and {edges[FRE_EDGE_SCORE].notna().sum():,} interactions with assessed endpoint support. '
+                   'Endpoint support, assessment coverage and pair resolution are reported separately.')
+    elif current_scoring:
         st.caption('Atlas scores summarize assessed evidence. Coverage and observed support are reported separately. '
                    'Blank scores indicate unassessed evidence. Historical scores and confidence classes remain in the evidence tables.')
     source_nodes,source_edges=nodes,edges
@@ -531,7 +563,13 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         if diagram.is_file():st.download_button('Download the conceptual architecture diagram',
                            diagram.read_bytes(),diagram.name,'image/png')
         if source:st.code(source,language='mermaid')
-        if current_scoring:
+        if family_scoring:
+            st.write('Family-specific node scores summarize assessed architecture, functional domain and sequence requirements. '
+                     'Edge support uses a 0–1 scale for assessed endpoint requirements. Pair-specific requirements have separate coverage and resolution. '
+                     'Blank scores indicate unassessed evidence. Evidence classes retain their curated interpretation.')
+            path=folder/'compartment_family_inventory.csv'
+            if path.is_file():st.download_button('Download compartment family inventory',path.read_bytes(),path.name,'text/csv')
+        elif current_scoring:
             st.write('Node scores normalize observed architecture, domain and sequence support by assessed capacity. '
                      'Edge scores average assessed endpoint features. Unresolved pair requirements are reported separately. '
                      'Diamonds in the graph represent pathway entities such as lipids and complexes.')
@@ -557,7 +595,10 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     motif_label = 'Candidates with specific rules'
     motif_count = int(nodes['Specific rule count'].gt(0).sum())
     contextual_matches = 'Canonical_sequence_rules_with_context_compatible_match'
-    if current_scoring and 'Batch4_verified_motif_records' in nodes:
+    if 'FRE_context_supported_locus_count' in nodes:
+        motif_label='Candidates with context-supported loci'
+        motif_count=int(pd.to_numeric(nodes.FRE_context_supported_locus_count,errors='coerce').gt(0).sum())
+    elif current_scoring and 'Batch4_verified_motif_records' in nodes:
         motif_label='Candidates with verified motif records'
         motif_count=int(pd.to_numeric(nodes.Batch4_verified_motif_records,errors='coerce').gt(0).sum())
     elif contextual_matches in nodes:
@@ -594,7 +635,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     if section=='Candidate-pair network':
         plotly_chart(network_plot(nodes,links,focus,taxonomic=taxonomic),width='stretch')
     elif section=='Centrality and clustering':
-        st.caption('Directed centrality uses hop distances. Strength sums available edge scores. '
+        st.caption('Directed centrality uses hop distances. Strength sums available edge scores rescaled to 0–100. '
                    'Communities use modularity on the undirected topology.')
         metrics = graph_metrics(nodes,links)
         st.dataframe(metrics,hide_index=True,width='stretch')
@@ -607,14 +648,14 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         node_evidence = nodes[nodes.protein_id.eq(focus)] if focus else nodes
         st.dataframe(ordered_evidence(node_evidence,
             ['protein_id','protein_name','Node_type','Species',PROFILE_CLASS,'Orthogroup','putative_audited_family','Scored family',
-             'Catalogue family matches scored family','Network_role',NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,
+             'Catalogue family matches scored family','Network_role',*FRE_NODE_FIELDS,NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,
              'Sequence_motif_points_25','Motif_scan_coverage_fraction','Sequence_motif_evidence_state',
              'Functional_interface_evidence_state']),hide_index=True,width='stretch')
         if focus:
             st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
         st.dataframe(ordered_evidence(selected,
             ['Edge_ID','Species','Template_ID',SOURCE,'Source_taxonomic_class',TARGET,'Target_taxonomic_class','Edge_confidence','Original_edge_confidence',
-             EDGE_SCORE,EDGE_COVERAGE,EDGE_SUPPORT,'Atlas_final_claim',WEIGHT,'Atlas_claim_status','Catalogue families match scored pair',
+             *FRE_EDGE_FIELDS,EDGE_SCORE,EDGE_COVERAGE,EDGE_SUPPORT,'Atlas_final_claim',WEIGHT,'Atlas_claim_status','Catalogue families match scored pair',
              'Pair_rule_coverage_fraction','Source_interface_rules_supported',
              'Target_interface_rules_supported','Motif_observation_summary']),hide_index=True,width='stretch')
     if section=='Node and edge evidence' and not selected.empty:
@@ -626,7 +667,9 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
                 if not features.empty:
                     st.subheader('Endpoint and pair requirements')
                     edge_id=st.selectbox('Inspect feature evidence for an edge',features.Edge_ID.unique())
-                    fields=['Endpoint','protein_id','Requirement','Atlas_feature_state','Atlas_feature_support_0_1',
+                    fields=['Endpoint','protein_id','Requirement','FRE_assessment_state',FRE_FEATURE_SUPPORT,
+                            'FRE_requirement_applicability','FRE_mapped_family_requirements','FRE_observation_sources',
+                            'Atlas_feature_state','Atlas_feature_support_0_1',
                             'Observation','Batch4_motif_loci']
                     st.dataframe(ordered_evidence(features[features.Edge_ID.eq(edge_id)],fields),hide_index=True,width='stretch')
                     st.download_button('Download scoped feature evidence',features.to_csv(index=False),FEATURE_FILE,'text/csv')
