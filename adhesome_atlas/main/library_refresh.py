@@ -239,7 +239,11 @@ def _data_span(html):
     return match.end(),match.end()+end,model
 
 
-def refresh_family_html(html,candidates,root,literature=None):
+def map_family_ids(html):
+    return {family['id'] for family in _data_span(html)[2]['families']}
+
+
+def refresh_family_html(html,candidates,root,literature=None,*,connected_only=False,include_family='',compact=False):
     """Refresh only data/grade adapters; keep authored controls, special evidence and styling."""
     from functional_categories import CATALOGUE_GRADES,CATEGORIES,support_state
     start,end,old=_data_span(html);snapshot=refresh_derived(candidates,root,persist=False)
@@ -262,8 +266,7 @@ def refresh_family_html(html,candidates,root,literature=None):
         'decision':'family_decision','name':'candidate_annotation','pfam':'architecture','cdd':'NCBI_CDD_architecture',
         'hog':'orthogroup','orthostat':'orthology_scope','local':'DeepLoc_2.1','module':'module',
         'motif':'MotifPrediction_distinct_site_count'}
-    frame=candidates.reindex(columns=list(field_map.values())).rename(columns={v:k for k,v in field_map.items()})
-    records=json.loads(frame.to_json(orient='records'));edges=[]
+    edges=[]
     supported_members=memberships.loc[memberships.support.isin(['specific supported','broad supported']),
                                        ['family','sequence_id','species']]
     supported_by_family=dict(tuple(supported_members.groupby('family')))
@@ -282,25 +285,44 @@ def refresh_family_html(html,candidates,root,literature=None):
                 raw=int(row['original_rows']),human_pairs=int(row['human_reference_pairs']),example_pairs=pairs[:8],pairlist=pairs,
                 pmids=[s for s in row['PMIDs'].split('; ') if s],sources=[s for s in row['data_sources'].split('; ') if s],
                 types=json.loads(row['interaction_types']),effects=json.loads(row['effects'])))
-    by_id=candidates.set_index('sequence_id').family.to_dict();special=[]
+    by_id=set(candidates.sequence_id)
+    special=[]
+    special_keys=set()
+    if literature:
+        from literature import named_reference_ids
+        named_ids=named_reference_ids(literature,'R02')
     for edge in old.get('special',[]):
         lefts=aliases.get(family_key(edge['a']),[])
         rights=['SmVKR1'] if edge['b']=='SmVKR1' else aliases.get(family_key(edge['b']),[])
         # Literature context is anchored to published named proteins. Only the
         # registry can identify a matching modern accession as directly studied.
         for left,right in product(lefts,rights):
+            key=(edge['id'],left,right)
+            if key in special_keys:continue
+            special_keys.add(key)
             context={**edge,'a':left,'b':right,'ids':[pid for pid in edge.get('ids',[]) if pid in by_id]}
             if literature:
-                from literature import named_reference_ids
                 context['reference_ids']=['R02']
                 context['interaction_id']=edge['id']
                 context['evidence_origin']='schistosoma_pathway'
-                context['direct_candidate_ids']=sorted(set(context['ids'])&named_reference_ids(literature,'R02'))
+                context['direct_candidate_ids']=sorted(set(context['ids'])&named_ids)
             special.append(context)
+    if connected_only:
+        included={edge[key] for edge in (*edges,*special) for key in ('a','b')}
+        if include_family:
+            included.add(include_family)
+        candidates=candidates[candidates.family.isin(included)]
+        families=[entry for entry in families if entry['id'] in included]
+        inventory=inventory[inventory.family.isin(included)]
+    if compact:
+        field_map={key:field_map[key] for key in ('s','id','f','c','g','support')}
+    frame=candidates.reindex(columns=list(field_map.values())).rename(columns={v:k for k,v in field_map.items()})
+    records=json.loads(frame.to_json(orient='records'))
     zones=[z for z in CATEGORIES if z in set(inventory.visual_group)]
     zones+=sorted(set(inventory.visual_group)-set(zones))
     old_metadata={key:value for key,value in old.get('meta',{}).items() if key!='reclassification'}
     model={**old,'meta':{**old_metadata,**snapshot['provenance'],'proteins':len(candidates),'families':len(families),
+        'support_counts':{str(state):int(n) for state,n in support_state(candidates.drop_duplicates('sequence_id')).value_counts().items()},
         'human_original_rows':snapshot['provenance']['reference_rows'],'human_mapped_rows':snapshot['provenance']['mapped_rows'],
         'human_interfamily_edges':len(edges),'human_intrfamily_groups':snapshot['provenance']['intrafamily_groups'],
         'human_distinct_symbols':snapshot['provenance']['distinct_reference_symbols'],

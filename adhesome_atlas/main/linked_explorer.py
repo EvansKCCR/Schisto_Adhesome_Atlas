@@ -221,7 +221,7 @@ iframe{min-height:500px}.visuals.compare iframe{height:640px}
 <header><strong>Interactive integrin-adhesome hypothesis</strong><button id="showMap" class="active" aria-pressed="true">Adhesome map</button><button id="showSimulator" aria-pressed="false">Downstream simulation</button><button id="showBoth" aria-pressed="false">Map + simulation</button><button id="workspaceFullscreen" title="Expand the map and dossier workspace">Full screen ↗</button></header>
 <div id="status" role="status">Click any map node to open its linked candidates. The candidate profile stays visible during simulation.</div>
 <main class="workspace">
-<section id="visuals" class="visuals"><iframe id="mapFrame" title="Interactive schistosome adhesome map" srcdoc="__MAP_FRAME__"></iframe><iframe id="simulatorFrame" title="Candidate and path-linked simulator" srcdoc="__SIM_FRAME__" hidden></iframe></section>
+<section id="visuals" class="visuals"><iframe id="mapFrame" title="Interactive schistosome adhesome map" srcdoc="__MAP_FRAME__"></iframe><iframe id="simulatorFrame" title="Candidate and path-linked simulator" data-srcdoc="__SIM_FRAME__" hidden></iframe></section>
 <aside class="profile-rail" aria-label="Persistent candidate profile"><h2 id="profileFamily">Candidate dossier</h2><p id="selectionHint">Click a node on the map to explore its linked candidate proteins.</p><p id="candidateCounts" role="status"></p><label for="linkedCandidate">Candidates linked to this node</label><select id="linkedCandidate" disabled aria-label="Candidates linked to selected node"><option>Select a map node</option></select><div id="pathSummary">No path selected.</div><label><input id="usePath" type="checkbox" checked>Use highlighted path for downstream coupling</label><button id="simulateSelection" disabled>Simulate candidate and path</button><div id="candidateProfile"></div></aside>
 </main>
 <script>
@@ -230,7 +230,12 @@ const mapButton=document.getElementById('showMap'),simButton=document.getElement
 let selectedContext=null,simulatorReady=false,scenarioPending=false,viewMode='map',renderedProfile='',debounce=null;
 function selectionForSimulation(){if(!selectedContext)return null;return {node:selectedContext.node,title:selectedContext.title,candidate:selectedContext.candidate,candidate_annotation:selectedContext.candidate_annotation,orthogroup:selectedContext.orthogroup,species:selectedContext.species,module:selectedContext.module,candidate_profile:selectedContext.profile?.candidate||null,evidence_sources:selectedContext.profile?.sources||{},highlighted_path:selectedContext.highlighted_path,network_filters:selectedContext.network_filters,path_enabled:document.getElementById('usePath').checked}}
 function sendScenario(){if(!selectedContext||!simulatorReady||viewMode==='map'||!scenarioPending)return;simulatorFrame.contentWindow.postMessage({...selectionForSimulation(),type:'schisto-adhesome-scenario'},'*');scenarioPending=false}
-function view(which){viewMode=which;mapFrame.hidden=which==='simulation';simulatorFrame.hidden=which==='map';visuals.classList.toggle('compare',which==='both');
+function view(which){
+ if(which!=='map'&&simulatorFrame.dataset.srcdoc){
+  simulatorFrame.srcdoc=simulatorFrame.dataset.srcdoc;
+  delete simulatorFrame.dataset.srcdoc;
+ }
+ viewMode=which;mapFrame.hidden=which==='simulation';simulatorFrame.hidden=which==='map';visuals.classList.toggle('compare',which==='both');
  for(const [button,mode] of [[mapButton,'map'],[simButton,'simulation'],[bothButton,'both']]){button.classList.toggle('active',mode===which);button.setAttribute('aria-pressed',String(mode===which))}
  if(which!=='map'&&simulatorReady){if(selectedContext&&scenarioPending)sendScenario();else simulatorFrame.contentWindow.postMessage({type:'schisto-adhesome-visible'},'*')}
  if(which!=='simulation')mapFrame.contentWindow.postMessage({type:'schisto-map-visible'},'*');
@@ -250,7 +255,6 @@ window.addEventListener('message',event=>{if(event.source===simulatorFrame.conte
  if(event.data.type==='schisto-adhesome-node'){updateCandidate(event.data);view('simulation')}
 });
 mapFrame.addEventListener('load',()=>mapFrame.contentWindow.postMessage({type:'schisto-request-context'},'*'));
-simulatorFrame.addEventListener('load',()=>{simulatorReady=true;if(scenarioPending&&viewMode!=='map')sendScenario()});
 candidateSelect.onchange=()=>mapFrame.contentWindow.postMessage({type:'schisto-select-candidate',candidate:candidateSelect.value},'*');
 document.getElementById('simulateSelection').onclick=()=>{scenarioPending=true;view('simulation')};
 document.getElementById('usePath').onchange=()=>{scenarioPending=true;if(viewMode!=='map')sendScenario()};

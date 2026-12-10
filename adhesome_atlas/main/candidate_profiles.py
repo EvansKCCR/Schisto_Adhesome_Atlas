@@ -73,7 +73,7 @@ def atlas_url(base,view,protein):
 def _records(frame,fields):
     return json.loads(frame.reindex(columns=fields).to_json(orient='values'))
 
-def profile_payload(candidates,books,motifs,root=None,literature=None):
+def profile_payload(candidates,books=None,motifs=None,root=None,literature=None):
     """Keep exact IDs and original evidence; encode table headings only once."""
     candidates=candidates.drop_duplicates('sequence_id')
     ids=set(candidates.sequence_id)
@@ -83,24 +83,29 @@ def profile_payload(candidates,books,motifs,root=None,literature=None):
         for identifier,record in zip(selected[key],_records(selected,fields)):
             rows[str(identifier)].append(record)
         return {'fields':fields,'rows':dict(rows)}
-    domains=books[CDD_FILE][CDD_SHEET].drop_duplicates(['sequence_id','accession','start','end'])
-    direct=books[DIRECT_FILE]['Direct_orthologues'].drop_duplicates()
+    domains=books[CDD_FILE][CDD_SHEET].drop_duplicates(['sequence_id','accession','start','end']) if books is not None else None
+    direct=books[DIRECT_FILE]['Direct_orthologues'].drop_duplicates() if books is not None else None
     return {'fields':PROFILE_FIELDS,'candidates':_records(candidates,PROFILE_FIELDS),
       'literature':browser_evidence(literature,candidates),
-      'domains':grouped(domains,'sequence_id',DOMAIN_FIELDS),
-      'motifs':grouped(motifs,'sequence_id',MOTIF_FIELDS),
-      'orthology':grouped(direct,'candidate_id',ORTHOLOGY_FIELDS),
+      'domains':grouped(domains,'sequence_id',DOMAIN_FIELDS) if domains is not None else None,
+      'motifs':grouped(motifs,'sequence_id',MOTIF_FIELDS) if motifs is not None else None,
+      'orthology':grouped(direct,'candidate_id',ORTHOLOGY_FIELDS) if direct is not None else None,
       'sources':{'candidates':CANDIDATE_FILE+' / '+CANDIDATE_SHEET,
        'domains':CDD_FILE,
        'motifs':SPECIFIC+' / context_filtered.tsv',
        'orthology':DIRECT_FILE+' / Direct_orthologues',
        'topology':TOPOLOGY_FILE+' / Topology_predictions'}}
 
-def candidate_map_html(html,payload,*,app_url='',focus_candidate=''):
+def strip_candidate_profiles(html):
+    """Remove a prebuilt dossier payload before refreshing the map."""
+    return re.sub(re.escape(START)+r'.*?'+re.escape(END),'',html,flags=re.S)
+
+
+def candidate_map_html(html,payload,*,app_url='',focus_candidate='',connected_only=False):
     """Idempotent overlay; preserve the authored map's nodes and edge evidence."""
-    html=re.sub(re.escape(START)+r'.*?'+re.escape(END),'',html,flags=re.S)
+    html=strip_candidate_profiles(html)
     html=_repair_pointer_selection(html)
-    config={'app_url':app_url,'focus_candidate':focus_candidate}
+    config={'app_url':app_url,'focus_candidate':focus_candidate,'connected_only':connected_only}
     from scientific_text import owned_assets
     block=START+_STYLE+'<script>'+browser_script()+'</script>'+_SCRIPT.replace('__PROFILES__',json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<','\\u003c')).replace('__CONFIG__',json.dumps(config,ensure_ascii=False).replace('<','\\u003c'))+owned_assets()+END
     return html.replace('</body>',block+'</body>',1)
@@ -165,13 +170,18 @@ _SCRIPT=r'''
 const atlasProfiles=__PROFILES__;
 const atlasProfileConfig=__CONFIG__;
 const atlasProfileIndex=new Map(atlasProfiles.candidates.map(values=>{const record=Object.fromEntries(atlasProfiles.fields.map((key,i)=>[key,values[i]]));return [record.sequence_id,record]}));
+const atlasProfilesByFamily=new Map();
+for(const record of atlasProfileIndex.values()){
+ if(!atlasProfilesByFamily.has(record.family))atlasProfilesByFamily.set(record.family,[]);
+ atlasProfilesByFamily.get(record.family).push(record);
+}
 let atlasCandidateId='';
 let atlasLastContextKey='';
 function atlasElement(tag,text,parent){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text??'');if(parent)parent.appendChild(e);return e}
 function atlasTextValue(value){return value===null||value===undefined||value===''?'No additional information present in the current library':String(value)}
 function atlasLabel(key){return ({stage1_family_hypothesis:'Stage-1 hypothesis (not family membership)',sequence_id:'Protein accession',candidate_annotation:'Protein annotation',architecture:'Pfam architecture',orthogroup:'Orthogroup',orthology_scope:'Evolutionary scope','DeepLoc_2.1':'Localization',DeepTMHMM:'Transmembrane topology','SignalP.v6.0':'Signal peptide',total_score_0_10:'Integrated evidence score (0–10)',domain_score_0_4:'Domain score (0–4)',orthology_score_0_3:'Benchmark-adjusted orthology score (0–3)',motif_score_0_2:'Motif score (0–2)',localization_score_0_1:'Localization score (0–1)'})[key]||key.replaceAll('_',' ')}
 function atlasKeyValues(parent,record,fields){const table=atlasElement('table',undefined,parent);for(const key of fields){const row=atlasElement('tr',undefined,table);atlasElement('th',atlasLabel(key),row);atlasElement('td',atlasTextValue(record[key]),row)}}
-function atlasEvidenceTable(parent,section,id,title){const details=atlasElement('details',undefined,parent);const rows=section.rows[id]||[];atlasElement('summary',title+' ('+rows.length+')',details);
+function atlasEvidenceTable(parent,section,id,title){if(!section)return;const details=atlasElement('details',undefined,parent);const rows=section.rows[id]||[];atlasElement('summary',title+' ('+rows.length+')',details);
  if(!rows.length){atlasElement('p','No additional information present in the current library. To be updated when additional information is available.',details);return}
  const scroller=atlasElement('div',undefined,details);scroller.className='atlas-scroll';const table=atlasElement('table',undefined,scroller),head=atlasElement('tr',undefined,table);
  section.fields.forEach(key=>atlasElement('th',atlasLabel(key),head));for(const record of rows){const tr=atlasElement('tr',undefined,table);record.forEach(value=>atlasElement('td',atlasTextValue(value),tr))}
@@ -183,7 +193,7 @@ function atlasLiterature(record){
  return [...direct,...(evidence.family_links?.[record.family]||[]).filter(link=>!ids.has(link.reference_id))];
 }
 function atlasCandidateEvidence(id){const record=atlasProfileIndex.get(id);if(!record)return null;
- const rows=section=>(section.rows[id]||[]).map(values=>Object.fromEntries(section.fields.map((field,index)=>[field,values[index]])));
+ const rows=section=>section&&(section.rows[id]||[]).map(values=>Object.fromEntries(section.fields.map((field,index)=>[field,values[index]])));
  const links=atlasLiterature(record),references=Object.fromEntries(links.map(link=>[link.reference_id,atlasProfiles.literature.references[link.reference_id]]));
  return {candidate:record,domains:rows(atlasProfiles.domains),motifs:rows(atlasProfiles.motifs),orthologues:rows(atlasProfiles.orthology),sources:atlasProfiles.sources,literature:{links,references}};
 }
@@ -209,7 +219,7 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
  atlasEvidenceTable(parent,atlasProfiles.domains,id,'CDD domain hits');atlasEvidenceTable(parent,atlasProfiles.motifs,id,'Motif context evidence');atlasEvidenceTable(parent,atlasProfiles.orthology,id,'Reference orthologues');
  atlasElement('small','Profile sources: '+Object.values(atlasProfiles.sources).join(' · '),parent)
 }
-function atlasFamilyRecords(family){const o=settings();return [...atlasProfileIndex.values()].filter(p=>p.family===family&&(o.species==='all'||p.species===o.species)&&(o.grade==='all'||o.grade==='AB'&&['A','B'].includes(p.grade)||p.grade===o.grade))}
+function atlasFamilyRecords(family){const o=settings();return (atlasProfilesByFamily.get(family)||[]).filter(p=>(o.species==='all'||p.species===o.species)&&(o.grade==='all'||o.grade==='AB'&&['A','B'].includes(p.grade)||p.grade===o.grade))}
 function atlasGradeCounts(records){return Object.fromEntries(['A','B','C','D','Ungraded'].map(grade=>[grade,records.filter(p=>p.grade===grade).length]))}
 function atlasFamilyProfiles(family){const panel=document.getElementById('sidebar');if(!panel)return;const records=atlasFamilyRecords(family),grades=atlasGradeCounts(records);
  const headings=[...panel.querySelectorAll('h3')],old=headings.find(h=>h.textContent==='Candidate protein accessions');if(old){while(old.nextSibling)old.nextSibling.remove();old.remove()}
@@ -331,7 +341,11 @@ const atlasGlobalLabel=atlasElement('label','Locate a candidate',atlasBar);atlas
 const atlasGlobalSearch=atlasElement('input',undefined,atlasBar);atlasGlobalSearch.id='atlas-profile-search';atlasGlobalSearch.setAttribute('list','atlas-profile-options');atlasGlobalSearch.placeholder='Protein ID, annotation, family or orthogroup';
 atlasGlobalSearch.setAttribute('aria-label','Locate a candidate by protein ID, annotation, family or orthogroup');
 const atlasOptions=atlasElement('datalist',undefined,atlasBar);atlasOptions.id='atlas-profile-options';
-for(const p of atlasProfileIndex.values()){const option=atlasElement('option',undefined,atlasOptions);option.value=p.sequence_id;option.label=[p.candidate_annotation,p.species,p.family,p.orthogroup].join(' · ')}
+atlasGlobalSearch.addEventListener('focus',()=>{
+ const suggestions=document.createDocumentFragment();
+ for(const p of atlasProfileIndex.values()){const option=atlasElement('option',undefined,suggestions);option.value=p.sequence_id;option.label=[p.candidate_annotation,p.species,p.family,p.orthogroup].join(' · ')}
+ atlasOptions.append(suggestions);
+},{once:true});
 const atlasLocate=atlasElement('button','Locate protein',atlasBar);const atlasStatus=atlasElement('span','Select an identifier to highlight its family and open the candidate profile.',atlasBar);atlasStatus.id='atlas-profile-status';atlasStatus.setAttribute('role','status');
 const atlasFontLabel=atlasElement('label','Node labels',atlasBar);atlasFontLabel.htmlFor='atlas-node-font';const atlasNodeFont=atlasElement('input',undefined,atlasBar);atlasNodeFont.type='range';atlasNodeFont.id='atlas-node-font';atlasNodeFont.min='12';atlasNodeFont.max='18';atlasNodeFont.value='15';atlasNodeFont.setAttribute('aria-label','Network node label size');atlasNodeFont.oninput=atlasFitNodeLabels;
 
@@ -358,6 +372,7 @@ if(atlasNetworkToggles&&typeof filteredData==='function'){
  const label=atlasElement('label',undefined,atlasNetworkToggles);
  atlasConnectedOnly=atlasElement('input',undefined,label);
  atlasConnectedOnly.type='checkbox';atlasConnectedOnly.id='atlas-connected-only';
+ atlasConnectedOnly.checked=atlasProfileConfig.connected_only;
  label.append(' Show connected nodes only');
  atlasConnectivityMessage=atlasElement('p');atlasConnectivityMessage.className='atlas-connectivity-message';
  atlasConnectivityMessage.setAttribute('role','status');atlasConnectivityMessage.hidden=true;
@@ -379,9 +394,13 @@ if(atlasNetworkToggles&&typeof filteredData==='function'){
  };
  atlasConnectedOnly.onchange=()=>{needsFit=true;draw()};
 }
-atlasActivateNodes();
 const atlasFitButton=document.getElementById('reset'),atlasToolButtons=document.querySelector('.toolbuttons');if(atlasFitButton&&atlasToolButtons){atlasFitButton.textContent='Fit all';atlasFitButton.onclick=()=>{atlasReadingView=false;fitView()};const read=atlasElement('button','Read labels',atlasToolButtons);read.className='btn';read.title='Readable labels: drag the canvas to pan. Fit all shows the complete network.';read.onclick=()=>{atlasReadingView=true;atlasReadLabels()};atlasReadLabels()}
 window.addEventListener('resize',()=>{if(atlasReadingView)atlasReadLabels()});
-if(atlasProfileConfig.focus_candidate)window.atlasSelectCandidate(atlasProfileConfig.focus_candidate);
+if(atlasConnectedOnly?.checked){needsFit=true;draw()}else atlasActivateNodes();
+if(atlasProfileConfig.focus_candidate&&!window.atlasSelectCandidate(atlasProfileConfig.focus_candidate)&&atlasConnectedOnly?.checked){
+ atlasConnectedOnly.checked=false;
+ needsFit=true;
+ window.atlasSelectCandidate(atlasProfileConfig.focus_candidate);
+}
 </script>
 '''

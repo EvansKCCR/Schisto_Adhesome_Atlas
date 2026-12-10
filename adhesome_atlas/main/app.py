@@ -16,7 +16,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from atlas_styles import apply_style,introduction_hero
-from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_books,load_sequences,dossier_evidence,catalogue_motifs,with_motif_context,
+from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_sequences,dossier_evidence,catalogue_motifs,with_motif_context,
                   optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
                   annotate_motif_sites,remove_absence_flags)
 from atlas_paths import compressed_path,consensus_root,read_text_asset
@@ -31,9 +31,9 @@ from linked_explorer import linked_explorer_html
 from simulator import simulator_html,SIMULATOR_FILE,SimulatorAssetsError
 from feedback import feedback_panel
 from branding import identity_banner,creator_credit
-from candidate_profiles import profile_payload,candidate_map_html,atlas_url
+from candidate_profiles import profile_payload,candidate_map_html,atlas_url,strip_candidate_profiles
 from research_priorities import apply_target_route
-from library_refresh import refresh_family_html
+from library_refresh import map_family_ids,refresh_family_html
 from source_watch import reconcile_selections,watch_sources
 from functional_categories import (DEFAULT_NETWORK_CONFIDENCE,NETWORK_CONFIDENCE_LEVELS,
                                    candidate_classification_bases,candidate_confidence_levels)
@@ -74,9 +74,22 @@ requested_view=st.query_params.get('view','')
 apply_target_route(all_candidates,st.query_params,st.session_state)
 app_url=st.context.url or ''
 
-@st.cache_data(show_spinner='Connecting candidate evidence profiles…',max_entries=1)
-def cached_profiles(signature,_candidates,_motifs,_literature):
-    return profile_payload(_candidates,load_books(ROOT),_motifs,literature=_literature)
+@st.cache_data(show_spinner='Preparing connected adhesome families…',max_entries=4)
+def cached_hypothesis(signature,path,include_unconnected,requested_family,_candidates,_literature):
+    template=strip_candidate_profiles(read_text_asset(path))
+    html=refresh_family_html(template,_candidates,ROOT,_literature,
+        connected_only=not include_unconnected,include_family=requested_family,compact=True)
+    scoped=_candidates[_candidates.family.isin(map_family_ids(html))]
+    labels=scoped.set_index('sequence_id').display_annotation.to_dict()
+    profiles=profile_payload(scoped,literature=_literature)
+    simulator=consensus_root(ROOT)/Path(SIMULATOR_FILE).name
+    simulation=None
+    if simulator.is_file():
+        try:
+            simulation=simulator_html(simulator,scoped,_literature)
+        except (FileNotFoundError,SimulatorAssetsError):
+            logging.getLogger(__name__).exception('Could not load the linked simulator.')
+    return html,labels,profiles,simulation
 
 
 @st.cache_data(show_spinner='Reading candidate domain and orthology records…',max_entries=8)
@@ -323,12 +336,14 @@ if page=='Introduction':
 elif page==HYPOTHESIS_PAGE:
     st.header('Interactive integrin-adhesome hypothesis')
     st.caption('Explore candidate families, their recorded connections and evidence profiles, then inspect the linked downstream simulation.')
-    labels=network_candidates.set_index('sequence_id').display_annotation.to_dict()
-    choices=['']+sorted(labels)
-    if st.session_state.get('map_candidate') not in choices:
-        st.session_state['map_candidate']=''
+    include_unconnected=st.checkbox('Include unconnected families',key='map_include_unconnected',
+                                    help='Load candidate profiles for families without recorded connections in the selected catalogue.')
+    network_dir=consensus_root(ROOT)
+    paths=[compressed_path(network_dir/name) for name in ['Schistosome_adhesome_interactive.html','Schistosome_adhesome_rebuilt.html']]
+    path=next((source for source in paths if source.is_file()),None)
+    in_scope=network_candidates[network_candidates.sequence_id.eq(requested_protein)]
     requested_rows=all_candidates.sequence_id.eq(requested_protein)
-    if requested_rows.any() and requested_protein not in labels:
+    if requested_rows.any() and in_scope.empty:
         requested_tier=confidence_levels[requested_rows].iloc[0]
         requested_basis=classification_bases[requested_rows].iloc[0]
         st.info(f'The requested candidate has {requested_tier} classification confidence and is outside the current selection.')
@@ -337,39 +352,37 @@ elif page==HYPOTHESIS_PAGE:
             if bases:st.session_state['network_classification_basis']=list(dict.fromkeys([*bases,requested_basis]))
             st.session_state['map_candidate']=requested_protein
         st.button('Include this candidate on the map',on_click=include_requested_candidate)
-    with st.expander('Locate a candidate by accession',expanded=False):
-        focus=st.selectbox('Locate a candidate on the map',choices,key='map_candidate',
-            format_func=lambda key:'Browse families and candidate profiles' if not key else key+' · '+labels[key],
-            disabled=network_candidates.empty)
-    st.markdown('<span id="hypothesis-workspace"></span>',unsafe_allow_html=True)
-    network_dir=consensus_root(ROOT)
-    paths=[compressed_path(network_dir/name) for name in ['Schistosome_adhesome_interactive.html','Schistosome_adhesome_rebuilt.html']]
-    path=next((source for source in paths if source.is_file()),None)
     if network_candidates.empty:
         st.info('No candidates match the selected classification and basis.')
     elif path:
-        html=refresh_family_html(read_text_asset(path),network_candidates,ROOT,literature)
-        motifs=cached_motifs(loaded_signature,all_candidates)
         profile_scope=(loaded_signature,SCHEMA_VERSION,tuple(confidence),tuple(bases))
-        profiles=cached_profiles(profile_scope,network_candidates,motifs,literature)
-        html=candidate_map_html(html,profiles,app_url=app_url,focus_candidate=focus)
+        requested_family=in_scope.family.iloc[0] if not in_scope.empty else ''
+        html,labels,profiles,simulation=cached_hypothesis(profile_scope,path,include_unconnected,requested_family,
+                                                          network_candidates,literature)
+        if requested_protein in labels and st.session_state.get('map_requested_accession')!=requested_protein:
+            st.session_state['map_candidate']=requested_protein
+        st.session_state['map_requested_accession']=requested_protein
+        choices=['']+sorted(labels)
+        if st.session_state.get('map_candidate') not in choices:
+            st.session_state['map_candidate']=''
+        with st.expander('Locate a candidate by accession',expanded=False):
+            focus=st.selectbox('Locate a candidate on the map',choices,key='map_candidate',
+                format_func=lambda key:'Browse families and candidate profiles' if not key else key+' · '+labels[key],
+                disabled=not labels)
+        if not labels:
+            st.info('No families have recorded connections in this selection. Include unconnected families to browse their profiles.')
+        st.markdown('<span id="hypothesis-workspace"></span>',unsafe_allow_html=True)
+        html=candidate_map_html(html,profiles,app_url=app_url,focus_candidate=focus,connected_only=not include_unconnected)
         html=html.replace('</head>','<style>svg text{fill:#000!important;font-family:Arial,sans-serif}</style></head>')
-        sim=network_dir/Path(SIMULATOR_FILE).name
-        linked_simulator=False
-        if sim.exists():
-            try:
-                simulation=simulator_html(sim,network_candidates,literature)
-            except (FileNotFoundError,SimulatorAssetsError):
-                logging.getLogger(__name__).exception('Could not load the linked simulator.')
-                st.info('The simulator bundle needs an update. The candidate map and literature evidence are available below.')
-            else:
-                html=linked_explorer_html(html,simulation,network_candidates.family.unique())
-                linked_simulator=True
+        if simulation:
+            family_index=profiles['fields'].index('family')
+            html=linked_explorer_html(html,simulation,{row[family_index] for row in profiles['candidates']})
+        elif (network_dir/Path(SIMULATOR_FILE).name).exists():
+            st.info('The simulator bundle needs an update. The candidate map and literature evidence are available below.')
         st.iframe(html,height=980)
-        label='Download interactive map and linked simulator' if linked_simulator else 'Download interactive map'
-        st.download_button(label,html,'Schisto_Adhesome_interactive.html','text/html')
-        if linked_simulator:
-            st.caption('Click any node to explore its linked candidates, then simulate the selected candidate and highlighted path. The profile remains visible beside the simulation; the search box is optional. Simulator weights are conceptual parameters.')
+        label='Download interactive map and linked simulator' if simulation else 'Download interactive map'
+        st.download_button(label,html,'Schisto_Adhesome_interactive.html','text/html',on_click='ignore')
+        st.caption('Select a family to see candidate annotations and recorded connections. Open a Protein dossier for the full domain, motif and orthology tables.')
     else:st.info('No interactive map is present in the current network library.')
     st.subheader('Build an evidence-stratified schistosome adhesome hypothesis')
     st.write('Use Interactions to choose species, grades and families, construct the orthogroup consensus graph, and download membership, reference-edge evidence, centrality and provenance.')
