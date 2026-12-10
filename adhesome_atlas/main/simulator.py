@@ -14,10 +14,14 @@ from atlas_paths import compressed_path
 
 SIMULATOR_FILE = 'adhesome_network/schistosome_integrin_adhesome_hypothesis_simulator.html'
 INVENTORY_MARKER = 'const atlasInventory = {};'
-TOPOLOGY_MARKER = 'const atlasTopology = {};'
 FAMILIES = ('integrin_alpha', 'integrin_beta', 'talin', 'vinculin', 'FAK', 'Src')
-PAIRS = [('IT','integrin_beta','talin',.85),('TV','talin','vinculin',.30),
-         ('IV','integrin_beta','vinculin',.05)]
+# Each template maps only to the existing transition describing that interaction.
+TRANSITION_TEMPLATES = {
+    'ET001': 'integrinAvailability', 'ET002': 'IT', 'ET003': 'kindlinProbability',
+    'ET004': 'TV', 'ET005': 'actinProbability', 'ET007': 'pinchProbability',
+    'ET008': 'parvinProbability', 'ET009': 'bridgeGate', 'ET010': 'ilkProbability',
+    'ET012': 'fakGate', 'ET013': 'paxillinProbability', 'ET086': 'ligand',
+}
 SPECIES = {
     'sb': 'Schistosoma bovis',
     'sc': 'Schistosoma curassoni',
@@ -95,25 +99,63 @@ def refresh_simulator_assets(html,adhesome,literature):
     return html
 
 
+def simulation_evidence(root, adhesome):
+    """Load the audited endpoints in the current atlas candidate scope."""
+    from atlas_paths import WEIGHTED_LIBRARY
+    from evidence_weighted import (NODE_FILE,EDGE_FILE,SOURCE,TARGET,CURRENT_EDGE_SCORE,CURRENT_EDGE_COVERAGE,
+                                   read_evidence_csv,validate_score_columns,protein_mask)
+    folder=root/WEIGHTED_LIBRARY
+    if not all((folder/name).is_file() for name in (NODE_FILE,EDGE_FILE)):
+        return {}
+    try:
+        edges=read_evidence_csv(folder/EDGE_FILE)
+        if not {CURRENT_EDGE_SCORE,CURRENT_EDGE_COVERAGE}<=set(edges):
+            return {}
+        nodes=read_evidence_csv(folder/NODE_FILE)
+        if nodes.protein_id.duplicated().any() or edges.Edge_ID.duplicated().any():
+            raise ValueError('Node and edge IDs must be unique.')
+        validate_score_columns(edges,{CURRENT_EDGE_SCORE:100,CURRENT_EDGE_COVERAGE:1})
+        catalogue=adhesome.drop_duplicates('sequence_id').set_index('sequence_id')
+        proteins=protein_mask(nodes)
+        allowed=~proteins | (nodes.protein_id.isin(catalogue.index) &
+            nodes.putative_audited_family.map(family_key).eq(nodes.protein_id.map(catalogue.family).map(family_key)))
+        node_species=nodes.set_index('protein_id').Species
+        if any(not edges[key].map(node_species).eq(edges.Species).all() for key in (SOURCE,TARGET)):
+            raise ValueError('Weighted edge endpoints must resolve within their reported species.')
+        allowed_ids=set(nodes.loc[allowed,'protein_id'])
+        edges=edges[edges.Template_ID.isin(TRANSITION_TEMPLATES)&edges[SOURCE].isin(allowed_ids)&
+                    edges[TARGET].isin(allowed_ids)&~edges.Edge_confidence.str.contains('not network-ready',case=False,regex=False)]
+    except (OSError,ValueError,KeyError) as error:
+        raise SimulatorAssetsError(f'Could not reconcile simulator evidence: {error}') from error
+    records={}
+    fields=['Template_ID','Species','Edge_ID',SOURCE,TARGET,CURRENT_EDGE_SCORE,CURRENT_EDGE_COVERAGE]
+    for template,species,edge,a,b,score,coverage in edges[fields].itertuples(index=False,name=None):
+        records.setdefault(TRANSITION_TEMPLATES[template],[]).append({
+            'species':species,'edge_id':edge,'sequence_ids':[a,b],
+            'score':float(score) if pd.notna(score) else None,
+            'coverage':float(coverage) if pd.notna(coverage) else None,
+        })
+    return records
+
+
 def simulator_html(path,adhesome,literature=None):
-    """Use current inventory and explicit conceptual weights, never removed STRING data."""
+    """Use the current inventory and scoped endpoint evidence in the simulator bundle."""
     html=path.read_text(encoding='utf-8')
     if literature:
         html=refresh_simulator_assets(html,adhesome,literature)
     inventory=json.dumps(supported_inventory(adhesome),ensure_ascii=False).replace('<','\\u003c')
     html=re.sub(r'const atlasInventory = \{[^\n]*\};',lambda _: 'const atlasInventory = '+inventory+';',html,count=1)
     html=re.sub(r'speciesLabels=\{.*?\}(?=,pairs=)',lambda _: 'speciesLabels='+json.dumps({'pan':'Pan-schistosome',**SPECIES}),html,count=1)
-    # The simulator retains its documented conceptual defaults. Reference row counts
-    # and interaction types are not affinities or recruitment probabilities.
-    html=html.replace(TOPOLOGY_MARKER,'const atlasTopology = {};')
     options="<option value='pan'>Pan-schistosome</option>"+''.join("<option value='"+key+"'>"+escape(name)+"</option>" for key,name in SPECIES.items())
     html=re.sub(r"(<select id=['\"]species['\"]>).*?(</select>)",lambda m:m[1]+options+m[2],html,count=1,flags=re.S)
     root=next((parent for parent in path.resolve().parents if (parent/'orthology').is_dir()),path.parent.parent)
+    topology=json.dumps(simulation_evidence(root,adhesome),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    html=re.sub(r'const atlasTopology = \{[^\n]*\};',lambda _: 'const atlasTopology = '+topology+';',html,count=1)
     source=compressed_path(root/'orthology/adhesome_candidates_list/direct_orthologues.tsv')
     if source.exists():
         refs=sorted(pd.read_csv(source,sep='\t',usecols=['reference_species']).reference_species.dropna().unique())
         html=re.sub(r"(<select id=['\"]referenceSpecies['\"]>).*?(</select>)",lambda m:m[1]+''.join('<option'+(' selected' if name=='Homo sapiens' else '')+'>'+escape(name)+'</option>' for name in refs)+m[2],html,count=1,flags=re.S)
-    html=html.replace('Mapped STRING + explicit fallbacks','Conceptual baseline weights')
+    html=html.replace('Mapped STRING + explicit fallbacks','Atlas endpoint evidence')
     html=html.replace('STRING confidence supplies editable topology weights','Editable conceptual assumptions supply topology weights')
     html=html.replace('No mapped association','No binding-weight measurement in the current library')
     html=html.replace('Mapped STRING confidence','Conceptual recruitment weight')

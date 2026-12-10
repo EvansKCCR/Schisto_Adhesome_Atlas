@@ -16,7 +16,8 @@ from functional_categories import CURATED_CLASSIFICATION
 from orthogroup_profile import (CANDIDATE_CLASS, CLASS_SOURCE, GROUP_CLASS, OTHER_TAXA, PROFILE_CLASS,
     TAXON_COLORS, combined_restriction, restriction_class)
 from library_refresh import family_key
-from weighted_blueprint import BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,blueprint_figure,parse_blueprint
+from weighted_blueprint import (BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,EDGE_COLORS,EDGE_CLASS_MODE,
+    EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH,add_support_colorbar,support_color,blueprint_figure,parse_blueprint)
 
 NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
 EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
@@ -118,7 +119,6 @@ TIER_LAYER = {'Adhesome-associated extracellular remodelers':'Extracellular inte
               'Specialized downstream branch':'Specialized downstream branches',
               **{layer:layer for layer in LAYERS}}
 COLORS = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0','#555e68']
-EDGE_COLORS = {'E1':'#14644c','E2':'#574696','E3':'#ab611e','E4':'#999ba4'}
 ROLE_LABELS = {'ZASP_LIKE':'ZASP52-like','SOS':'SOS-like','GRB2':'Grb2','SHC':'Shc'}
 
 
@@ -304,7 +304,7 @@ def graph_metrics(nodes, edges):
     })
 
 
-def network_plot(nodes,edges,focus,*,taxonomic=False):
+def network_plot(nodes,edges,focus,*,taxonomic=False,edge_mode=EDGE_CLASS_MODE):
     fig = go.Figure()
     score_column,ceiling = node_score_scale(nodes)
     edge_score,edge_ceiling=edge_score_scale(edges)
@@ -326,20 +326,37 @@ def network_plot(nodes,edges,focus,*,taxonomic=False):
         edge_group='Endpoint restriction'
         edges=edges.assign(**{edge_group:[combined_restriction((classes.get(a,OTHER_TAXA),classes.get(b,OTHER_TAXA)))
                                           for a,b in zip(edges[SOURCE],edges[TARGET])]})
-    for kind, group in edges.groupby(edge_group):
-        xs,ys = [],[]
-        color = TAXON_COLORS[kind] if taxonomic else EDGE_COLORS.get(kind,'#777')
+    score_style=edge_mode in (EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH) and CURRENT_EDGE_SCORE in edges
+    color_scores=score_style and edge_mode==EDGE_SCORE_COLOR
+    # Plotly assigns line styles by trace. Group score styles in 5-point increments.
+    if score_style:
+        buckets=(edges[CURRENT_EDGE_SCORE]/5).round()*5
+        edges=edges.assign(_score_bucket=buckets.fillna(-1))
+        groups=edges.groupby([edge_group,'_score_bucket'],sort=False)
+    else:
+        groups=(((kind,-1),group) for kind,group in edges.groupby(edge_group))
+    legend_classes=set()
+    for (kind,bucket),group in groups:
+        xs,ys=[],[]
+        color=TAXON_COLORS[kind] if taxonomic else EDGE_COLORS.get(kind,'#777')
+        if color_scores:color=support_color(None if bucket<0 else float(bucket))
+        width=2.2 if taxonomic and kind!=OTHER_TAXA else 1.3
+        if score_style and not color_scores:width=.8 if bucket<0 else 1+3*bucket/100
+        dash='dot' if score_style and bucket<0 else 'solid'
         for a,b,weight in group[[SOURCE,TARGET,edge_score]].itertuples(index=False,name=None):
-            x,y = positions[a]; tx,ty = positions[b]
+            x,y=positions[a]; tx,ty=positions[b]
             xs.extend([x,tx,None]);ys.extend([y,ty,None])
             if focus in (a,b) and a!=b:
+                arrow_width=width if score_style else 1+100*float(weight)/(45*edge_ceiling) if pd.notna(weight) and weight!='' else 1
                 fig.add_annotation(x=tx,y=ty,ax=x,ay=y,xref='x',yref='y',axref='x',ayref='y',
-                                   text='',showarrow=True,arrowhead=2,arrowcolor=color,
-                                   arrowwidth=1+100*float(weight)/(45*edge_ceiling) if pd.notna(weight) and weight!='' else 1,
+                                   text='',showarrow=True,arrowhead=2,arrowcolor=color,arrowwidth=arrow_width,
                                    standoff=7,startstandoff=6)
-        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,showlegend=not taxonomic,
-                                 line={'width':2.2 if taxonomic and kind!=OTHER_TAXA else 1.3,'color':color},
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode='lines',name=kind,legendgroup=kind,
+                                 showlegend=not taxonomic and not color_scores and kind not in legend_classes,
+                                 line={'width':width,'color':color,'dash':dash},
                                  opacity=.28 if focus else .78 if taxonomic and kind!=OTHER_TAXA else .55,hoverinfo='skip'))
+        legend_classes.add(kind)
+    if color_scores:add_support_colorbar(fig)
     for level,layer in enumerate(LAYERS,1):
         group = nodes[nodes['Blueprint layer'].eq(layer)]
         if group.empty:
@@ -414,7 +431,7 @@ def feature_motif_loci(features):
     return pd.DataFrame(rows)
 
 
-def weighted_overlay(layers, concepts, routes, members, nodes, edges, *, include_isolates=False):
+def weighted_overlay(layers, concepts, routes, members, nodes, edges, *, include_isolates=False, route_styles=None):
     """Group existing candidate edges by displayed role while retaining their exact records."""
     aliases={role:key for key in concepts for role in ROLE_GROUPS.get(key,'').split()}
     endpoint_ids=set(edges[SOURCE])|set(edges[TARGET])
@@ -449,6 +466,10 @@ def weighted_overlay(layers, concepts, routes, members, nodes, edges, *, include
         combined=pd.concat(groups,ignore_index=True)
         counts=combined['Evidence class'].value_counts()
         summaries[route]=(len(combined),', '.join(f'{grade}: {counts[grade]}' for grade in EVIDENCE_CLASSES if grade in counts))
+        if route_styles is not None:
+            grade=max(counts.index,key=lambda name:(counts[name],name))
+            mean=combined[CURRENT_EDGE_SCORE].mean() if CURRENT_EDGE_SCORE in combined else None
+            route_styles[route]=(grade,float(mean) if pd.notna(mean) else None)
     return summaries,projected
 
 
@@ -488,10 +509,10 @@ def blueprint_panel(source,nodes,app_url,links=None):
     if 'Functional branch' in nodes:
         roles.update({key:nodes[nodes['Functional branch'].eq(branch)&protein_mask(nodes)]
                       for key,branch in BRANCH_GROUPS.items() if key in concepts})
-    summaries={}; projected=None
+    summaries={}; projected=None; route_styles={}
     if links is not None and st.toggle('Show current weighted evidence',value=True,key='weighted_blueprint_overlay'):
         include_isolates=st.checkbox('Show roles without selected links',key='weighted_blueprint_isolates')
-        summaries,projected=weighted_overlay(layers,concepts,routes,roles,nodes,links,include_isolates=include_isolates)
+        summaries,projected=weighted_overlay(layers,concepts,routes,roles,nodes,links,include_isolates=include_isolates,route_styles=route_styles)
         st.caption('Dotted links group weighted records under the active filters. Selecting a role reveals its reported links. '
                    'Phenotype paths follow the prototype’s directional routes.')
     label=lambda key:concepts[key][1].replace('<br/>',' ')
@@ -504,7 +525,13 @@ def blueprint_panel(source,nodes,app_url,links=None):
                       format_func=lambda value:label(value) if value else 'All blueprint nodes')
     downstream=b.checkbox('Include downstream routes',value=True,key='weighted_blueprint_downstream',
                           disabled=focus in outputs)
-    color_by=st.radio('Blueprint colors',['Phenotype paths','Taxonomic restriction'],horizontal=True,key='weighted_blueprint_colors')
+    modes=[EDGE_CLASS_MODE,'Phenotype paths','Taxonomic restriction']
+    if links is not None and CURRENT_EDGE_SCORE in links:modes.extend([EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH])
+    color_by=st.radio('Blueprint colors',modes,horizontal=True,key='weighted_blueprint_colors')
+    if route_styles and color_by in (EDGE_CLASS_MODE,EDGE_SCORE_WIDTH):
+        st.caption('Grouped links use the most frequent evidence class. Ties use the lower confidence class.')
+    if route_styles and color_by in (EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH):
+        st.caption('Grouped links use mean endpoint support across scored records in the selected scope.')
     taxon_counts=None
     if color_by=='Taxonomic restriction':
         taxon_counts={}
@@ -515,7 +542,7 @@ def blueprint_panel(source,nodes,app_url,links=None):
             if classes:taxon_counts[role]=classes
         st.caption('Colored nodes contain restricted candidates in scope. Colored paths follow downstream blueprint routes from those nodes. Purple marks paths shared by both classes or nodes containing both.')
         if not taxon_counts:st.info('No restricted candidates map to blueprint nodes in the current selection.')
-    elif outputs:
+    elif outputs and (color_by=='Phenotype paths' or not route_styles):
         st.caption('Select a node to trace downstream outputs in their key colors. '
                    'Select a cellular output to trace the upstream routes that feed into it.')
     counts={role:int(protein_mask(frame).sum()) for role,frame in roles.items()}
@@ -525,7 +552,8 @@ def blueprint_panel(source,nodes,app_url,links=None):
         selected=points[-1].get('customdata') if points else None
         if isinstance(selected,str) and selected in concepts:st.session_state[key]=selected
     plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts,
-                 weighted_routes=summaries,entity_counts=entities,hypothesis_routes=prototype_routes),width='stretch',
+                 weighted_routes=summaries,entity_counts=entities,hypothesis_routes=prototype_routes,
+                 edge_mode=color_by,route_styles=route_styles),width='stretch',
                  key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
     with st.expander('Anchor submodules and candidate coverage'):
         for anchor,members in anchors.items():
@@ -666,8 +694,11 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         else:st.info('The Mermaid blueprint is unavailable in the current network library.')
         return
     taxonomic=False
+    colors=EDGE_CLASS_MODE
     if section=='Candidate-pair network':
-        colors=st.radio('Candidate network colors',['Evidence class','Taxonomic restriction'],horizontal=True,key='weighted_pair_colors')
+        modes=[EDGE_CLASS_MODE,'Taxonomic restriction']
+        if CURRENT_EDGE_SCORE in links:modes.extend([EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH])
+        colors=st.radio('Candidate network colors',modes,horizontal=True,key='weighted_pair_colors')
         taxonomic=colors=='Taxonomic restriction'
         if taxonomic:
             st.caption('An edge uses the restricted class present at its endpoints. Purple connects candidates in different restricted classes.')
@@ -684,8 +715,11 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
                                       if pd.notna(value) and value) for row in nodes.itertuples(index=False)}
     focus = st.selectbox('Inspect a candidate or pathway entity', ['']+list(labels),format_func=lambda pid:labels[pid] if pid else 'All visible nodes')
     if section=='Candidate-pair network':
-        if reconciled_scoring:st.caption('Focused edge widths use endpoint support. Arrows follow template endpoint order.')
-        plotly_chart(network_plot(nodes,links,focus,taxonomic=taxonomic),width='stretch')
+        if colors in (EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH):
+            st.caption('Endpoint support uses a 0–100 scale. Dotted edges are unassessed. Arrows follow template endpoint order.')
+        elif reconciled_scoring:
+            st.caption('Focused edge widths use endpoint support. Arrows follow template endpoint order.')
+        plotly_chart(network_plot(nodes,links,focus,taxonomic=taxonomic,edge_mode=colors),width='stretch')
     elif section=='Centrality and clustering':
         st.caption('Directed centrality follows template endpoint order and uses hop distances. Strength sums available edge weights on a 0–100 scale. '
                    'Communities use modularity on the undirected topology.')

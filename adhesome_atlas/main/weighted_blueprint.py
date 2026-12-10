@@ -5,6 +5,7 @@ from textwrap import wrap
 
 import networkx as nx
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 from orthogroup_profile import OTHER_TAXA, RESTRICTION_COLORS, combined_restriction
 
 
@@ -14,6 +15,26 @@ PALETTE = ['#94672b','#26779b','#6238a1','#20816b','#b85e48','#ad3879','#526ca0'
 PHENOTYPE_LAYER = 'L8'
 PHENOTYPE_PALETTE = ['#1768ac','#bd541a','#007a5a','#7846a5','#856300','#ab356a']
 NEUTRAL_ROUTE_COLOR = '#656d7a'
+EDGE_COLORS = {'E1':'#14644c','E2':'#574696','E3':'#ab611e','E4':'#999ba4'}
+EDGE_CLASS_MODE = 'Evidence class'
+EDGE_SCORE_COLOR = 'Endpoint support · color'
+EDGE_SCORE_WIDTH = 'Endpoint support · thickness'
+EDGE_SCORE_SCALE = 'Viridis'
+UNASSESSED_EDGE = '#a4aab5'
+
+
+def support_color(score):
+    return UNASSESSED_EDGE if score is None else sample_colorscale(EDGE_SCORE_SCALE,[score/100])[0]
+
+
+def add_support_colorbar(fig):
+    fig.add_trace(go.Scatter(x=[None,None],y=[None,None],mode='markers',showlegend=False,hoverinfo='skip',
+                             marker={'color':[0,100],'colorscale':EDGE_SCORE_SCALE,'cmin':0,'cmax':100,
+                                     'showscale':True,'colorbar':{'title':'Endpoint support','thickness':12}}))
+    fig.add_trace(go.Scatter(x=[None],y=[None],mode='lines',name='Unassessed endpoint support',
+                             line={'color':UNASSESSED_EDGE,'dash':'dot'},hoverinfo='skip'))
+
+
 CORE_ORDER = ['TLN','KIND','VCL','ILK','PINCH','PARVIN','FAK','SRC','PXN']
 
 # Match source roles to their explicitly named prototype nodes. The weighted
@@ -133,8 +154,10 @@ def add_blueprint_legend(fig, nodes, phenotype_colors, taxonomic, weighted=False
 
 
 def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=False,*,taxon_counts=None,
-                     weighted_routes=None,entity_counts=None,hypothesis_routes=None):
+                     weighted_routes=None,entity_counts=None,hypothesis_routes=None,
+                     edge_mode=None,route_styles=None):
     weighted_routes=weighted_routes or {}
+    route_styles=route_styles or {}
     entity_counts=entity_counts or {}
     positions,bands=blueprint_positions(layers,nodes)
     phenotypes=[key for key,(layer,_) in nodes.items() if layer==PHENOTYPE_LAYER]
@@ -186,6 +209,17 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
             color=RESTRICTION_COLORS.get(category,NEUTRAL_ROUTE_COLOR)
             exclusive=category!=OTHER_TAXA
             if exclusive:route_hint+='<br>Downstream of '+', '.join(sorted(route_classes[route]))+' candidates'
+        width=2.6 if selected else 1.8 if exclusive or weighted else 1
+        if route in route_styles:
+            grade,score=route_styles[route]
+            if edge_mode in (EDGE_CLASS_MODE,EDGE_SCORE_WIDTH):
+                color=EDGE_COLORS.get(grade,NEUTRAL_ROUTE_COLOR)
+            elif edge_mode==EDGE_SCORE_COLOR:
+                color=support_color(score)
+            if edge_mode in (EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH):
+                route_hint+=f'<br>Mean endpoint support: {score:.2f}/100' if score is not None else '<br>Endpoint support unassessed'
+            if edge_mode==EDGE_SCORE_WIDTH:
+                width=(.8 if score is None else 1+3*score/100)+(1 if selected else 0)
         dx,dy=tx-x,ty-y
         if abs(dy)<.05:
             bow=.32 if dx>0 else -.26
@@ -196,7 +230,7 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
                       opacity=1 if selected else .12 if focus else .85 if exclusive else .72 if weighted else .48,
                       name=relation or ('Association' if directed else 'Undirected association'),
                       hovertemplate=f'{escape(nodes[start][1])} {"→" if directed else "—"} {escape(nodes[end][1])}{route_hint}<extra>%{{fullData.name}}</extra>',
-                      line={'color':color,'width':2.6 if selected else 1.8 if exclusive or weighted else 1,
+                      line={'color':color,'width':width,
                             'dash':'dot' if weighted else 'dash' if relation else 'solid','shape':'spline'}))
         if selected and directed:
             fig.add_annotation(x=tx,y=ty,ax=xs[2],ay=ys[2],xref='x',yref='y',axref='x',ayref='y',
@@ -226,6 +260,11 @@ def blueprint_figure(layers,nodes,routes,candidate_counts,focus='',downstream=Fa
               'opacity':[1 if not focus or key in highlighted else .26 for key in keys],
               'line':{'width':2}}))
     add_blueprint_legend(fig,nodes,phenotype_colors,taxonomic,bool(weighted_routes),any(entity_counts.values()))
+    if route_styles and edge_mode in (EDGE_CLASS_MODE,EDGE_SCORE_WIDTH):
+        for grade,color in EDGE_COLORS.items():
+            fig.add_trace(go.Scatter(x=[None],y=[None],mode='lines',name=grade,
+                                     line={'color':color,'width':3,'dash':'dot'},hoverinfo='skip'))
+    if route_styles and edge_mode==EDGE_SCORE_COLOR:add_support_colorbar(fig)
     bottom=min(low for _,low in bands.values())
     fig.update_layout(height=int(62*-bottom)+145,clickmode='event+select',dragmode='pan',
         margin={'l':8,'r':8,'t':8,'b':10},paper_bgcolor='white',plot_bgcolor='white',font_color='#000',
