@@ -91,6 +91,13 @@ iframe{max-width:100%;border-radius:6px}
 .research-intro{margin:16px 0 0;max-width:1150px}
 .research-intro h2{font-size:1.85rem;margin:0 0 12px;padding:0!important}
 .research-intro p{margin:0;font-size:.96rem!important}
+.research-programme{display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:start;gap:.75rem}
+.research-programme>span{display:grid;place-items:center;width:2rem;aspect-ratio:1;border-radius:.65rem;color:#fff;font-weight:750}
+.research-programme .established{background:#28736d}
+.research-programme .comparative{background:#7a5a33}
+.research-programme h3{margin:0 0 .25rem;padding:0!important;font-size:1.22rem;line-height:1.3}
+[data-testid="stAppViewContainer"] .research-programme p{margin:0 0 .25rem;font-size:1rem;line-height:1.42}
+[data-testid="stAppViewContainer"] .research-programme .research-programme-basis{color:var(--atlas-muted);font-size:.88rem}
 .research-legend{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .research-tag{display:inline-block;border:1px solid transparent;border-radius:30px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.4}
 .research-tag.supported{background:var(--atlas-a-bg);color:var(--atlas-a);border-color:#c5dfd2}
