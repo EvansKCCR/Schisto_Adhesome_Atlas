@@ -316,6 +316,14 @@ if page in (HYPOTHESIS_PAGE,'Interactions'):
 if page=='Introduction':
     identity_banner()
     introduction_hero(all_candidates,app_url)
+    @st.fragment
+    def research_entry():
+        # Reload the renderer alongside updates to the research brief.
+        render = run_path(str(ATLAS_ROOT/'main/research_priorities.py'))['research_priorities_panel']
+        render(all_candidates,app_url,ROOT/'notes/Target_prioritization.md',literature)
+    research_entry()
+
+    st.subheader('Atlas guides')
     entry_columns=st.columns(2)
     for column,(title,filename) in zip(entry_columns,[
         ('Read more: Schistosome adhesome interactor','README_schistosome_adhesome_interactive.md'),
@@ -325,14 +333,6 @@ if page=='Introduction':
             readme=ROOT/'notes'/filename
             if readme.exists():st.markdown(readme.read_text(encoding='utf-8'))
             else:st.info('To be updated when additional information is available.')
-    @st.fragment
-    def research_entry():
-        # Cloud can update the brief during an existing Python process. Execute
-        # the matching renderer from source instead of a cached module import.
-        render = run_path(str(ATLAS_ROOT/'main/research_priorities.py'))['research_priorities_panel']
-        render(all_candidates,app_url,ROOT/'notes/Target_prioritization.md',literature)
-    research_entry()
-
 elif page==HYPOTHESIS_PAGE:
     st.header('Interactive integrin-adhesome hypothesis')
     st.caption('Explore candidate families, their recorded connections and evidence profiles, then inspect the linked downstream simulation.')

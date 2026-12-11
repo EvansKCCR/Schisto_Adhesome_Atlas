@@ -67,6 +67,8 @@ def refresh_simulator_assets(html,adhesome,literature):
         keys={family_key(component)}
         if component=='actin':
             keys.add('actin conventional')
+        elif family_key(component)=='ena vasp':
+            keys.update(map(family_key, ('Ena/VASP family', 'Incomplete Ena/VASP family')))
         candidates[component]=json.loads(retained.loc[families.isin(keys),fields].to_json(orient='records'))
     payload=dict(mechanisms=literature['mechanisms'],references=literature['references'],
                  candidates=candidates,provenance=literature['provenance'])

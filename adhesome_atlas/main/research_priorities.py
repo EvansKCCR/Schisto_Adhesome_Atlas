@@ -86,6 +86,64 @@ ORTHOGROUP_LINK=re.compile(r'\[(?P<group_label>[^\]\n]+)\]\('
     rf'(?:orthogroup=(?P<group_id>OG\d{{7}})|protein=(?P<group_protein>{PROTEIN_PATTERN}))\)')
 ROADMAP_OBJECTIVE_END=r'\b(?:discovery|target|mechanism|characterization|validation|investigation|evaluation)'
 
+PROGRAMMES = (
+    ('Tegument-associated antigen discovery', 'Sm-TSP-2, divergent tetraspanins, Sm-p80 and SmCalp2',
+        'Established experimental and translational foundation'),
+    ('Integrin-associated reproductive signalling', 'Integrin β, divergent integrin α, ILK, PINCH, Nck2, SmTK4 and VKR1',
+        'Parasite-specific functional evidence'),
+    ('Flatworm-associated actin regulation', 'Actin, ADF/Cofilin, Profilin and Ena/VASP',
+        'Distinctive comparative finding'),
+    ('Alternative adhesion scaffolds', 'LIM-less ZASP, Parvin, Tensin, Cortactin-like scaffolds and incomplete FAK',
+        'Exploratory molecular-interface discovery'),
+    ('Divergent intracellular signalling', 'C1-containing PIK3R-like and AKT–PICOT-like candidates',
+        'Exploratory regulatory architecture discovery'),
+)
+PROGRAMME_SECTIONS = (
+    'Host–parasite interface and antigen discovery',
+    'Integrin-associated reproduction and developmental regulation',
+    'Potentially parasite-adapted cytoskeletal machinery',
+    'Complementary regulatory and translational candidates',
+    'Target prioritisation and validation',
+)
+
+
+def load_programme_brief(text):
+    """Map the revised research brief to the five Introduction programmes."""
+    sections = list(re.finditer(r'^##[ \t]+(?:\d+[.)][ \t]+)?(.+?)[ \t]*$', text, re.M))
+    by_title = {
+        heading[1].casefold(): text[heading.end():end].strip()
+        for heading, end in zip(sections, [heading.start() for heading in sections[1:]] + [len(text)])
+    }
+    if not all(title.casefold() in by_title for title in PROGRAMME_SECTIONS):
+        return None
+    antigen, reproduction, cytoskeleton, signalling, validation = (
+        by_title[title.casefold()] for title in PROGRAMME_SECTIONS
+    )
+    actin, heading, scaffolds = cytoskeleton.partition('### Divergent adhesion-associated scaffolds and regulatory interfaces')
+    if not heading or not all((antigen, reproduction, actin.strip(), scaffolds.strip(), signalling, validation)):
+        return None
+    # Keep the representative accessions and research questions together when
+    # the overview separates the two topics discussed in the source section.
+    moved_rows = []
+    actin_lines = []
+    for line in actin.splitlines():
+        if re.match(r'^\|\s*(?:Cortactin-like scaffolds|LIM-less ZASP)\s+—', line):
+            moved_rows.append(line)
+        else:
+            actin_lines.append(line)
+    scaffold_overview = ''
+    if moved_rows:
+        scaffold_overview = ('| Molecular group | Representative candidates | Research objective |\n'
+            '|---|---|---|\n' + '\n'.join(moved_rows) + '\n\n')
+    overview = re.sub(r'^#\s+[^\n]+\n', '', text[:sections[0].start()], count=1).strip()
+    return {
+        'overview': overview,
+        'programmes': [dict(title=title, focus=focus, evidence=evidence, text=body.strip())
+            for (title, focus, evidence), body in zip(PROGRAMMES,
+                (antigen, reproduction, '\n'.join(actin_lines), scaffold_overview + scaffolds.strip(), signalling))],
+        'validation': validation,
+    }
+
 
 def _plain_cells(line,first_header):
     """Recognize explicit ID/classification and prose boundaries in plain-text tables.
@@ -484,11 +542,199 @@ def feature_card(feature,candidates,base,registry=None):
         f'<details><summary>Evidence & interpretation</summary><div class="research-evidence"><span class="research-tag published">Published evidence / research context</span>{evidence}<p>{references}</p></div></details></article>')
 
 
+_PROGRAMME_LINK = re.compile(
+    r'\[(?P<label>[^\]\n]+)\]\((?P<url>https://[^\s)]+|[?][^\s)]+)\)'
+    rf'|(?<![\w./])(?P<id>{PROTEIN_PATTERN}|OG\d{{7}})(?![\w])'
+)
+ENA_FAMILIES = ('Ena/VASP family', 'Incomplete Ena/VASP family')
+ENA_REPRESENTATIVES = ('MS3_00004561', 'Smp_039870', 'Smp_171040')
+SIGNALLING_FAMILIES = (
+    'C1-containing PIK3R/p85-like class IA PI3K regulatory subunit',
+    'AKT/PKB-family kinase with C-terminal PICOT-like glutaredoxin domain',
+)
+
+
+def programme_markdown(text, candidates, base, registry=None):
+    """Preserve the source Markdown while rebasing its Atlas links."""
+    def rewrite(match):
+        label = match['label']
+        if label is not None:
+            route = ORTHOGROUP_LINK.fullmatch(match[0])
+            if route is None:
+                return match[0]
+            group, _, anchors = group_target(route)
+            groups = assigned_groups(group_candidates(candidates, group, anchors, registry))
+            if anchors:
+                label = re.sub(r'\bOG\d{7}\b', groups[0] if len(groups) == 1 else '', label)
+                label = re.sub(r'\s*\(\s*\)', '', label)
+            if len(groups) == 1:
+                return _link(label, target_url(base, 'Orthology', orthogroup=groups[0]), 'orthogroup')
+            if len(anchors) == 1:
+                return protein_links(anchors[0], candidates, base, registry)
+            return escape(label)
+        identifier = match['id']
+        if identifier.startswith('OG'):
+            if assigned_groups(group_candidates(candidates, identifier, ())):
+                return _link(identifier, target_url(base, 'Orthology', orthogroup=identifier), 'orthogroup')
+            return escape(identifier) + ' · Orthogroup unavailable'
+        return protein_links(identifier, candidates, base, registry)
+
+    return _PROGRAMME_LINK.sub(rewrite, text)
+
+
+def programme_inventory(candidates):
+    """Use distinct catalogue proteins and explicitly scoped orthogroups."""
+    frame = candidates.drop_duplicates('sequence_id')
+    tetraspanins = frame[frame.family.isin(available_families(('tetraspanin_like',), frame))]
+    ena = frame[frame.family.isin(ENA_FAMILIES)]
+    taxon = frame.get('Taxonomic_class')
+    restricted = taxon.fillna('').str.strip().str.casefold().eq('platyhelminthes-only') if taxon is not None else None
+    actin = frame[frame.orthogroup.isin({'OG0005518', 'OG0003406', 'OG0012338', 'OG0006858'})]
+    if restricted is not None:
+        actin = actin[restricted.loc[actin.index]]
+    core_actin = actin[actin.Adhesome_tier.eq('Core-supporting actin module')] if 'Adhesome_tier' in actin else None
+    return {
+        'tetraspanins': len(tetraspanins),
+        'tetraspanin_groups': len(assigned_groups(tetraspanins)),
+        'restricted_tetraspanins': int(restricted.loc[tetraspanins.index].sum()) if restricted is not None else None,
+        'restricted_actin': len(actin) if restricted is not None else None,
+        'restricted_actin_groups': len(assigned_groups(actin)) if restricted is not None else None,
+        'core_restricted_actin': len(core_actin) if restricted is not None and core_actin is not None else None,
+        'ena': ena,
+    }
+
+
+def _programme_body(text, index, inventory):
+    if index == 1 and inventory['restricted_tetraspanins'] is not None:
+        text = re.sub(
+            r'The curated repertoire contains [\d,]+ tetraspanin candidates distributed across [\d,]+ orthogroups, '
+            r'including [\d,]+ candidates with external reference representation restricted to the sampled Platyhelminthes proteomes\.',
+            f"The curated repertoire contains **{inventory['tetraspanins']:,} tetraspanin candidates** across "
+            f"**{inventory['tetraspanin_groups']:,} orthogroups**, including **{inventory['restricted_tetraspanins']:,} candidates** "
+            'with external reference representation restricted to the sampled Platyhelminthes proteomes.',
+            text, count=1,
+        )
+    if index == 3 and inventory['restricted_actin'] is not None:
+        text = re.sub(r'within (?:four|\d+) orthogroups', f"within **{inventory['restricted_actin_groups']} orthogroups**",
+                      text, count=1)
+        if inventory['core_restricted_actin'] is not None:
+            text = re.sub(
+                r'Of the \d+ catalogue candidates in these orthogroups, \d+ are assigned to the core-supporting actin module\.',
+                f"Of the **{inventory['restricted_actin']} catalogue candidates** in these orthogroups, "
+                f"**{inventory['core_restricted_actin']}** are assigned to the core-supporting actin module.", text, count=1,
+            )
+    return text
+
+
+def _ena_programme_links(candidates, base, inventory, registry):
+    import streamlit as st
+
+    ena = inventory['ena']
+    if ena.empty:
+        return
+    groups = assigned_groups(ena)
+    group_links = ' '.join(_link(group, target_url(base, 'Orthology', orthogroup=group), 'orthogroup')
+                           for group in groups)
+    st.markdown('#### Ena/VASP in the current catalogue')
+    st.markdown(
+        f"**{len(ena)} candidates** across **{ena.species.nunique()} species**. "
+        + ' · '.join(f'{count} {family}' for family, count in ena.family.value_counts().items())
+    )
+    if 'Taxonomic_class' in ena and ena.Taxonomic_class.eq('Broad bilaterian').all():
+        st.caption('The catalogue classifies these Ena/VASP candidates as Broad bilaterian. The flatworm-restricted count above covers the four Actin, ADF/Cofilin and Profilin orthogroups.')
+    st.markdown('<div class="research-links">' + family_links(tuple(ena.family.unique()), candidates, base)
+                + ' ' + group_links + '</div>', unsafe_allow_html=True)
+    for identifier in ENA_REPRESENTATIVES:
+        rows = resolved_proteins(ena, identifier, registry)
+        if rows.empty:
+            continue
+        for row in rows.itertuples():
+            name = _link(candidate_label(row, True), target_url(base, 'Protein dossier', protein=row.sequence_id), 'protein')
+            confidence = getattr(row, 'Classification_confidence', '')
+            label = f'{name} · {escape(row.family)}'
+            if isinstance(confidence, str) and confidence.strip():
+                label += f' · {escape(confidence)}'
+            st.markdown(label, unsafe_allow_html=True)
+
+
+def _signalling_programme_links(candidates, base):
+    import streamlit as st
+
+    selected = candidates[candidates.family.isin(SIGNALLING_FAMILIES)].drop_duplicates('sequence_id')
+    if selected.empty:
+        return
+    st.markdown('#### Divergent signalling candidates in the current catalogue')
+    for family, members in selected.groupby('family', sort=False):
+        links = family_links((family,), candidates, base)
+        orthology = ' '.join(_link(group, target_url(base, 'Orthology', orthogroup=group), 'orthogroup')
+                             for group in assigned_groups(members))
+        dossiers = ' '.join(_link(candidate_label(row), target_url(base, 'Protein dossier', protein=row.sequence_id),
+                                   'protein', candidate_label(row, True)) for row in members.itertuples())
+        st.markdown(f'<div class="research-links"><strong>{len(members)} candidates</strong> {links} {orthology}'
+                    f'</div><div class="research-links">{dossiers}</div>', unsafe_allow_html=True)
+
+
+def research_programmes_panel(brief, candidates, base, source, registry=None):
+    import streamlit as st
+
+    inventory = programme_inventory(candidates)
+    st.header('Research priorities and target discovery', anchor='research-priorities')
+    st.markdown(brief['overview'])
+    programmes, validation = st.tabs(['Five research programmes', 'Target selection and validation'],
+                                      key='research_explorers')
+    with programmes:
+        for i, item in enumerate(brief['programmes'], 1):
+            with st.container(border=True):
+                badge = 'established' if i < 3 else 'comparative'
+                st.markdown(
+                    f'<div class="research-programme"><span aria-hidden="true" class="{badge}">{i}</span>'
+                    f'<div><h3>{escape(item["title"])}</h3><p>{escape(item["focus"])}</p>'
+                    f'<p class="research-programme-basis">{escape(item["evidence"])}</p></div></div>',
+                    unsafe_allow_html=True,
+                )
+                with st.expander(f'Explore programme {i}'):
+                    body = _programme_body(item['text'], i, inventory)
+                    st.markdown(programme_markdown(body, candidates, base, registry), unsafe_allow_html=True)
+                    if i == 3:
+                        _ena_programme_links(candidates, base, inventory, registry)
+                    elif i == 5:
+                        _signalling_programme_links(candidates, base)
+    with validation:
+        st.markdown(programme_markdown(brief['validation'], candidates, base, registry), unsafe_allow_html=True)
+    with st.expander('Research brief and evidence downloads'):
+        st.download_button('Download research-priority brief', source.read_bytes(), source.name, 'text/markdown')
+        if registry:
+            from literature import tsv
+            trace_items = []
+            for index, item in enumerate(brief['programmes'], 1):
+                text = item['text']
+                proteins = re.findall(PROTEIN_PATTERN, text)
+                if index == 5:
+                    proteins.extend(candidates.loc[candidates.family.isin(SIGNALLING_FAMILIES), 'sequence_id'])
+                trace_items.append({
+                    'label': item['title'], 'families': (),
+                    'proteins': list(dict.fromkeys(proteins)),
+                    'groups': group_targets(text),
+                })
+            trace_brief = dict(features=trace_items, additional=[], roadmap=[])
+            st.download_button('Download candidate-to-reference traceability',
+                tsv(priority_trace(trace_brief, candidates, registry)), 'priority_reference_trace.tsv',
+                'text/tab-separated-values')
+
+
 def research_priorities_panel(candidates,base,source,registry=None):
     import pandas as pd
     import streamlit as st
     if not source.exists():
         st.info('Research priorities will be updated when Target_prioritization.md is available.');return
+    source_text = source.read_text(encoding='utf-8-sig')
+    programme_brief = load_programme_brief(source_text)
+    if programme_brief:
+        research_programmes_panel(programme_brief, candidates, base, source, registry)
+        return
+    if not re.search(r'^##\s+\*\*Target\s+\d+', source_text, re.M):
+        st.markdown(programme_markdown(source_text, candidates, base, registry), unsafe_allow_html=True)
+        return
     try:brief=load_brief(source)
     except (ValueError,StopIteration) as error:
         st.warning('The research-priority brief needs a format update: '+str(error));return
