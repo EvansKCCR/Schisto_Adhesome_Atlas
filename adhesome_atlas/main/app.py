@@ -426,7 +426,12 @@ elif page=='Components':
 elif page=='Interactions':
     st.header('Interactions')
     st.caption('Choose a network workspace, then select the visualization, centrality, clustering or evidence section. Each section uses the full page width.')
-    workspace=st.selectbox('Network workspace',['Curated orthogroup consensus','Evidence-weighted Schistosoma adhesome','STRING query & import','Literature & mechanism evidence'])
+    workspace=st.selectbox('Network workspace',[
+        'Evidence-weighted Schistosoma adhesome',
+        'Curated orthogroup consensus',
+        'STRING query & import',
+        'Literature & mechanism evidence',
+    ])
     if network_candidates.empty and workspace in ('Curated orthogroup consensus','Evidence-weighted Schistosoma adhesome'):
         st.info('No candidates match the selected classification and basis.')
     elif workspace=='Curated orthogroup consensus':consensus_panel(network_candidates,literature)
