@@ -19,7 +19,7 @@ from atlas_styles import apply_style,introduction_hero
 from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_sequences,dossier_evidence,catalogue_motifs,with_motif_context,
                   optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
                   annotate_motif_sites,remove_absence_flags)
-from atlas_paths import compressed_path,consensus_root,read_text_asset
+from atlas_paths import WEIGHTED_LIBRARY,compressed_path,consensus_root,read_text_asset
 from motif_library import EVOLUTIONARY_REPORT,general_inventory,general_members,load_evolutionary,read_general,specific_files
 from figure_exports import plotly_chart,figure_download_settings
 from curated_network import consensus_panel
@@ -515,11 +515,31 @@ elif page=='Source Library':
     files=source_files();inventory=pd.DataFrame([{'file':p.relative_to(ROOT).as_posix(),'bytes':p.stat().st_size,'format':p.suffix} for p in files])
     table(inventory);download(inventory,'source_library_inventory.csv')
     path=st.selectbox('Open a source file',files,format_func=lambda p:p.relative_to(ROOT).as_posix())
-    st.download_button('Download original file',path.read_bytes(),path.name)
-    if path.suffix=='.xlsx':
+    from evidence_weighted import COMPARTMENT_INVENTORY, EDGE_FILE, NODE_FILE, cached_network, compartment_inventory
+    current_weighted = path.parent==ROOT/WEIGHTED_LIBRARY and path.name in (NODE_FILE, EDGE_FILE, COMPARTMENT_INVENTORY)
+    if not current_weighted:
+        st.download_button('Download original file',path.read_bytes(),path.name)
+    if current_weighted:
+        try:
+            nodes, edges, _ = cached_network(ROOT, loaded_signature, all_candidates,
+                                             cached_motifs(loaded_signature, all_candidates))
+            frame = {NODE_FILE:nodes, EDGE_FILE:edges}.get(path.name)
+            if frame is None:
+                frame = compartment_inventory(nodes, edges)
+        except (OSError, ValueError, KeyError) as error:
+            st.info(f'Current catalogue view unavailable. {error}')
+        else:
+            st.caption('Current catalogue annotations joined to the scored network by protein ID. '
+                       'Scored family and match flags record which assignments were evaluated.')
+            st.download_button('Download reconciled table', frame.to_csv(index=False), 'current_'+path.name, 'text/csv')
+            table(frame.head(500))
+            st.caption('Preview: first 500 rows. The reconciled download contains the complete table.')
+        with st.expander('File as stored in the library'):
+            st.download_button('Download original file',path.read_bytes(),path.name)
+    elif path.suffix=='.xlsx':
         @st.cache_data(show_spinner=False)
-        def workbook(path,mtime):return {name:remove_absence_flags(frame) for name,frame in pd.read_excel(path,sheet_name=None).items()}
-        sheets=workbook(path,path.stat().st_mtime_ns);sheet=st.selectbox('Worksheet',list(sheets));table(sheets[sheet])
+        def workbook(path,signature):return {name:remove_absence_flags(frame) for name,frame in pd.read_excel(path,sheet_name=None).items()}
+        sheets=workbook(path,loaded_signature);sheet=st.selectbox('Worksheet',list(sheets));table(sheets[sheet])
     elif path.name.endswith(('.tsv','.csv','.tsv.gz','.csv.gz')):
         frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500);table(remove_absence_flags(frame));st.caption('Preview: first 500 rows. Download retains the complete original file.')
     elif path.suffix in {'.zip','.gz','.png','.jpg','.jpeg','.svg'}:

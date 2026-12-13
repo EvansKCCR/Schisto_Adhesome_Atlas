@@ -251,16 +251,21 @@ def refresh_family_html(html,candidates,root,literature=None,*,connected_only=Fa
     aliases=family_index(active)
     families=[]
     memberships=candidates[['family','sequence_id','species','grade']].assign(support=support_state(candidates))
-    grouped=dict(tuple(memberships.drop_duplicates(['family','sequence_id']).groupby('family',sort=False)))
+    grouped=defaultdict(list)
+    for member in memberships.drop_duplicates(['family','sequence_id']).itertuples(index=False):
+        grouped[member.family].append(member)
     species_names=sorted(memberships.species.unique())
     for row in inventory.to_dict('records'):
-        group=grouped[row['family']]
+        members=grouped[row['family']]
+        counts=Counter(member.species for member in members)
+        grades=Counter(member.grade for member in members)
+        species_grades=Counter((member.species,member.grade) for member in members)
         families.append(dict(id=row['family'],zone=row['visual_group'],n=int(row['total']),
             supported_n=int(row['supported_proteins']),unsupported_n=int(row['unsupported_proteins']),
-            support_counts={str(state):int(n) for state,n in group.support.value_counts().items()},
-            counts={s:int(group.species.eq(s).sum()) for s in species_names},
-            grade_by_species={s:{g:int((sub.grade==g).sum()) for g in CATALOGUE_GRADES} for s,sub in group.groupby('species')},
-            grades={g:int(group.grade.eq(g).sum()) for g in CATALOGUE_GRADES},strong=int(row['supported_proteins']),
+            support_counts=dict(Counter(member.support for member in members)),
+            counts={s:counts[s] for s in species_names},
+            grade_by_species={s:{g:species_grades[s,g] for g in CATALOGUE_GRADES} for s in sorted(counts)},
+            grades={g:grades[g] for g in CATALOGUE_GRADES},strong=int(row['supported_proteins']),
             human_symbols=[s for s in row['human_mapping_symbols'].split(';') if s]))
     field_map={'s':'species','id':'sequence_id','f':'family','c':'assignment_confidence','g':'grade','support':'family_support_level',
         'decision':'family_decision','name':'candidate_annotation','pfam':'architecture','cdd':'NCBI_CDD_architecture',

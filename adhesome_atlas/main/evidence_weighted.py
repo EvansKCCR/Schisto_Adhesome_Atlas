@@ -22,6 +22,7 @@ from weighted_blueprint import (BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,EDGE_C
 NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
 EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
 FEATURE_FILE = 'edge_feature_evidence.csv'
+COMPARTMENT_INVENTORY = 'compartment_family_inventory.csv'
 SOURCE, TARGET = 'Source_protein_id', 'Target_protein_id'
 WEIGHT = 'Edge_floor_estimate_0_100'
 NODE_FLOOR = 'Current_evidence_floor_75'
@@ -498,6 +499,21 @@ def role_inventory_panel(source_nodes,source_edges,nodes,links):
         else:st.info('No weighted-library roles match this search and species selection.')
 
 
+def compartment_inventory(nodes, edges):
+    """Summarize current candidate labels without altering the scored records."""
+    dimensions = {'Current_adhesome_tier':'Tier', 'Functional branch':'Branch',
+                  'Network_role':'Role', 'putative_audited_family':'Family', 'Orthogroup':'Orthogroup'}
+    headers = list(dimensions.values())
+    candidates = nodes.loc[protein_mask(nodes)].reindex(
+        columns=['protein_id', 'Species', *dimensions]).fillna('').rename(columns=dimensions)
+    candidates['Connected'] = candidates.protein_id.isin(set(edges[SOURCE]) | set(edges[TARGET]))
+    grouped = candidates.groupby(headers, sort=True)
+    counts = grouped.agg(Candidates=('protein_id', 'size'), Connected=('Connected', 'sum'))
+    counts['Isolated'] = counts.Candidates - counts.Connected
+    species = grouped.Species.value_counts().unstack(fill_value=0)
+    return counts.join(species).reset_index()
+
+
 def blueprint_panel(source,nodes,app_url,links=None):
     try:
         layers,concepts,routes,anchors=parse_blueprint(source)
@@ -513,8 +529,8 @@ def blueprint_panel(source,nodes,app_url,links=None):
     if links is not None and st.toggle('Show current weighted evidence',value=True,key='weighted_blueprint_overlay'):
         include_isolates=st.checkbox('Show roles without selected links',key='weighted_blueprint_isolates')
         summaries,projected=weighted_overlay(layers,concepts,routes,roles,nodes,links,include_isolates=include_isolates,route_styles=route_styles)
-        st.caption('Dotted links group weighted records under the active filters. Selecting a role reveals its reported links. '
-                   'Phenotype paths follow the prototype’s directional routes.')
+        st.caption('Patterned evidence links group weighted records under the active filters. '
+                   'Outcome arrows follow the directional routes in the blueprint.')
     label=lambda key:concepts[key][1].replace('<br/>',' ')
     outputs=[node for node,(layer,_) in concepts.items() if layer==PHENOTYPE_LAYER]
     key='weighted_blueprint_focus'
@@ -542,19 +558,21 @@ def blueprint_panel(source,nodes,app_url,links=None):
             if classes:taxon_counts[role]=classes
         st.caption('Colored nodes contain restricted candidates in scope. Colored paths follow downstream blueprint routes from those nodes. Purple marks paths shared by both classes or nodes containing both.')
         if not taxon_counts:st.info('No restricted candidates map to blueprint nodes in the current selection.')
-    elif outputs and (color_by=='Phenotype paths' or not route_styles):
-        st.caption('Select a node to trace downstream outputs in their key colors. '
-                   'Select a cellular output to trace the upstream routes that feed into it.')
+    if outputs:
+        st.caption('Select a node to explore its evidence and routes, or select an outcome to trace the paths leading to it. '
+                   'On narrow screens, scroll the figure horizontally to see the key.')
     counts={role:int(protein_mask(frame).sum()) for role,frame in roles.items()}
     entities={role:int((~protein_mask(frame)).sum()) for role,frame in roles.items()}
     def select_point():
         points=st.session_state.get('weighted_blueprint_plot',{}).get('selection',{}).get('points',[])
         selected=points[-1].get('customdata') if points else None
         if isinstance(selected,str) and selected in concepts:st.session_state[key]=selected
-    plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts,
-                 weighted_routes=summaries,entity_counts=entities,hypothesis_routes=prototype_routes,
-                 edge_mode=color_by,route_styles=route_styles),width='stretch',
-                 key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
+    with st.container(key='weighted_blueprint_frame'):
+        plotly_chart(blueprint_figure(layers,concepts,routes,counts,focus,downstream,taxon_counts=taxon_counts,
+                     weighted_routes=summaries,entity_counts=entities,hypothesis_routes=prototype_routes,
+                     edge_mode=color_by,route_styles=route_styles),width='stretch',
+                     filename='schisto_adhesome_spatial_blueprint',
+                     key='weighted_blueprint_plot',on_select=select_point,selection_mode='points')
     with st.expander('Anchor submodules and candidate coverage'):
         for anchor,members in anchors.items():
             st.markdown(f'**{anchor.replace("<br/>"," · ")}** — '+', '.join(f'{label(node)} ({counts[node]})' for node in members))
@@ -629,29 +647,25 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
     blueprint = folder/'network_blueprint.txt'
     source = blueprint.read_text(encoding='utf-8-sig') if blueprint.is_file() else ''
     with st.expander('Blueprint and evidence scales'):
-        diagram=folder/'network_mermaid_diagram.png'
-        if diagram.is_file():st.download_button('Download the conceptual architecture diagram',
-                           diagram.read_bytes(),diagram.name,'image/png')
-        if source:st.code(source,language='mermaid')
+        if source:
+            st.download_button('Download current Mermaid blueprint', source, blueprint.name, 'text/plain')
+            st.caption('Use the download icon on the spatial plot for an image of the current blueprint.')
+            st.code(source,language='mermaid')
+        inventory = compartment_inventory(source_nodes, source_edges)
+        st.download_button('Download current compartment family inventory',
+                           inventory.to_csv(index=False), COMPARTMENT_INVENTORY, 'text/csv')
         if reconciled_scoring:
             st.write('Node evidence, endpoint support and pair-specific support each use a 0–100 scale. '
                      'The graph uses endpoint support for edge weights. Pair-specific scores and statuses are shown '
                      'in the evidence tables. Blank scores are unassessed and zero is a reported score.')
-            path=folder/'compartment_family_inventory.csv'
-            if path.is_file():st.download_button('Download compartment family inventory',path.read_bytes(),path.name,'text/csv')
         elif family_scoring:
             st.write('Family-specific node scores summarize assessed architecture, functional domain and sequence requirements. '
                      'Edge support uses a 0–1 scale for assessed endpoint requirements. Pair-specific requirements have separate coverage and resolution. '
                      'Blank scores indicate unassessed evidence. Evidence classes retain their curated interpretation.')
-            path=folder/'compartment_family_inventory.csv'
-            if path.is_file():st.download_button('Download compartment family inventory',path.read_bytes(),path.name,'text/csv')
         elif current_scoring:
             st.write('Node scores normalize observed architecture, domain and sequence support by assessed capacity. '
                      'Edge scores average assessed endpoint features. Unresolved pair requirements are reported separately. '
                      'Diamonds in the graph represent pathway entities such as lipids and complexes.')
-            for name in ('atlas_policy.json','validation_summary.json','compartment_family_inventory.csv'):
-                path=folder/name
-                if path.is_file():st.download_button('Download '+name,path.read_bytes(),name,key='weighted_source_'+name)
         else:st.write('Legacy edge floors retain their reported 0–100 scale. Node floors combine architecture and domain support on a 0–75 scale.')
     left,right = st.columns(2)
     options = sorted(nodes.Species.unique())

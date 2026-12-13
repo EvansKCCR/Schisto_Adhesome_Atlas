@@ -674,6 +674,18 @@ def _signalling_programme_links(candidates, base):
                     f'</div><div class="research-links">{dossiers}</div>', unsafe_allow_html=True)
 
 
+def programme_trace(brief, candidates, registry):
+    items = []
+    for index, item in enumerate(brief['programmes'], 1):
+        text = item['text']
+        proteins = re.findall(PROTEIN_PATTERN, text)
+        if index == 5:
+            proteins.extend(candidates.loc[candidates.family.isin(SIGNALLING_FAMILIES), 'sequence_id'])
+        items.append(dict(label=item['title'], families=(),
+                          proteins=list(dict.fromkeys(proteins)), groups=group_targets(text)))
+    return priority_trace(dict(features=items, additional=[], roadmap=[]), candidates, registry)
+
+
 def research_programmes_panel(brief, candidates, base, source, registry=None):
     import streamlit as st
 
@@ -705,20 +717,8 @@ def research_programmes_panel(brief, candidates, base, source, registry=None):
         st.download_button('Download research-priority brief', source.read_bytes(), source.name, 'text/markdown')
         if registry:
             from literature import tsv
-            trace_items = []
-            for index, item in enumerate(brief['programmes'], 1):
-                text = item['text']
-                proteins = re.findall(PROTEIN_PATTERN, text)
-                if index == 5:
-                    proteins.extend(candidates.loc[candidates.family.isin(SIGNALLING_FAMILIES), 'sequence_id'])
-                trace_items.append({
-                    'label': item['title'], 'families': (),
-                    'proteins': list(dict.fromkeys(proteins)),
-                    'groups': group_targets(text),
-                })
-            trace_brief = dict(features=trace_items, additional=[], roadmap=[])
             st.download_button('Download candidate-to-reference traceability',
-                tsv(priority_trace(trace_brief, candidates, registry)), 'priority_reference_trace.tsv',
+                tsv(programme_trace(brief, candidates, registry)), 'priority_reference_trace.tsv',
                 'text/tab-separated-values')
 
 

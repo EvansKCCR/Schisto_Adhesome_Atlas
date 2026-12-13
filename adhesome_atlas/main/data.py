@@ -5,7 +5,7 @@ import re
 from zipfile import BadZipFile, ZipFile
 import pandas as pd
 from library_refresh import CONSENSUS_EXPORTS, DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
-from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, candidate_workbook, consensus_root
+from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, WEIGHTED_LIBRARY, candidate_workbook, consensus_root
 from motif_library import load_specific, motif_rows
 from orthogroup_profile import PROFILE_CLASS, PROFILE_FILE, annotate_taxonomy, load_profiles
 ROOT=Path(__file__).resolve().parents[1]
@@ -90,6 +90,8 @@ def fingerprint(root=None):
         try:stat=path.stat()
         except FileNotFoundError:continue  # An atomic save may temporarily replace a file.
         name=path.relative_to(base).as_posix();digest=''
+        if name in {f'{WEIGHTED_LIBRARY}/compartment_family_inventory.csv', f'{WEIGHTED_LIBRARY}/validation_summary.json'}:
+            continue
         if name in content_sensitive:
             try:digest=hashlib.sha256(path.read_bytes()).hexdigest()
             except OSError:digest='pending-save'  # The loader's retry state handles locked files.
