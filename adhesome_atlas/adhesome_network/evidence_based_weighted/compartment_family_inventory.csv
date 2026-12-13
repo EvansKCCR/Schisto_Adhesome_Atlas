@@ -1,4 +1,4 @@
-﻿Tier,Branch,Role,Family,Orthogroup,Candidates,Connected,Isolated,Schistosoma bovis,Schistosoma curassoni,Schistosoma haematobium,Schistosoma intercalatum,Schistosoma japonicum,Schistosoma mansoni,Schistosoma rodhaini
+Tier,Branch,Role,Family,Orthogroup,Candidates,Connected,Isolated,Schistosoma bovis,Schistosoma curassoni,Schistosoma haematobium,Schistosoma intercalatum,Schistosoma japonicum,Schistosoma mansoni,Schistosoma rodhaini
 Adhesome-associated extracellular remodelers,ECM / extracellular remodeling interface,ADAM,ADAM/adamalysin-family disintegrin metalloprotease,OG0010175,7,7,0,1,1,1,1,1,1,1
 Adhesome-associated extracellular remodelers,ECM / extracellular remodeling interface,ADAMTS,Compact ADAMTS-like metalloprotease family,OG0001765,7,7,0,1,1,1,1,1,1,1
 Adhesome-associated extracellular remodelers,ECM / extracellular remodeling interface,COLLAGEN_IV,Type IV collagen-like basement-membrane protein,OG0001550,26,26,0,4,4,3,3,4,4,4
@@ -53,7 +53,8 @@ Core-supporting actin module,Actin cytoskeleton organization branch,MYOII,Class-
 Core-supporting actin module,Actin cytoskeleton organization branch,MYOII_ROD,Class-II myosin tail/rod protein,OG0004277,14,0,14,2,2,2,2,2,2,2
 Core-supporting actin module,Actin cytoskeleton organization branch,PLASTIN,Plastin/fimbrin family,OG0000776,14,14,0,2,2,2,2,2,2,2
 Core-supporting actin module,Actin cytoskeleton organization branch,PROFILIN,Profilin,OG0006858,4,4,0,1,1,0,0,0,1,1
-Core-supporting actin module,Actin cytoskeleton organization branch,VASP,Ena/VASP family,OG0000727,7,7,0,1,1,1,1,1,1,1
+Core-supporting actin module,Actin cytoskeleton organization branch,VASP,Ena/VASP family,OG0000727,6,6,0,1,1,0,1,1,1,1
+Core-supporting actin module,Actin cytoskeleton organization branch,VASP,Incomplete Ena/VASP family,OG0000727,1,1,0,0,0,1,0,0,0,0
 Core-supporting actin module,Actin cytoskeleton organization branch,WASP,WASP-family actin-regulatory protein,OG0001675,7,7,0,1,1,1,1,1,1,1
 Core-supporting actin module,Mechanosensing and mechanotransduction branch,MYO_UNCONV,Unconventional myosin motor protein,OG0002199,6,0,6,1,1,1,1,1,0,1
 Expanded regulatory module,Actin cytoskeleton organization branch,CURATED_FAMILY:C2-RhoGAP protein,C2-RhoGAP protein,OG0002618,7,0,7,1,1,1,1,1,1,1

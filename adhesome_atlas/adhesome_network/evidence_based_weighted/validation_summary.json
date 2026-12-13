@@ -1,26 +1,48 @@
 {
-  "input_hashes_verified": true,
+  "scope": "Full weighted library reconciled to active catalogue IDs",
+  "inputs_sha256": {
+    "adhesome_network/evidence_based_weighted/schistosoma_adhesome_node_evidence.csv": "9fe8057844ca997e1806e06dc540d5e96afa88d652f93feba50d3a2a0df57a39",
+    "adhesome_network/evidence_based_weighted/schistosoma_adhesome_proposed_edges.csv": "d0d6fa5f6100b0c5e6c485432d30e40fa2e3f3ef75ecb70a511f60c7e2822f76",
+    "adhesome_network/evidence_based_weighted/edge_feature_evidence.csv": "d07b515f8cd6e4f1123115283d22ce2253d523ee264c9dbe0b3d1c4810a12b04",
+    "files/main_library/adhesome_candidates_list.xlsx": "f5fa14e7c915afcb3fd7fe5dbe3d2928c10824d7e0f6ec96d26047b187550e6c"
+  },
   "nodes": 3142,
+  "candidate_proteins": 3086,
+  "pathway_entities": 56,
   "edges": 1673,
   "features": 4968,
   "feature_states": {
-    "partial_component": 3499,
-    "pair_mechanism_unresolved": 695,
-    "unassessed": 386,
-    "assessed_pattern_not_recovered": 162,
-    "observed_component": 141,
-    "context_supported_site": 84,
-    "context_conflict": 1
+    "RECOVERED_COMPONENT_SUPPORT": 3083,
+    "ASSESSMENT_PENDING": 818,
+    "REPORTED_COMPONENT_SUPPORT_PENDING": 296,
+    "ASSESSED_PATTERN_NOT_RECOVERED": 214,
+    "COMPONENT_SUPPORT": 207,
+    "OBSERVED_COMPONENT": 141,
+    "SEQUENCE_PRESCREEN": 109,
+    "CONTEXT_SUPPORTED": 56,
+    "ALTERNATIVE_SUPPORTED": 37,
+    "CONTEXT_CONFLICT": 7
   },
-  "feature_increases": 63,
-  "scored_proteins": 3075,
-  "scored_edges": 1564,
-  "full_node_component_coverage": 218,
-  "missing_motif_exports": [
-    "Scura__SCUR1_91730",
-    "Sinter__SINT2_26880",
-    "Sinter__SINT2_90950"
-  ],
-  "pair_requirements_excluded_from_endpoint_score": 695,
-  "raw_motif_library_available": false
+  "edge_classes": {
+    "E4": 1331,
+    "E3": 210,
+    "E2": 131,
+    "E1": 1
+  },
+  "feature_records_by_endpoint": {
+    "A": 2285,
+    "B": 1988,
+    "PAIR": 695
+  },
+  "assessed_feature_records_by_endpoint": {
+    "A": 1878,
+    "B": 1713,
+    "PAIR": 263
+  },
+  "scored_proteins": 3086,
+  "scored_edges": 1542,
+  "pair_scored_edges": 980,
+  "reassigned_scored_candidates": 1,
+  "excluded_catalogue_missing_nodes": 0,
+  "excluded_incident_edges": 0
 }
