@@ -42,6 +42,8 @@ h1{font-size:2.6rem}h2{font-size:1.8rem}h3{font-size:1.3rem}
 [data-testid="stDownloadButton"] button:hover,[data-testid="stLinkButton"] a:hover{background:var(--atlas-tint);border-color:var(--atlas-accent);color:var(--atlas-deep)}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--atlas-focus)!important;outline-offset:3px}
 [data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid var(--atlas-line);border-radius:6px;background:#fff;overflow:hidden}
+.st-key-weighted_blueprint_frame{overflow-x:auto;background:#fff;scrollbar-color:#8896a4 #fff;padding-bottom:4px}
+.st-key-weighted_blueprint_frame [data-testid="stPlotlyChart"]{min-width:1320px}
 [data-testid="stExpander"]{border-radius:5px;border:1px solid var(--atlas-line);background:#fff;overflow:hidden}
 [data-testid="stExpander"] summary{padding:12px 15px}
 [data-testid="stExpander"] summary p{font-size:.94rem;font-weight:650;color:var(--atlas-deep)}
