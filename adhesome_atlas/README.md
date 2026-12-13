@@ -24,6 +24,7 @@ Family support and candidate grade are recorded separately. A projected consensu
 - Download filtered tables, network evidence, candidate memberships, and provenance from the corresponding view. Use **Figure downloads** in the sidebar to choose PNG or SVG for supported figures.
 - Download the interactive map and linked simulator from **Interactive hypothesis**. The [network library guide](adhesome_network/orthogroup_concensus_network/Schistosome_adhesome_rebuild_README.txt) describes the repository snapshots.
 - Browse **Source Library** for the [candidate workbook](files/main_library/adhesome_candidates_list.xlsx) and other source files. The [orthogroup statistics table](orthology/atlas_orthogroup_statistics.tsv) accompanies the workbook.
+- For weighted nodes, edges and compartment counts, Source Library opens the current catalogue view and offers the stored evidence file separately. The reconciled tables retain the scored family and match flags where applicable. Use the spatial plot's download icon for a figure generated from the current blueprint.
 - Refer to [Resource citations](notes/CITATIONS.md) and the Atlas **Citations** page when reporting results. Include the access date, repository commit when applicable, and the accessions or orthogroups used.
 
 ## Run a local copy
@@ -41,3 +42,5 @@ python -m streamlit run app.py
 Open [localhost on port 8501](http://127.0.0.1:8501/). To use another port, add `--server.port 8502` to the Streamlit command. For Streamlit Community Cloud, use `adhesome_atlas/app.py` as the entry point from the repository root.
 
 For queries or corrections, use **Comments & feedback** or [contact the Atlas curator](mailto:evansasamoahadu@gmail.com).
+
+To refresh the saved Atlas tables and standalone HTML after updating the source libraries, run `python maintenance_directories/rebuild_evidence.py` from the `adhesome_atlas` directory.
