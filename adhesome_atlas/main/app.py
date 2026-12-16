@@ -15,7 +15,8 @@ from zipfile import BadZipFile
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-from atlas_styles import apply_style,introduction_hero
+from atlas_styles import apply_style
+from atlas_portal import open_catalogue_search,overview_dashboard,portal_navigation
 from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_sequences,dossier_evidence,catalogue_motifs,with_motif_context,
                   optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
                   annotate_motif_sites,remove_absence_flags)
@@ -38,7 +39,7 @@ from source_watch import reconcile_selections,watch_sources
 from functional_categories import (DEFAULT_NETWORK_CONFIDENCE,NETWORK_CONFIDENCE_LEVELS,
                                    candidate_classification_bases,candidate_confidence_levels)
 from functional_categories_view import component_summary_panel,functional_category_panel
-from navigation import PAGES,HYPOTHESIS_PAGE,hypothesis_url
+from navigation import HYPOTHESIS_PAGE,hypothesis_url
 from literature import build_registry
 from literature_view import evidence_panel,registry_panel,interaction_panel
 apply_style()
@@ -269,11 +270,16 @@ def motif_workspace(sites,pool,key,protein=None):
         sites=sites[sites.sequence_id.isin(pool.sequence_id)]
     motif_view(sites,key)
 
-with st.sidebar:
-    st.markdown('<div class="atlas-sidebar-brand"><span class="atlas-sidebar-symbol" aria-hidden="true">αβ</span><div><strong>Schisto-Adhesome<br>Atlas</strong></div></div>',unsafe_allow_html=True)
-    page=st.radio('Explore',PAGES,key='atlas_page')
-    st.divider()
-    st.caption('REFINE THE CATALOGUE')
+page=portal_navigation()
+with st.container(key='atlas_portal_toolbar', horizontal=True, horizontal_alignment='right',
+                  vertical_alignment='center', gap='small'):
+    query=st.text_input('Search annotations',key='catalogue_query',label_visibility='collapsed',
+                        placeholder='Search catalogue annotations',icon=':material/search:',
+                        on_change=open_catalogue_search,width=315)
+    filters=st.popover('Filters',icon=':material/filter_list:')
+    settings=st.popover('Settings',icon=':material/settings:')
+
+with filters:
     species_options=sorted(all_candidates.species.unique())
     st.session_state.setdefault('catalogue_species',species_options)
     species=st.multiselect('Species',species_options,key='catalogue_species')
@@ -291,9 +297,10 @@ with st.sidebar:
                 basis for basis in st.session_state['network_classification_basis'] if basis in basis_options]
         bases=st.multiselect('Classification basis',basis_options,key='network_classification_basis',
             help='Filter by the workbook’s Classification_basis descriptions. Leave empty to include every basis.')
+        st.caption('Species and protein family filters apply to the catalogue. Use the network workspace filters to refine the network display.')
     else:
         classification=st.selectbox('Classification',['All','Supported','Specific supported','Broad supported','Ambiguous','Provisional','Unassigned'],key='catalogue_classification')
-    query=st.text_input('Search annotations',key='catalogue_query')
+with settings:
     figure_download_settings()
     auto_refresh=st.toggle('Automatically update inventory',value=True,key='atlas_auto_refresh',
         help='Checks deployed source files every 30 seconds, including candidate workbook content changes. Updates inventory, counts, profiles and derived networks. Turn off to pause background checks; opening/reloading the Atlas still reads current files.')
@@ -311,11 +318,10 @@ if page in (HYPOTHESIS_PAGE,'Interactions'):
     in_classification=confidence_levels.isin(confidence)
     if bases:in_classification&=classification_bases.isin(bases)
     network_candidates=all_candidates.loc[in_classification]
-    st.sidebar.caption(f'{network_candidates.sequence_id.nunique():,} candidates match the network classification filters.')
+    filters.caption(f'{network_candidates.sequence_id.nunique():,} candidates match the network classification filters.')
 
 if page=='Introduction':
-    identity_banner()
-    introduction_hero(all_candidates,app_url)
+    overview_dashboard(all_candidates,ROOT,app_url)
     @st.fragment
     def research_entry():
         # Reload the renderer alongside updates to the research brief.
@@ -323,6 +329,16 @@ if page=='Introduction':
         render(all_candidates,app_url,ROOT/'notes/Target_prioritization.md',literature)
     research_entry()
 
+    with st.expander('About the Schisto-Adhesome Atlas'):
+        st.markdown(
+            'The **Schisto-Adhesome Atlas** is an interactive platform for exploring adhesion-associated proteins '
+            'across medically important *Schistosoma* species. It integrates protein annotations, orthology, '
+            'phylogeny, conserved domains and motif exploration to reveal evolutionary relationships, '
+            'parasite-specific features and potential functional interaction modules. By connecting comparative '
+            'bioinformatics with experimental prioritization, the Atlas supports the discovery of candidate '
+            'drug targets, vaccine antigens and biomarkers for schistosomiasis research.'
+        )
+        identity_banner()
     st.subheader('Atlas guides')
     entry_columns=st.columns(2)
     for column,(title,filename) in zip(entry_columns,[
@@ -389,7 +405,7 @@ elif page==HYPOTHESIS_PAGE:
 
 elif page=='Components':
     st.header('Components')
-    st.caption('Choose a section below. Species, family and classification filters remain in the sidebar.')
+    st.caption('Choose a section below. Use Filters at the top to refine the catalogue by species, family or classification.')
     requested_family=st.query_params.get('family','')
     if requested_view=='Components' and requested_family and requested_family not in set(all_candidates.family):
         st.info('The requested family is unavailable in the current catalogue: '+requested_family)

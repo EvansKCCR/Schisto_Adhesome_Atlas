@@ -82,7 +82,7 @@ def interaction_panel(registry,candidates=None):
             and (not row['is_reference_projected']
                  or all(family_key(row[field]) in families for field in ('source_component','target_component')))
         ]
-        st.caption('Candidate-linked records follow the sidebar classification selection. Reference-only studies and conceptual simulator rules remain available.')
+        st.caption('Candidate-linked records follow the classification selection in Filters. Reference-only studies and conceptual simulator rules remain available.')
     origins = sorted({row['evidence_origin'] for row in interactions})
     origin = st.selectbox('Interaction evidence origin', ['All'] + origins)
     kinds = ['All', 'Published relationships', 'Reference-family projections', 'Simulated state transitions']

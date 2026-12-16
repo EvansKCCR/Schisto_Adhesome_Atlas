@@ -126,7 +126,7 @@ def string_panel(candidates,sequences=None):
     classification_options=sorted(inventory.audit_classification.dropna().unique())
     classifications = st.multiselect('Query candidate classification', classification_options,
         key='string_query_classification',
-        help='Optional family-assignment filter. Leave empty to use every assignment in the sidebar selection.')
+        help='Optional family-assignment filter. Leave empty to use every assignment in the current selection.')
     if classifications:
         inventory = inventory[inventory.audit_classification.isin(classifications)]
     selection = st.radio('Select STRING query proteins by', ['Protein families', 'Orthogroups'], horizontal=True, key='string_query_selection')

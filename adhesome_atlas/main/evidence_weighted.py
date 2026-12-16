@@ -477,7 +477,7 @@ def weighted_overlay(layers, concepts, routes, members, nodes, edges, *, include
 def role_inventory_panel(source_nodes,source_edges,nodes,links):
     with st.expander('Find library roles and check active filters'):
         st.caption('A role can be present in the library and hidden by the candidate classification or edge-class selection. '
-                   'Use Classification in the sidebar and Edge evidence classes above to bring those records into view.')
+                   'Use Classification in Filters and Edge evidence classes above to bring those records into view.')
         query=st.text_input('Find a weighted role, family or orthogroup',key='weighted_role_query').strip().casefold()
         roles=source_nodes.set_index('protein_id').Network_role
         in_scope=nodes.Network_role.value_counts()
