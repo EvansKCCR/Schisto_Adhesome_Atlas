@@ -1,32 +1,46 @@
-# Schisto-Adhesome Atlas
+# Schisto-Adhesome Atlas user guide
 
-The **Schisto-Adhesome Atlas** is an interactive resource for exploring adhesion-associated proteins across seven *Schistosoma* species. It brings together protein annotations, conserved domains, motif context, localization predictions, orthology, phylogeny, and published interaction evidence. Use the Atlas to compare candidate families and identify hypotheses for experimental follow-up.
+[Open the Atlas in your browser](https://schistoadhesomeatlas.streamlit.app/). The catalogue covers *Schistosoma haematobium*, *S. japonicum*, *S. mansoni*, *S. bovis*, *S. curassoni*, *S. intercalatum*, and *S. rodhaini*.
 
-**[Open the Schisto-Adhesome Atlas](https://schistoadhesomeatlas.streamlit.app/)**
+## Find a protein or family
 
-## Explore the Atlas
+- Use **Components → Candidate catalogue** to search annotations and filter by species, family, or classification. **Summary statistics** and **Summary graphs** compare protein names, functional roles, branches, and adhesome tiers. Choose the unresolved scope to review candidates with unresolved family identities.
+- Open **Protein dossier** for an accession-level profile with Pfam and NCBI CDD domain architecture, motif context, topology, reference orthologues, sequence, and literature. Use **Motif explorer** to compare motif hits across proteins.
+- Use **Orthology** to compare total and supported copies across species. Select an orthogroup to inspect its candidate members. **Phylogeny** provides family and orthogroup trees with annotated tips, branch support, and companion files where available.
 
-| Start here | What you can do |
+## Explore interactions
+
+| View | How to use it |
 | --- | --- |
-| **Components** | Browse candidates and compare protein names, functional modules, and family support across species. |
-| **Orthology and Phylogeny** | Explore orthogroup copy profiles and reference orthologues. Inspect family and orthogroup trees where available. |
-| **Protein dossier and Motif explorer** | Look up an accession and inspect its annotation, domains, motifs, topology, and supporting studies. |
-| **Interactive hypothesis** | Select a family on the adhesome map, open its candidate profiles, and follow the selected path into the simulator. |
-| **Interactions** | Explore the orthogroup consensus and evidence-weighted networks, or analyse a STRING network. |
-| **Source Library and Citations** | Find source files, references, and the evidence behind network projections. |
+| **Interactive hypothesis** | Select a family to highlight its connections and open the associated candidate profiles. Pass a selected candidate and path to the [linked simulator](notes/README_adhesome_hypothesis_simulator.md). See the [interactive map guide](notes/README_schistosome_adhesome_interactive.md). |
+| **Curated orthogroup consensus** | Explore family relationships projected from curated metazoan evidence. Open a node for its candidate membership or an edge for the supporting families, species, and references. |
+| **Evidence-weighted Schistosoma adhesome** | Browse the spatial hypothesis by layer, then use **Candidate-pair network** or **Node and edge evidence** to inspect scored interactions and their evidence. |
+| **STRING query & import** | Query STRING with a selected set of candidates or upload a STRING interaction table for topology and community analysis. |
 
-The Atlas distinguishes computationally inferred family-level interactions from experimentally documented associations. Browse the **Citations** page for the studies and evidence linked to specific candidates and pathways.
+Family support and candidate grade are recorded separately. A projected consensus edge requires supported family identities at both endpoints in a shared species. The edge record identifies the reference relationship and supporting candidate accessions.
 
-## Data and methods
+## Download and cite
 
-Use **Source Library** to browse source files and download the records used in the Atlas. Explore the analysis methods in the [Integrated workflow for systematic reconstruction of the integrin-adhesome](https://github.com/EvansKCCR/Thesis). The [Atlas user guide](adhesome_atlas/README.md) covers data downloads, the interactive map, and local access.
+- Download filtered tables, network evidence, candidate memberships, and provenance from the corresponding view. Use **Settings → Figure downloads** to choose PNG or SVG for supported figures.
+- Download the interactive map and linked simulator from **Interactive hypothesis**. The [network library guide](adhesome_network/orthogroup_concensus_network/Schistosome_adhesome_rebuild_README.txt) describes the repository snapshots.
+- Browse **Source Library** for the [candidate workbook](files/main_library/adhesome_candidates_list.xlsx) and other source files. The [orthogroup statistics table](orthology/atlas_orthogroup_statistics.tsv) accompanies the workbook.
+- For weighted nodes, edges and compartment counts, Source Library opens the current catalogue view and offers the stored evidence file separately. The reconciled tables retain the scored family and match flags where applicable. Use the spatial plot's download icon for a figure generated from the current blueprint.
+- Refer to [Resource citations](notes/CITATIONS.md) and the Atlas **Citations** page when reporting results. Include the access date, repository commit when applicable, and the accessions or orthogroups used.
 
-## Citation and contact
+## Run a local copy
 
-When citing the Atlas, include the resource name, its URL, and the access date. For analyses based on repository files, include the Git commit and the files or accessions used.
+From the repository root in Linux or WSL, use Python 3.10 or later.
 
-Related research by Adu, E. A., Owoloye, A., Shakela, N. et al. (2026). [Computational structural analysis of *Schistosoma* integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate](https://doi.org/10.1186/s12864-026-13429-9). *BMC Genomics*.
+```bash
+cd adhesome_atlas
+python3 -m venv ~/.venvs/schisto-adhesome-atlas
+source ~/.venvs/schisto-adhesome-atlas/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
-Send corrections, questions, and feedback through **Comments & feedback** in the Atlas or email [Evans Asamoah Adu](mailto:evansasamoahadu@gmail.com). Include a protein accession or orthogroup when it helps identify the record.
+Open [localhost on port 8501](http://127.0.0.1:8501/). To use another port, add `--server.port 8502` to the Streamlit command. For Streamlit Community Cloud, use `adhesome_atlas/app.py` as the entry point from the repository root.
 
-See the [Apache License 2.0](LICENSE) for the repository license.
+For queries or corrections, use **Comments & feedback** or [contact the Atlas curator](mailto:evansasamoahadu@gmail.com).
+
+To refresh the saved Atlas tables and standalone HTML after updating the source libraries, run `python maintenance_directories/rebuild_evidence.py` from the `adhesome_atlas` directory.
