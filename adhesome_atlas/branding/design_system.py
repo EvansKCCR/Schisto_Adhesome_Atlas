@@ -1,12 +1,12 @@
 """Offline design tokens shared by the atlas and standalone visualizations."""
 TOKENS_CSS = '''
 :root{
- --atlas-ink:#171832;--atlas-text:#252742;--atlas-muted:#474b6b;
- --atlas-primary:#263ca6;--atlas-deep:#111338;--atlas-accent:#bd2d77;
- --atlas-violet:#6e34bc;--atlas-cyan:#69e9ff;--atlas-amber:#ffbf67;
- --atlas-paper:#ffffff;--atlas-surface:#ffffff;--atlas-tint:#f4f1fc;
- --atlas-line:#dedff0;--atlas-field-line:#8589a9;--atlas-focus:#6e34bc;
- --atlas-spectrum:linear-gradient(90deg,var(--atlas-amber),#f05d69 27%,var(--atlas-violet) 60%,var(--atlas-cyan));
+ --atlas-ink:#172835;--atlas-text:#253a4a;--atlas-muted:#4c6171;
+ --atlas-primary:#305a78;--atlas-deep:#1b384f;--atlas-accent:#507c9b;
+ --atlas-violet:#526f88;--atlas-cyan:#91bbd6;--atlas-amber:#c69e68;
+ --atlas-paper:#ffffff;--atlas-surface:#ffffff;--atlas-tint:#eaf2f8;--atlas-workspace:#f3f7fa;
+ --atlas-line:#cbd8e2;--atlas-field-line:#8199ab;--atlas-focus:#326d99;
+ --atlas-spectrum:linear-gradient(90deg,#355d7a,var(--atlas-accent) 54%,var(--atlas-cyan));
  --atlas-a:#0b6648;--atlas-a-bg:#e4f3eb;--atlas-b:#7b5010;--atlas-b-bg:#fff2d4;
  --atlas-c:#a62d25;--atlas-c-bg:#fff0ee;
  --atlas-font:"Segoe UI",Arial,Helvetica,sans-serif;
