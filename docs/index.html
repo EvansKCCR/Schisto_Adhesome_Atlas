@@ -3,470 +3,268 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111338">
-  <meta name="google-site-verification" content="gFUFpt758JYcYrTgXXClX9mncqXUtRi1PRnjrYZKOCc" />
-  <title>Schisto-Adhesome Atlas | Schistosome integrin adhesion</title>
-  <meta name="description" content="Explore candidate integrin adhesion proteins across seven Schistosoma species, with protein dossiers, orthology, phylogeny, domains, motifs and interactive network hypotheses.">
+  <meta name="theme-color" content="#f1f5f8">
+  <meta name="google-site-verification" content="gFUFpt758JYcYrTgXXClX9mncqXUtRi1PRnjrYZKOCc">
+  <title>Schisto-Adhesome Atlas | Tools and research resources</title>
+  <meta name="description" content="Explore integrin adhesion across seven Schistosoma species with protein dossiers, motif annotations, orthology, phylogeny, evidence-weighted networks and an adhesion simulator.">
   <link rel="canonical" href="https://evanskccr.github.io/Schisto_Adhesome_Atlas/">
   <link rel="icon" type="image/svg+xml" href="atlas-mark.svg">
   <style>
     :root {
       color-scheme: light;
-      font-family: "Segoe UI", Arial, sans-serif;
-      --ink: #171832;
-      --muted: #474b6b;
-      --navy: #111338;
-      --blue: #263ca6;
-      --violet: #6e34bc;
-      --pink: #bd2d77;
-      --cyan: #69e9ff;
-      --amber: #ffbf67;
-      --line: #dedff0;
-      --lavender: #f4f1fc;
-      color: var(--ink);
-      background: #fff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #172d41;
+      background: #f1f5f8;
+      --paper: #fff;
+      --muted: #425b70;
+      --deep: #143651;
+      --blue: #255779;
+      --line: #c4d4e1;
+      --pale: #e7f0f6;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; line-height: 1.6; }
+    body { margin: 0; line-height: 1.55; }
+    h1, h2, h3, p { margin: 0; }
     a { color: var(--blue); text-underline-offset: .2em; }
-    a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-    .wrap { width: min(70rem, calc(100% - clamp(2rem, 8vw, 6rem))); margin-inline: auto; }
-    .masthead { border-bottom: 1px solid var(--line); }
-    .masthead::before {
-      content: ""; display: block; height: .25rem;
-      background: linear-gradient(90deg, var(--amber), #f05d69 27%, var(--violet) 60%, var(--cyan));
+    a:hover { color: var(--deep); }
+    :focus-visible { outline: 3px solid #3275a4; outline-offset: 4px; }
+    .wrap { width: min(76rem, calc(100% - 2rem)); margin-inline: auto; }
+    .skip {
+      position: absolute; z-index: 2; top: .75rem; left: .75rem;
+      padding: .65rem 1rem; background: var(--paper);
     }
-    .masthead .wrap { padding-block: .7rem; }
-    .identity { display: flex; align-items: center; gap: .8rem; }
-    .identity img { width: 3.6rem; height: 3.6rem; }
-    .identity strong, .identity small { display: block; line-height: 1.35; }
-    .identity small { margin-top: .2rem; color: var(--muted); }
+    .skip:not(:focus) { clip-path: inset(50%); }
+    .masthead {
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, #f7ad50, #e25475, #6c59a9, #43bacc) top / 100% 3px no-repeat, var(--paper);
+    }
+    .masthead .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-block: .65rem; }
+    .brand, .partners, .masthead nav { display: flex; align-items: center; gap: .65rem; }
+    .brand { color: var(--deep); font-weight: 750; text-decoration: none; }
+    .brand img { flex: none; }
+    .masthead nav { flex-wrap: wrap; gap: .15rem; }
+    .masthead nav a { padding: .55rem .7rem; border-radius: .35rem; text-decoration: none; font-size: .94rem; font-weight: 650; }
+    .masthead nav a:hover { background: var(--pale); }
+    .partners img { display: block; object-fit: contain; }
     .hero {
-      color: #fff;
-      background: radial-gradient(ellipse at 76% 48%, #34215f 0, transparent 44%),
-        linear-gradient(118deg, #10132f, #1b2358);
+      background: linear-gradient(105deg, #fff 25%, #e6f0f7);
+      border-bottom: 1px solid var(--line);
     }
     .hero .wrap {
-      display: grid;
-      grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-      align-items: center;
-      gap: clamp(1.25rem, 4vw, 3.25rem);
-      padding-block: clamp(1.75rem, 4vw, 3.25rem);
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr);
+      gap: clamp(1.5rem, 4vw, 4rem); align-items: center; padding-block: clamp(1.6rem, 4vw, 3.2rem);
     }
-    .eyebrow { margin: 0; color: var(--cyan); font-size: .79rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-    h1, h2, h3, p { margin-top: 0; }
-    h1 { margin: .5rem 0 1rem; font-size: clamp(2.2rem, 5.2vw, 4.5rem); letter-spacing: -.045em; line-height: 1.04; }
-    .hero p:not(.eyebrow) { max-width: 56ch; color: #edf0ff; font-size: clamp(1rem, 1.7vw, 1.14rem); }
+    h1 { font-size: clamp(2.15rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -.045em; color: var(--deep); }
+    .hero-copy p { margin: .85rem 0 1.15rem; max-width: 52ch; color: var(--muted); font-size: clamp(1rem, 1.7vw, 1.15rem); }
     .primary {
-      display: inline-block; margin-top: .35rem; padding: .7rem 1rem;
-      background: var(--cyan); color: var(--navy); border-radius: .4rem; font-weight: 750; text-decoration: none;
+      display: inline-block; border-radius: .4rem; padding: .65rem .9rem;
+      color: #fff; background: var(--blue); font-weight: 700; text-decoration: none;
     }
-    .primary:hover { background: #b2f4ff; }
-    .primary:focus-visible { outline-color: #fff; }
-    .hero h1 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-weight: 700;
-      font-size: clamp(2.15rem, 4.1vw, 3.8rem);
-      text-wrap: balance;
+    .primary:hover { color: #fff; background: var(--deep); }
+    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    figure {
+      display: grid; grid-template-rows: 1fr auto; min-width: 0; margin: 0; padding: .6rem;
+      background: var(--paper); border: 1px solid var(--line); border-radius: .6rem;
     }
-    .hero .hero-copy p:not(.eyebrow) { max-width: 70ch; }
-    .figure-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
-    .figure-grid figure { margin: 0; padding: .8rem; border-radius: .75rem; background: #fff; color: var(--ink); }
-    .figure-grid a { display: grid; place-items: center; aspect-ratio: 1; border-radius: .35rem; background: #f7f8fc; }
-    .figure-grid a:hover { background: var(--lavender); }
-    .figure-grid img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-    .figure-grid figcaption { margin-top: .65rem; color: var(--muted); font-size: .87rem; }
-    .masthead .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .synergy-logo { display: block; width: clamp(3.6rem, 9vw, 5rem); height: auto; flex: none; }
-    .inventory { padding-block: clamp(1.8rem, 4vw, 3rem); }
-    .inventory h2 { margin-bottom: .45rem; }
-    .inventory p { color: var(--muted); max-width: 76ch; }
-    .inventory-more { margin-top: .9rem; }
-    .inventory-more summary { cursor: pointer; width: fit-content; padding: .55rem .85rem;
-      border: 1px solid var(--line); border-radius: .5rem; background: var(--lavender); color: var(--blue); font-weight: 700; }
-    .inventory-more summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-    .inventory-more[open] summary { margin-bottom: .65rem; }
-    .inventory-more .inventory-hide, .inventory-more[open] .inventory-show { display: none; }
-    .inventory-more[open] .inventory-hide { display: inline; }
-    .inventory-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
-    .inventory-scroll:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-    .inventory table { width: 100%; min-width: 43rem; border-collapse: collapse; font-size: .9rem; line-height: 1.45; }
-    .inventory th, .inventory td { text-align: left; vertical-align: top; padding: .7rem .85rem; }
-    .inventory thead { background: var(--navy); color: #fff; }
-    .inventory thead th:first-child { width: 23%; }
-    .inventory thead th:last-child { width: 18%; }
-    .inventory tbody tr { border-top: 1px solid var(--line); }
-    .inventory tbody tr:nth-child(even) { background: #f8f8fc; }
-    .inventory .inventory-group th { background: var(--lavender); color: var(--navy); }
-    .coverage { display: inline-block; padding: .2rem .55rem; border-radius: .45rem;
-      background: #edf0f4; color: #3e4959; font-size: .8rem; font-weight: 650; }
-    .coverage-partial { background: #ece9fa; color: #453479; }
-    .coverage-limited { background: #fff1d8; color: #684912; }
-    .coverage-represented { background: #e3f3ed; color: #235846; }
-    .scope-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; padding-block: 1rem; }
-    .scope-item { display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; border: 1px solid var(--line);
-      border-radius: .65rem; background: #fff; color: var(--muted); font-size: .93rem; }
-    .scope-item strong { display: block; color: var(--ink); font-size: 1rem; }
-    .icon { display: block; width: 2rem; height: 2rem; flex: 0 0 2rem; color: var(--blue); }
-    .icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8;
-      stroke-linecap: round; stroke-linejoin: round; }
-    .explore { padding-block: clamp(2rem, 5vw, 3.5rem); }
-    h2 { margin-bottom: 1rem; font-size: clamp(1.65rem, 3vw, 2.2rem); letter-spacing: -.025em; }
-    .section-intro { max-width: 65ch; color: var(--muted); }
-    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-    .card { border: 1px solid var(--line); border-top: .2rem solid var(--blue); border-radius: .7rem; padding: 1.15rem;
-      background: linear-gradient(180deg, #fafaff, #fff 4rem); box-shadow: 0 .25rem .8rem #1718320a; }
-    .card:hover { transform: translateY(-2px); box-shadow: 0 .65rem 1.5rem #17183216; }
-    .card { transition: transform .18s ease, box-shadow .18s ease; }
-    .card:nth-child(2) { border-top-color: var(--violet); }
-    .card:nth-child(3) { border-top-color: var(--pink); }
-    .card.workflow-card { grid-column: 1 / -1; border-top-color: var(--amber); }
-    .card.publication-card { grid-column: 1 / -1; border-top-color: var(--violet); }
-    .card-title { display: flex; align-items: center; gap: .65rem; }
-    .card h3 { margin-bottom: .5rem; font-size: 1.11rem; line-height: 1.3; }
-    .card p { margin-bottom: .85rem; color: var(--muted); }
-    .card-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .94rem; font-weight: 700; }
-    .journey { margin-top: 2.5rem; padding: clamp(1.1rem, 3vw, 1.8rem); border-radius: .8rem;
-      background: var(--lavender); }
-    .journey h3 { margin-bottom: .35rem; font-size: 1.2rem; }
-    .journey-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
-    .journey-step { position: relative; padding: 1rem; border: 1px solid #ded8f2; border-radius: .65rem; background: #fff; }
-    .step-number { display: inline-grid; width: 1.8rem; height: 1.8rem; place-items: center; margin-bottom: .6rem;
-      border-radius: 50%; background: var(--navy); color: white; font-size: .82rem; font-weight: 800; }
-    .journey-step strong { display: block; margin-bottom: .3rem; }
-    .journey-step p { margin-bottom: .6rem; color: var(--muted); font-size: .93rem; }
-    .evidence-lens { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1rem; }
-    .lens-label { color: var(--muted); font-size: .9rem; font-weight: 700; }
-    .lens-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem; border-radius: 2rem;
-      background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: .86rem; font-weight: 650; }
-    .lens-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--blue); }
-    .lens-chip:nth-of-type(3) .lens-dot { background: var(--violet); }
-    .lens-chip:nth-of-type(4) .lens-dot { background: var(--pink); }
-    .evidence-note { margin: 1.1rem 0 0; padding: .8rem 1rem; background: var(--lavender); border-radius: .4rem; color: var(--muted); }
-    .footer { background: #191919; color: #f5f4f8; }
-    .footer .wrap {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem 3rem;
-      padding-block: clamp(1.75rem, 4vw, 2.75rem);
+    .figure-grid a { display: grid; place-items: center; min-width: 0; }
+    .figure-grid img { display: block; width: 100%; height: clamp(6.5rem, 14vw, 10.5rem); object-fit: contain; }
+    figcaption { padding-top: .4rem; font-size: .82rem; font-weight: 650; color: var(--muted); }
+    .section { margin-block: clamp(1.5rem, 4vw, 2.6rem); scroll-margin-top: 1rem; }
+    h2 { margin-bottom: .75rem; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.025em; }
+    h3 { font-size: 1.07rem; line-height: 1.35; }
+    .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .card { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: .6rem; }
+    .card header {
+      display: flex; align-items: center; gap: .55rem; padding: .6rem .85rem;
+      border-bottom: 1px solid var(--line); border-radius: .55rem .55rem 0 0; background: var(--pale);
     }
-    .footer p { margin: .35rem 0 0; }
-    .footer a { color: inherit; }
-    .footer a:hover { color: var(--cyan); }
-    .footer-links a { display: block; width: fit-content; }
-    .footer-links a + a { margin-top: .35rem; }
-    @media (max-width: 760px) {
-      .hero .wrap, .cards { grid-template-columns: 1fr; }
-      .figure-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-      .scope-strip, .journey-grid { grid-template-columns: 1fr; }
-      .footer .wrap { grid-template-columns: 1fr; }
+    .icon {
+      display: block; flex: 0 0 1.35rem; width: 1.35rem; height: 1.35rem; color: var(--blue);
+      fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .card-content { display: grid; gap: .6rem; padding: .8rem .9rem; }
+    .card-content p, .resource p { color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; font-size: .94rem; font-weight: 700; }
+    .wide { grid-column: 1 / -1; }
+    .wide .card-content { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1.5rem; }
+    .resources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .resource { padding: .9rem 1rem; }
+    .resource p { margin: .35rem 0 .6rem; }
+    .evidence {
+      display: grid; gap: .25rem; margin-bottom: clamp(1.5rem, 4vw, 2.6rem);
+      padding: .8rem 1rem; background: var(--pale); border-left: 3px solid var(--blue); border-radius: .35rem;
+    }
+    .evidence p { max-width: 95ch; color: var(--muted); }
+    footer { background: #172e40; color: #eef5fa; }
+    footer .wrap {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+      gap: 1rem 2rem; padding-block: 1.4rem;
+    }
+    footer a, footer a:hover { color: inherit; }
+    footer p { margin-top: .25rem; }
+    .footer-links { display: grid; gap: .3rem; }
+    @media (max-width: 53rem) {
+      .masthead nav { order: 1; width: 100%; }
+      .hero .wrap { grid-template-columns: 1fr; }
+      .figure-grid { max-width: 32rem; }
+    }
+    @media (max-width: 39rem) {
+      .tools, .resources, .wide .card-content, footer .wrap { grid-template-columns: 1fr; }
+      .masthead nav a { padding-inline: .45rem; }
     }
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap">
-      <div class="identity">
-        <img src="ghid-kccr.jpeg" alt="" width="200" height="200">
-        <div>
-          <strong>Global Health and Infectious Diseases Group</strong>
-          <small>GHID-KCCR</small>
-        </div>
+      <a class="brand" href="#main">
+        <img src="atlas-mark.svg" alt="" width="32" height="32">
+        Schisto-Adhesome Atlas
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#tools">Atlas tools</a>
+        <a href="#resources">Research resources</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="partners">
+        <img src="ghid-kccr.jpeg" alt="GHID-KCCR" width="48" height="48">
+        <img src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="56" height="56">
       </div>
-      <img class="synergy-logo" src="Synergy_NGS2025.png" alt="SYNERGY-NGS 2025" width="2000" height="2000">
     </div>
   </header>
-  <main>
+  <main id="main">
     <section class="hero" aria-labelledby="atlas-title">
       <div class="wrap">
         <div class="hero-copy">
-          <p class="eyebrow">Comparative parasite proteomics</p>
           <h1 id="atlas-title">Schisto-Adhesome Atlas</h1>
-          <p>Explore candidate proteins involved in integrin adhesion across seven <i>Schistosoma</i> species. Compare protein domains, motifs and orthology, then examine the evidence behind proposed interactions.</p>
+          <p>Explore candidate integrin adhesion proteins across seven <i>Schistosoma</i> species. Compare protein annotations and evolutionary relationships, then examine the evidence behind proposed interactions.</p>
           <a class="primary" href="https://schistoadhesomeatlas.streamlit.app/">Open the interactive Atlas <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="figure-grid" role="group" aria-label="Integrin adhesion and signaling">
+        <div class="figure-grid" role="group" aria-label="Integrin adhesion illustrations">
           <figure>
-            <a href="integrin-tail-motifs.png" aria-label="Open the full integrin adhesion architecture figure">
-              <img src="integrin-tail-motifs.png" alt="Schematic showing diverse integrin alpha subunits, conserved integrin beta, recruitment of scaffolds, and actin network organisation.">
+            <a href="integrin-tail-motifs.png" aria-label="Enlarge the integrin adhesion architecture figure">
+              <img src="integrin-tail-motifs.png" alt="Divergent integrin alpha subunits, conserved beta subunits, scaffold recruitment and candidate actin regulators.">
             </a>
-            <figcaption><strong>Integrin adhesion architecture</strong><br>Conserved β-integrin machinery alongside candidate diversification in extracellular recognition and actin regulation.</figcaption>
+            <figcaption>Integrin adhesion architecture</figcaption>
           </figure>
           <figure>
-            <a href="membrane-proximal-signaling.png" aria-label="Open the full membrane-proximal signaling figure">
-              <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal signaling through class I PI3K, PTEN, PDPK1 and AKT.">
+            <a href="membrane-proximal-signaling.png" aria-label="Enlarge the membrane-proximal signaling figure">
+              <img src="membrane-proximal-signaling.png" alt="Proposed membrane-proximal pathway involving PI3K, PTEN, PDPK1 and AKT.">
             </a>
-            <figcaption><strong>Membrane-proximal signaling</strong><br>Hypothesized PI3K–AKT pathway downstream of integrin adhesion.</figcaption>
+            <figcaption>Proposed PI3K–AKT signaling</figcaption>
           </figure>
         </div>
       </div>
     </section>
-    <section class="inventory wrap" aria-labelledby="inventory-title">
-      <h2 id="inventory-title">Adhesome signaling inventory</h2>
-      <p id="inventory-description">Candidate families and proposed functional relationships in the <i>Schistosoma</i> adhesome, from matrix anchorage and receptor assembly to downstream signaling, cytoskeletal regulation and turnover. Blueprint coverage describes which relationships the model represents.</p>
-      <div class="inventory-scroll" role="region" aria-labelledby="inventory-title" tabindex="0">
-        <table aria-labelledby="inventory-title" aria-describedby="inventory-description">
-          <thead>
-            <tr>
-              <th scope="col">Signaling compartment</th>
-              <th scope="col">Principal candidate families</th>
-              <th scope="col">Proposed functional relationship or signaling axis</th>
-              <th scope="col">Blueprint coverage</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="inventory-group"><th scope="rowgroup" colspan="4">Core adhesion compartments</th></tr>
-            <tr>
-              <th scope="row">Extracellular matrix anchorage</th>
-              <td>Laminin, Collagen, Perlecan, Spondin</td>
-              <td>ECM–integrin engagement</td>
-              <td><span class="coverage">ECM ligands shown as a group</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Integrin receptor assembly</th>
-              <td>α-integrin, β-integrin</td>
-              <td>Heterodimer assembly</td>
-              <td><span class="coverage coverage-represented">Represented</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Integrin activation</th>
-              <td>Talin, Kindlin, Rap1, RIAM-like proteins</td>
-              <td>Integrin recruitment and activation</td>
-              <td><span class="coverage coverage-partial">Partial</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Membrane-proximal phosphotyrosine signaling</th>
-              <td>FAK, Src, Syk, Paxillin</td>
-              <td>Kinase recruitment and scaffold phosphorylation</td>
-              <td><span class="coverage coverage-represented">Represented</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Phosphotyrosine-associated adaptor recruitment</th>
-              <td>Grb2, Shc, Nck</td>
-              <td>Coupling of kinase activity to regulatory proteins</td>
-              <td><span class="coverage">Grb2 and Shc linked to FAK/Src. Nck grouped with IPP.</span></td>
-            </tr>
-            <tr>
-              <th scope="row">Mechanical clutch</th>
-              <td>Talin, Vinculin, F-actin</td>
-              <td>Force-sensitive receptor–cytoskeletal coupling</td>
-              <td><span class="coverage coverage-represented">Represented</span></td>
-            </tr>
-            <tr>
-              <th scope="row">IPP scaffold assembly</th>
-              <td>ILK, PINCH, Parvin</td>
-              <td>Alternative integrin-associated actin coupling</td>
-              <td><span class="coverage coverage-represented">Represented</span></td>
-            </tr>
-          </tbody>
-        </table>
+
+    <section class="section wrap" id="tools" aria-labelledby="tools-title">
+      <h2 id="tools-title">Atlas tools</h2>
+      <div class="tools">
+        <article class="card">
+          <header>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="17" cy="5" r="2.5"/><circle cx="17" cy="19" r="2.5"/><path d="m7 11 8-5M7 13l8 5m2-10v8"/></svg>
+            <h3>Network workbench</h3>
+          </header>
+          <div class="card-content">
+            <p>Inspect the evidence-weighted spatial blueprint, explore the curated orthogroup consensus, or import a STRING network for centrality and clustering analysis.</p>
+            <div class="actions"><a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactions">Open the network workbench <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        <article class="card">
+          <header>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5m0-6v12m0-12h6m-6 12h6m0-15v6m0 6v6m0-18h6m-6 6h6m-6 6h6m-6 6h6"/></svg>
+            <h3>Orthology &amp; phylogeny</h3>
+          </header>
+          <div class="card-content">
+            <p>Compare species-level copy profiles and family assignments. Inspect orthogroup and family trees with branch support and linked candidates.</p>
+            <div class="actions">
+              <a href="https://schistoadhesomeatlas.streamlit.app/?view=Orthology">Explore orthology <span aria-hidden="true">↗</span></a>
+              <a href="https://schistoadhesomeatlas.streamlit.app/?view=Phylogeny">Explore phylogeny <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </article>
+        <article class="card wide">
+          <header>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 16l4-4 4 2 6-7"/><circle cx="20" cy="7" r="1.3"/></svg>
+            <h3>Interactive hypothesis &amp; simulator</h3>
+          </header>
+          <div class="card-content">
+            <p>Select a protein family to trace connected paths and review candidate profiles. Use the linked simulator to compare hypothetical adhesion assembly in <i>Schistosoma</i> and reference systems.</p>
+            <div class="actions"><a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactive+hypothesis">Open the hypothesis workspace <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
+        <article class="card">
+          <header>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7"/></svg>
+            <h3>Protein annotations &amp; motifs</h3>
+          </header>
+          <div class="card-content">
+            <p>Browse family assignments and functional modules, then inspect domain architecture, localization predictions and motif context for individual candidates.</p>
+            <div class="actions">
+              <a href="https://schistoadhesomeatlas.streamlit.app/?view=Components">Components <span aria-hidden="true">↗</span></a>
+              <a href="https://schistoadhesomeatlas.streamlit.app/?view=Protein+dossier">Protein dossiers <span aria-hidden="true">↗</span></a>
+              <a href="https://schistoadhesomeatlas.streamlit.app/?view=Motif+explorer">Motif explorer <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </article>
+        <article class="card">
+          <header>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+            <h3>Research priorities</h3>
+          </header>
+          <div class="card-content">
+            <p>Explore five programmes covering antigen discovery, reproductive signalling, actin regulation, alternative scaffolds and divergent intracellular signalling.</p>
+            <div class="actions"><a href="https://schistoadhesomeatlas.streamlit.app/?view=Introduction">View priorities on the Atlas Overview <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </article>
       </div>
-      <details class="inventory-more">
-        <summary><span class="inventory-show">Show more compartments (18)</span><span class="inventory-hide">Show fewer compartments</span></summary>
-        <div class="inventory-scroll" role="region" aria-label="Additional adhesome compartments" tabindex="0">
-          <table aria-label="Additional adhesome compartments" aria-describedby="inventory-description">
-            <thead>
-              <tr>
-                <th scope="col">Signaling compartment</th>
-                <th scope="col">Principal candidate families</th>
-                <th scope="col">Proposed functional relationship or signaling axis</th>
-                <th scope="col">Blueprint coverage</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="inventory-group"><th scope="rowgroup" colspan="4">Additional adhesion functions</th></tr>
-              <tr>
-                <th scope="row">Reproductive signaling</th>
-                <td>β-integrin, ILK, PINCH, Nck, VKR1</td>
-                <td>Adhesion-associated reproductive signaling</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Structural scaffold organization</th>
-                <td>Filamin, Ajuba, Tensin, LASP, Neurabin, Testin</td>
-                <td>Cytoskeletal anchorage and scaffold organization</td>
-                <td><span class="coverage coverage-limited">Limited</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Adhesion turnover</th>
-                <td>Calpain, Talin, Src-inhibitory adaptors</td>
-                <td>Proteolytic remodeling and kinase regulation</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-            </tbody>
-            <tbody>
-              <tr class="inventory-group"><th scope="rowgroup" colspan="4">Regulatory pathways and downstream functions</th></tr>
-              <tr>
-                <th scope="row">Ras–MAPK signaling</th>
-                <td>Grb2, Shc, SOS-like, Ras, RAF, ERK</td>
-                <td>FAK/Src → Grb2 → SOS → Ras → RAF → MEK → ERK</td>
-                <td><span class="coverage coverage-limited">Discontinuous</span></td>
-              </tr>
-              <tr>
-                <th scope="row">PI3K–AKT signaling</th>
-                <td>Class I PI3K, p85-like, PDPK1, AKT, PTEN</td>
-                <td>PI3K → PIP3 → PDPK1/AKT</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Rho-GTPase regulation</th>
-                <td>GIT, PIX, DOCK, Trio/Kalirin, Dbl-family GEFs, RhoGAPs</td>
-                <td>Adaptor recruitment → Rho-family activation</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Actomyosin contractility</th>
-                <td>Rho-family GTPases, ROCK, Myosin-II, PPP1R12</td>
-                <td>Rho → ROCK → actomyosin regulation</td>
-                <td><span class="coverage coverage-represented">Represented, partly indirect</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Actin nucleation and branching</th>
-                <td>WASP, ABI, ARP2, ARP3, ARPC2, Cortactin</td>
-                <td>Actin nucleation and branch stabilization</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Actin filament remodeling</th>
-                <td>Gelsolin, ADF/Cofilin, Profilin, Ena/VASP</td>
-                <td>Filament severing, turnover and elongation</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Calcium-dependent signaling</th>
-                <td>CIB, EF-hand proteins, CaMK, Calcineurin, Calpain</td>
-                <td>Calcium-sensitive adhesion regulation</td>
-                <td><span class="coverage coverage-limited">Limited</span></td>
-              </tr>
-              <tr>
-                <th scope="row">PKC-associated signaling</th>
-                <td>PLC, DGK, conventional/novel/atypical PKC families</td>
-                <td>Phosphoinositide–DAG-associated signaling</td>
-                <td><span class="coverage">Not connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Phosphoinositide regulation</th>
-                <td>PIP5K, PI4K, PI3K, PTEN, PIKfyve</td>
-                <td>Membrane lipid remodeling and adaptor recruitment</td>
-                <td><span class="coverage coverage-partial">Partial</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Growth and protein synthesis</th>
-                <td>AKT, mTOR, Raptor, S6K, GSK3</td>
-                <td>AKT–mTOR-associated growth regulation</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Cell survival and apoptosis</th>
-                <td>AKT, ERK, Caspases</td>
-                <td>Adhesion-associated survival and cell-death regulation</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Integrin endocytosis</th>
-                <td>Rab5, Arf6, Dynamin, Endophilin, sorting nexins</td>
-                <td>Receptor internalization and endosomal sorting</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Integrin recycling</th>
-                <td>Rab11, Rab4/Rab14, EHD, ARF-GEFs</td>
-                <td>Endosomal recycling and membrane delivery</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Microtubule organization and transport</th>
-                <td>Tubulin, MARK/PAR-1, Dynein, Tau-Tubulin kinase</td>
-                <td>Cytoskeletal transport and adhesion turnover</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-              <tr>
-                <th scope="row">Extracellular remodeling</th>
-                <td>MMP, ADAM, ADAMTS, Tolloid-like proteases</td>
-                <td>Extracellular matrix remodeling</td>
-                <td><span class="coverage">Not explicitly connected</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
     </section>
-    <section class="scope-strip wrap" aria-label="Atlas scope">
-      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9v14l-11 6L5 23V9z"/><path d="m5 9 11 6 11-6M16 15v14"/><circle cx="16" cy="15" r="2"/></svg></span><span><strong>Seven species</strong>Comparative parasite proteomics</span></div>
-      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 4h18v24H7zM11 10h10M11 15h10M11 20h6"/><circle cx="23" cy="22" r="5" fill="#fff"/></svg></span><span><strong>Candidate evidence</strong>Domains, motifs and localization</span></div>
-      <div class="scope-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="7" cy="16" r="3"/><circle cx="25" cy="7" r="3"/><circle cx="25" cy="25" r="3"/><path d="m10 15 12-7M10 17l12 7M25 10v12"/></svg></span><span><strong>Network hypotheses</strong>Families, pathways and outputs</span></div>
-    </section>
-    <section class="explore wrap" aria-labelledby="explore">
-      <h2 id="explore">Explore the data</h2>
-      <p class="section-intro">Move from protein-level annotations to evolutionary context and then to interaction hypotheses. Each view opens in the interactive Atlas.</p>
-      <div class="cards">
-        <article class="card">
-          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h16v24H8zM12 9h8M12 14h8M12 19h4"/><circle cx="22" cy="22" r="4" fill="#fff"/><path d="M22 20v4M20 22h4"/></svg></span><h3>Protein annotations</h3></div>
-          <p>Inspect family assignments, domain architecture, motifs, predicted localization and supporting evidence.</p>
-          <div class="card-links">
-            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Components">Components</a>
-            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Protein+dossier">Protein dossiers</a>
+
+    <section class="section wrap" id="resources" aria-labelledby="resources-title">
+      <h2 id="resources-title">Research resources</h2>
+      <div class="resources">
+        <article class="card resource">
+          <h3>Atlas guides</h3>
+          <p>Learn how to explore the network, open candidate profiles and interpret simulated responses.</p>
+          <div class="actions">
+            <a href="https://github.com/EvansKCCR/Schisto_Adhesome_Atlas/blob/main/adhesome_atlas/notes/README_schistosome_adhesome_interactive.md">Interactor guide <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/EvansKCCR/Schisto_Adhesome_Atlas/blob/main/adhesome_atlas/notes/README_adhesome_hypothesis_simulator.md">Simulator guide <span aria-hidden="true">↗</span></a>
           </div>
         </article>
-        <article class="card">
-          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 4c14 4 0 20 14 24M23 4C9 8 23 24 9 28M11 8h10M9 14h14M9 20h14M11 26h10"/></svg></span><h3>Comparative genomics</h3></div>
-          <p>Compare copy profiles and evolutionary relationships among candidates and reference proteins.</p>
-          <div class="card-links">
-            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Orthology">Orthology</a>
-            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Phylogeny">Phylogeny</a>
+        <article class="card resource">
+          <h3>Methods &amp; reproducibility</h3>
+          <p>Find the reconstruction workflow, source datasets and the references used by the Atlas.</p>
+          <div class="actions">
+            <a href="https://github.com/EvansKCCR/Thesis">Integrated reconstruction workflow <span aria-hidden="true">↗</span></a>
+            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Source+Library">Source Library <span aria-hidden="true">↗</span></a>
+            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Citations">Citations <span aria-hidden="true">↗</span></a>
           </div>
         </article>
-        <article class="card">
-          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="6" cy="16" r="3"/><circle cx="16" cy="7" r="3"/><circle cx="26" cy="16" r="3"/><circle cx="16" cy="26" r="3"/><path d="m8 14 6-5M18 9l6 5M24 18l-6 6M14 24l-6-6M9 16h14"/></svg></span><h3>Interaction hypotheses</h3></div>
-          <p>Explore family connections, open candidate profiles and simulate predicted downstream effects.</p>
-          <div class="card-links">
-            <a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactions">Adhesome blueprint</a>
-          </div>
-        </article>
-        <article class="card workflow-card">
-          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 6h20v20H6zM11 11h10M11 16h10M11 21h6"/><path d="m20 22 2 2 4-5"/></svg></span><h3>Methods and reproducibility</h3></div>
-          <div class="card-links">
-            <a href="https://github.com/EvansKCCR/Thesis">Integrated workflow for systematic reconstruction of the integrin-adhesome</a>
-          </div>
-        </article>
-        <article class="card publication-card">
-          <div class="card-title"><span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 4h12l5 5v19H8zM20 4v6h5M12 15h9M12 20h9M12 25h6"/></svg></span><h3>Recent publication</h3></div>
+        <article class="card resource wide">
+          <h3>Publication</h3>
           <p>Adu et al. · <i>BMC Genomics</i> · <time datetime="2026-10-02">2 October 2026</time></p>
-          <div class="card-links">
-            <a href="https://link.springer.com/article/10.1186/s12864-026-13429-9">Computational structural analysis of <i>Schistosoma</i> integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate</a>
-          </div>
+          <div class="actions"><a href="https://link.springer.com/article/10.1186/s12864-026-13429-9">Computational structural analysis of <i>Schistosoma</i> integrins supports Smα1/Smβ1 as an RGD-compatible receptor candidate <span aria-hidden="true">↗</span></a></div>
         </article>
       </div>
-      <section class="journey" aria-labelledby="journey-title">
-        <h3 id="journey-title">A route through the evidence</h3>
-        <p class="section-intro">Use the Atlas as an evidence-to-hypothesis workflow:</p>
-        <div class="journey-grid">
-          <div class="journey-step"><span class="step-number">1</span><strong>Characterize candidates</strong><p>Review family assignments, domain architecture, motifs and predicted cellular location.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Components">Browse components ↗</a></div>
-          <div class="journey-step"><span class="step-number">2</span><strong>Compare evolutionary context</strong><p>Trace orthogroup copy profiles and inspect available family phylogenies.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Orthology">Explore orthology ↗</a></div>
-          <div class="journey-step"><span class="step-number">3</span><strong>Build interaction hypotheses</strong><p>Follow candidate-linked paths and examine the evidence behind proposed connections.</p><a href="https://schistoadhesomeatlas.streamlit.app/?view=Interactive+hypothesis">Open the network ↗</a></div>
-        </div>
-      </section>
-      <div class="evidence-note">
-        <strong>How to read the network</strong>
-        <p>The Atlas differentiates computationally inferred family-level interactions from experimentally validated associations. Network-based projections and simulations provide a hypothesis-generating framework to guide future experimental investigation.</p>
-        <div class="evidence-lens" aria-label="Evidence layers">
-          <span class="lens-label">Evidence lenses:</span>
-          <span class="lens-chip"><span class="lens-dot"></span>Protein annotation</span>
-          <span class="lens-chip"><span class="lens-dot"></span>Evolutionary support</span>
-          <span class="lens-chip"><span class="lens-dot"></span>Interaction hypothesis</span>
-        </div>
-      </div>
     </section>
+
+    <aside class="evidence wrap" aria-label="Interpreting the evidence">
+      <strong>How to read the network</strong>
+      <p>The Atlas differentiates computationally inferred family-level interactions from experimentally validated associations. Network-based projections and simulations provide a hypothesis-generating framework to guide future experimental investigation.</p>
+    </aside>
   </main>
-  <footer class="footer">
+  <footer id="contact">
     <div class="wrap">
       <div>
         <strong>Schisto-Adhesome Atlas</strong>
-        <p>Comparative proteomics of integrin adhesion in <i>Schistosoma</i>.</p>
-        <p>Created by Evans Asamoah Adu</p>
+        <p>Created by Evans Asamoah Adu · Global Health and Infectious Diseases Group, GHID-KCCR</p>
+        <p>Last updated <time datetime="2026-12-16">16 December 2026</time></p>
       </div>
       <div class="footer-links">
+        <a href="mailto:evansasamoahadu@gmail.com">Contact the Atlas team</a>
+        <a href="https://github.com/EvansKCCR/Schisto_Adhesome_Atlas">Source code and documentation</a>
         <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">Privacy policy (GitHub Pages)</a>
-        <a href="https://github.com/EvansKCCR/Schisto_Adhesome_Atlas">Source code and documentation on GitHub</a>
-        <p>Last updated <time datetime="2026-12-06">6 December 2026</time></p>
       </div>
     </div>
   </footer>
