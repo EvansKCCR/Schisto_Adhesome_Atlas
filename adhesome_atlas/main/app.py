@@ -409,8 +409,11 @@ elif page=='Components':
     requested_family=st.query_params.get('family','')
     if requested_view=='Components' and requested_family and requested_family not in set(all_candidates.family):
         st.info('The requested family is unavailable in the current catalogue: '+requested_family)
-    view=st.selectbox('Component section',['Summary statistics','Summary graphs','Supported families by functional category','Candidate catalogue','Family assignment audit','Comparative lab','Candidate prioritization','Family literature evidence'],key='component_section')
+    view=st.selectbox('Component section',['Summary statistics','Summary graphs','Comparative plots','Supported families by functional category','Candidate catalogue','Family assignment audit','Comparative lab','Candidate prioritization','Family literature evidence'],key='component_section')
     if view=='Supported families by functional category':functional_category_panel(selected)
+    elif view=='Comparative plots':
+        from comparative_plots import comparative_plots_panel
+        comparative_plots_panel(selected,all_candidates,topology)
     elif view=='Family literature evidence':
         available=sorted(set(selected.family))
         if available:
