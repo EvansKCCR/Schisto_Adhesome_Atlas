@@ -5,6 +5,7 @@ from threading import RLock
 
 import pandas as pd
 import streamlit as st
+from plot_family_groups import catalogue_family_names, common_family
 
 OG = 'Orthology_Orthogroup'
 FAM = 'putative_audited_family'
@@ -29,13 +30,17 @@ class Panel:
     subtitle: str = ''
 
 
-def workbook_fields(candidates):
+def workbook_fields(candidates, family_names=None):
     """Retain workbook evidence, using the Atlas's current identity fields."""
     frame = candidates.reindex(columns=COLUMNS).copy()
     for target, source in [('Specie', 'species'), ('protein_id', 'sequence_id'),
                            (OG, 'orthogroup'), (FAM, 'family')]:
         frame[target] = candidates[source]
     frame[OG] = frame[OG].fillna('').astype(str).str.strip()
+    labels = frame[FAM].fillna('Unassigned')
+    if family_names is None:
+        family_names = catalogue_family_names(labels)
+    frame['plot_family'] = labels.map(family_names).fillna(labels)
     return frame
 
 
@@ -107,11 +112,14 @@ def panel_members(panel, groups, candidates, custom=False):
         records = candidates.astype(object).where(candidates.notna(), None).to_dict('records')
         membership = pd.DataFrame(classify_rows(records))
         eligible = membership.protein_id if not membership.empty else []
-        return candidates.loc[candidates.protein_id.isin(eligible)].copy()
+        members = candidates.loc[candidates.protein_id.isin(eligible)].copy()
+        if not membership.empty:
+            members['plot_family'] = members.protein_id.map(membership.set_index('protein_id').comparison_family)
+        return members
     eligible = candidates[candidates[OG].ne('')].copy()
     if groups is None or custom:
         if custom:
-            eligible['comparison_set'] = eligible[FAM].fillna('Unassigned')
+            eligible['comparison_set'] = eligible['plot_family']
         return eligible
     mapping = {og: family for family, ids in groups.items() for og in ids}
     eligible = eligible[eligible[OG].isin(mapping)].copy()
@@ -248,7 +256,8 @@ def comparative_plots_panel(candidates, catalogue, topology):
         if engine == 'architecture':
             custom = st.radio('Comparison scope', ['Default comparison families', 'All selected families'],
                               horizontal=True, key='comparative_architecture_scope') == 'All selected families'
-        members = panel_members(panel, groups, workbook_fields(candidates), custom)
+        family_names = all_rows.drop_duplicates(FAM).set_index(FAM).plot_family.to_dict()
+        members = panel_members(panel, groups, workbook_fields(candidates, family_names), custom)
     except ImportError:
         st.error('The Matplotlib dependency is required to render comparative plots.')
         return
@@ -259,10 +268,14 @@ def comparative_plots_panel(candidates, catalogue, topology):
     key = f'comparative_{panel.stem}_{int(custom)}'
     a, b = st.columns(2)
     with a:
-        families = filter_values('Plot protein families', members[FAM].dropna(), key+'_families',
-                                 placeholder='All families in this comparison')
+        family_key = key+'_families'
+        st.session_state[family_key] = list(dict.fromkeys(family_names.get(name, common_family(name))
+                                                        for name in st.session_state.get(family_key, [])))
+        families = filter_values('Plot protein families', members.plot_family, family_key,
+                                 placeholder='All families in this comparison',
+                                 help='Common family names include incomplete, extended and divergent architectural variants where the audited label identifies the family.')
     if families:
-        members = members[members[FAM].isin(families)]
+        members = members[members.plot_family.isin(families)]
     with b:
         groups_selected = filter_values('Plot orthogroups', members.loc[members[OG].ne(''), OG],
                                         key+'_groups', placeholder='All orthogroups in this comparison')
@@ -286,6 +299,7 @@ def comparative_plots_panel(candidates, catalogue, topology):
     topology_rows = (topology[topology.protein_id.isin(members.protein_id)] if include_topology else None)
     st.caption(f'{members.protein_id.nunique():,} candidate proteins · {members.loc[members[OG].ne(""), OG].nunique():,} orthogroups. '
                'Counts and copy profiles reflect the active selection across the seven species tracks; zero can reflect filtering.')
+    st.caption('Related architectural variants share a plot-family name. Orthogroups, full domain profiles and audited annotations are retained in the plot data.')
     try:
         data = prepare_plot(panel, members, groups, topology_rows, custom)
         domain_order = (default_domain_order(definitions, all_rows, data, custom)

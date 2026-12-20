@@ -135,10 +135,10 @@ def plot(f,stem,title,subtitle,out,dc,codes):
 
 # Selected biological comparison groups, not assertions of orthology or activity.
 STRUCTURAL={
- 'Integrin alpha':['OG0000422','OG0001172'], 'Integrin beta':['OG0000266'],
+ 'Integrin α':['OG0000422','OG0001172'], 'Integrin β':['OG0000266'],
  'Talin':['OG0001393'], 'Kindlin':['OG0000774'], 'Vinculin':['OG0001659','OG0003754'],
  'PINCH':['OG0001569','OG0008613'], 'Parvin':['OG0000655','OG0006788'],
- 'Paxillin / PDZ':['OG0000097'], 'Tensin-related':['OG0000356','OG0007042','OG0003811'],
+ 'Paxillin / PDZ':['OG0000097'], 'Tensin':['OG0000356','OG0007042','OG0003811'],
  'CAS':['OG0006292'], 'Ajuba':['OG0000199'], 'Testin':['OG0000337'], 'LASP':['OG0002726'],
  'Palladin / myotilin':['OG0001919','OG0006639','OG0009172'], 'ERM / NF2':['OG0000335']}
 ACTIN={
