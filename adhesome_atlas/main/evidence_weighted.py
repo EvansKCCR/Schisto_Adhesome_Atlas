@@ -12,6 +12,7 @@ import streamlit as st
 from atlas_paths import WEIGHTED_LIBRARY
 from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
+from evidence_display import project_evidence
 from functional_categories import CURATED_CLASSIFICATION
 from orthogroup_profile import (CANDIDATE_CLASS, CLASS_SOURCE, GROUP_CLASS, OTHER_TAXA, PROFILE_CLASS,
     TAXON_COLORS, combined_restriction, restriction_class)
@@ -746,18 +747,18 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         selected = selected[selected[SOURCE].eq(focus)|selected[TARGET].eq(focus)]
     if section=='Node and edge evidence' or focus:
         node_evidence = nodes[nodes.protein_id.eq(focus)] if focus else nodes
-        st.dataframe(ordered_evidence(node_evidence,
+        st.dataframe(project_evidence(ordered_evidence(node_evidence,
             ['protein_id','protein_name','Node_type','Species',PROFILE_CLASS,'Orthogroup','putative_audited_family','Scored family',
              'Catalogue family matches scored family','Network_role',*CURRENT_NODE_FIELDS,*FRE_NODE_FIELDS,NODE_SCORE,NODE_COVERAGE,NODE_SUPPORT,OBSERVED_SCORE,NODE_FLOOR,
              'Sequence_motif_points_25','Motif_scan_coverage_fraction','Sequence_motif_evidence_state',
-             'Functional_interface_evidence_state']),hide_index=True,width='stretch')
+             'Functional_interface_evidence_state']),compact=True),hide_index=True,width='stretch')
         if focus:
-            st.dataframe(evidence[evidence.sequence_id.eq(focus)],hide_index=True,width='stretch')
-        st.dataframe(ordered_evidence(selected,
+            st.dataframe(project_evidence(evidence[evidence.sequence_id.eq(focus)],compact=True),hide_index=True,width='stretch')
+        st.dataframe(project_evidence(ordered_evidence(selected,
             ['Edge_ID','Species','Template_ID',SOURCE,'Source_taxonomic_class',TARGET,'Target_taxonomic_class','Edge_confidence','Original_edge_confidence',
              *CURRENT_EDGE_FIELDS,*FRE_EDGE_FIELDS,EDGE_SCORE,EDGE_COVERAGE,EDGE_SUPPORT,'Atlas_final_claim',WEIGHT,'Atlas_claim_status','Catalogue families match scored pair',
              'Pair_rule_coverage_fraction','Source_interface_rules_supported',
-             'Target_interface_rules_supported','Motif_observation_summary']),hide_index=True,width='stretch')
+             'Target_interface_rules_supported','Motif_observation_summary']),compact=True),hide_index=True,width='stretch')
     if section=='Node and edge evidence' and not selected.empty:
         try:features=feature_evidence(root,signature)
         except (OSError,ValueError,KeyError) as error:st.info(f'Feature evidence needs review. {error}')
@@ -777,7 +778,7 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
                                      hide_index=True,width='stretch')
                         st.caption('A and B are the two template endpoints. PAIR rows record individual pair requirements. '
                                    'The pair score and status above summarize the interaction record.')
-                    st.dataframe(ordered_evidence(focused_features,fields),hide_index=True,width='stretch')
+                    st.dataframe(project_evidence(ordered_evidence(focused_features,fields),compact=True),hide_index=True,width='stretch')
                     if 'motif_loci' in focused_features:
                         try:loci=feature_motif_loci(focused_features)
                         except (ValueError,TypeError,KeyError):st.info('Motif coordinates could not be expanded. See the original locus field in the evidence table.')

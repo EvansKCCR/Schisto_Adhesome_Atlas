@@ -22,6 +22,7 @@ from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_sequences,dossier_evid
                   annotate_motif_sites,remove_absence_flags)
 from atlas_paths import WEIGHTED_LIBRARY,compressed_path,consensus_root,read_text_asset
 from motif_library import EVOLUTIONARY_REPORT,general_inventory,general_members,load_evolutionary,read_general,specific_files
+from evidence_display import project_evidence,motif_tables
 from figure_exports import plotly_chart,figure_download_settings
 from curated_network import consensus_panel
 from orthology_explorer import orthology_panel
@@ -111,14 +112,28 @@ def cached_sequences(signature,protein=None):
 def cached_candidate_sheet(signature,sheet):return optional_candidate_sheet(sheet)
 
 
-def table(frame):
-    shown=frame.copy()
-    evalues={c for c in shown if str(c).lower().replace('-','').replace('_','').replace(' ','')=='evalue'}
+def table(frame,*,clean=True,compact=False):
+    shown=project_evidence(frame,compact=compact) if clean else frame.copy()
+    if not len(shown.columns):
+        st.info('No populated evidence fields are available for this selection.')
+        return
+    evalues={c for c in shown if str(c).lower().replace('-','').replace('_','').replace(' ','').endswith('evalue')}
     for c in shown:
         if c in evalues:shown[c]=pd.to_numeric(shown[c],errors='coerce')
         elif shown[c].dtype==object: shown[c]=shown[c].fillna('').astype(str)
-    st.dataframe(shown,hide_index=True,width='stretch',column_config={
-        c:st.column_config.NumberColumn('E-value',format='scientific') for c in evalues})
+    labels={'sequence_id':'Protein ID','catalogue_family':'Current family','catalogue_species':'Current species',
+        'candidate_annotation':'Protein annotation','motif_id':'Motif rule','parent_rule_id':'Parent motif rule',
+        'motif_function':'Motif or feature','representative_peptide':'Peptide','matched_sequence':'Matched sequence',
+        'start_aa':'Start (aa)','end_aa':'End (aa)','reassessed_context_tier':'Context tier',
+        'evaluation_status':'Evaluation status','observed_component_score':'Component support',
+        'evaluated_fraction':'Assessment coverage','context_explanation':'Context requirements / hypothesis',
+        'source_ELM_classes':'ELM classes','orthogroup':'Orthogroup'}
+    config={c:label for c,label in labels.items() if c in shown}
+    if 'catalogue_family' in shown and 'family' in shown:config['family']='Library family'
+    if 'catalogue_species' in shown and 'species' in shown:config['species']='Library species'
+    config.update({c:st.column_config.NumberColumn('E-value' if str(c).lower()=='evalue' else str(c).replace('_',' '),
+        format='scientific') for c in evalues})
+    st.dataframe(shown,hide_index=True,width='stretch',column_config=config)
 
 def download(frame,name,label='Download table CSV'):
     st.download_button(label,frame.to_csv(index=False),name,'text/csv')
@@ -197,7 +212,19 @@ def consolidated_architecture_html(candidates,row):
             f'{''.join(card_parts)}{more}<div class="arch-meta">{escape(orthogroup)} · {total} proteins in orthogroup</div>'
             '<style>.consolidated-architecture{font-family:Arial,sans-serif;border:1px solid #dedede;border-radius:14px;padding:14px 12px 10px;background:#fff;margin:8px 0 16px}.arch-title{font-weight:700;font-size:16px;margin:0 0 2px}.arch-svg{display:block;width:100%;height:auto;overflow:visible}.arch-svg text{font-size:20px;fill:#26313e}.arch-variant{margin:0 0 2px}.arch-count,.arch-meta,.arch-more{font-size:12px;color:#777;margin:1px 0 8px}.arch-meta{margin:0}.arch-more{margin-top:4px}</style></section>')
 
-def motif_view(sites,key='motifs'):
+def motif_evidence_tables(rows,filename,label):
+    if rows.empty:
+        st.info('No evidence records match the current selection.')
+        return
+    primary,supporting=motif_tables(rows)
+    table(primary,clean=False)
+    if len(supporting.columns):
+        with st.expander('Supporting molecular evidence and provenance'):
+            table(supporting,clean=False)
+    download(rows,filename,label)
+
+
+def motif_view(sites,key='motifs',general=False):
     st.subheader('Motif context evidence')
     sites=annotate_motif_sites(sites,all_candidates)
     repeated=sites.attrs['motif_annotation_summary']['repeated_protein_ids']
@@ -207,12 +234,13 @@ def motif_view(sites,key='motifs'):
     tiers=b.multiselect('Motif context tier',sorted(sites.reassessed_context_tier.dropna().unique()),key=key+'_tier')
     if names:sites=sites[sites.motif_function.isin(names)]
     if tiers:sites=sites[sites.reassessed_context_tier.isin(tiers)]
-    st.caption('Positional screens and family-specific rules are displayed separately. Context, coordinates, underlying requirements and source files remain in the table.')
-    for col,label,value in zip(st.columns(3),['Motif sites','Proteins','Functions'],[len(sites),sites.sequence_id.nunique(),sites.motif_function.nunique()]):col.metric(label,value)
+    st.caption('The primary table summarizes motif or molecular-feature assignments. Detailed context, assessed requirements and source evidence appear below.')
+    record_label='Motif sites' if general else 'Evidence records'
+    for col,label,value in zip(st.columns(3),[record_label,'Proteins','Functions'],[len(sites),sites.sequence_id.nunique(),sites.motif_function.nunique()]):col.metric(label,value)
     if len(sites):
-        counts=sites.groupby(['motif_function','reassessed_context_tier']).size().reset_index(name='Sites')
-        plotly_chart(px.bar(counts,x='motif_function',y='Sites',color='reassessed_context_tier'),width='stretch')
-    table(sites);download(sites,key+'_sites.csv')
+        counts=sites.groupby(['motif_function','reassessed_context_tier']).size().reset_index(name=record_label)
+        plotly_chart(px.bar(counts,x='motif_function',y=record_label,color='reassessed_context_tier'),width='stretch')
+    motif_evidence_tables(sites,key+'_sites.csv','Download complete motif evidence CSV')
 
 @st.cache_data(show_spinner='Reading a general motif workbook…',max_entries=8)
 def general_screen(signature,name,protein):
@@ -243,12 +271,7 @@ def evolutionary_motif_view(rows,key):
     for column,label,count in zip(st.columns(3),['Variant records','Loci','Proteins'],
         [len(rows),rows.loc[rows.locus_id.ne(''),['sequence_id','locus_id']].drop_duplicates().shape[0],rows.sequence_id.nunique()]):
         column.metric(label,count)
-    fields=['sequence_id','catalogue_family','catalogue_species','orthogroup','parent_rule_id',
-            'variant_id','matched_sequence','start_aa','end_aa','locus_id','evaluation_status',
-            'motif_conservation_status','domain_or_topology_region','structural_context_status',
-            'alignment_support','scoring_eligible','score_application','source']
-    table(rows[[field for field in fields if field in rows]])
-    download(rows,key+'_evolutionary_motifs.csv','Download evolutionary motif records')
+    motif_evidence_tables(rows,key+'_evolutionary_motifs.csv','Download complete evolutionary motif records')
 
 
 def motif_workspace(sites,pool,key,protein=None):
@@ -268,7 +291,7 @@ def motif_workspace(sites,pool,key,protein=None):
         book=st.selectbox('General motif workbook',names,key=key+'_book')
         sites=general_screen(loaded_signature,book,protein)
         sites=sites[sites.sequence_id.isin(pool.sequence_id)]
-    motif_view(sites,key)
+    motif_view(sites,key,general=collection=='General screen')
 
 page=portal_navigation()
 with st.container(key='atlas_portal_toolbar', horizontal=True, horizontal_alignment='right',
@@ -490,7 +513,9 @@ elif page=='Protein dossier':
         st.subheader(row.display_annotation);st.caption(protein+' · '+row.species+' · catalogue family: '+row.family+' · catalogue grade '+row.grade)
         tabs=st.tabs(['Overview','Domains','Motif','Topology','Orthology','Sequence & SMART','Literature and biological evidence'],
                       key='dossier_explorers')
-        with tabs[0]:table(records.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}))
+        with tabs[0]:
+            overview=project_evidence(records)
+            table(overview.T.reset_index().rename(columns={'index':'Field',records.index[0]:'Value'}),clean=False)
         with tabs[1]:
             st.write('Pfam: '+str(row.architecture));st.write('CDD: '+str(row.NCBI_CDD_architecture))
             architecture_view=consolidated_architecture_html(all_candidates,row)
@@ -542,7 +567,7 @@ elif page=='Source Library':
     from evidence_weighted import COMPARTMENT_INVENTORY, EDGE_FILE, NODE_FILE, cached_network, compartment_inventory
     current_weighted = path.parent==ROOT/WEIGHTED_LIBRARY and path.name in (NODE_FILE, EDGE_FILE, COMPARTMENT_INVENTORY)
     if not current_weighted:
-        st.download_button('Download original file',path.read_bytes(),path.name)
+        st.download_button('Download original file',path.read_bytes,path.name,on_click='ignore')
     if current_weighted:
         try:
             nodes, edges, _ = cached_network(ROOT, loaded_signature, all_candidates,
@@ -559,13 +584,19 @@ elif page=='Source Library':
             table(frame.head(500))
             st.caption('Preview: first 500 rows. The reconciled download contains the complete table.')
         with st.expander('File as stored in the library'):
-            st.download_button('Download original file',path.read_bytes(),path.name)
+            st.download_button('Download original file',path.read_bytes,path.name,on_click='ignore')
     elif path.suffix=='.xlsx':
-        @st.cache_data(show_spinner=False)
-        def workbook(path,signature):return {name:remove_absence_flags(frame) for name,frame in pd.read_excel(path,sheet_name=None).items()}
-        sheets=workbook(path,loaded_signature);sheet=st.selectbox('Worksheet',list(sheets));table(sheets[sheet])
+        @st.cache_data(show_spinner=False,max_entries=8)
+        def workbook_sheets(path,signature):
+            with pd.ExcelFile(path) as workbook:return workbook.sheet_names
+        @st.cache_data(show_spinner=False,max_entries=8)
+        def worksheet(path,sheet,signature):
+            return remove_absence_flags(pd.read_excel(path,sheet_name=sheet))
+        sheets=workbook_sheets(path,loaded_signature);sheet=st.selectbox('Worksheet',sheets)
+        table(worksheet(path,sheet,loaded_signature),compact=True)
+        st.caption('The original download contains every worksheet and evidence field.')
     elif path.name.endswith(('.tsv','.csv','.tsv.gz','.csv.gz')):
-        frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500);table(remove_absence_flags(frame));st.caption('Preview: first 500 rows. Download retains the complete original file.')
+        frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500);table(remove_absence_flags(frame),compact=True);st.caption('Preview: first 500 rows. Download retains the complete original file.')
     elif path.suffix in {'.zip','.gz','.png','.jpg','.jpeg','.svg'}:
         st.caption('Download this source to inspect its original contents.')
     else:st.code(path.read_text(encoding='utf-8',errors='replace')[:30000]);st.caption('Preview limited to 30,000 characters.')

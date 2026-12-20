@@ -178,13 +178,16 @@ for(const record of atlasProfileIndex.values()){
 let atlasCandidateId='';
 let atlasLastContextKey='';
 function atlasElement(tag,text,parent){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text??'');if(parent)parent.appendChild(e);return e}
-function atlasTextValue(value){return value===null||value===undefined||value===''?'No additional information present in the current library':String(value)}
-function atlasLabel(key){return ({stage1_family_hypothesis:'Stage-1 hypothesis (not family membership)',sequence_id:'Protein accession',candidate_annotation:'Protein annotation',architecture:'Pfam architecture',orthogroup:'Orthogroup',orthology_scope:'Evolutionary scope','DeepLoc_2.1':'Localization',DeepTMHMM:'Transmembrane topology','SignalP.v6.0':'Signal peptide',total_score_0_10:'Integrated evidence score (0–10)',domain_score_0_4:'Domain score (0–4)',orthology_score_0_3:'Benchmark-adjusted orthology score (0–3)',motif_score_0_2:'Motif score (0–2)',localization_score_0_1:'Localization score (0–1)'})[key]||key.replaceAll('_',' ')}
-function atlasKeyValues(parent,record,fields){const table=atlasElement('table',undefined,parent);for(const key of fields){const row=atlasElement('tr',undefined,table);atlasElement('th',atlasLabel(key),row);atlasElement('td',atlasTextValue(record[key]),row)}}
+function atlasPresent(value){return value!==null&&value!==undefined&&!['','[]','{}','nan','<na>','null'].includes(String(value).trim().toLowerCase())}
+function atlasVisibleField(key){return !/(?:^|_)stage[_-]?1(?:_|$)|(?:^|_)(?:comments?|warnings?|notes?)(?:_|$)/i.test(key)}
+function atlasTextValue(value){return atlasPresent(value)?String(value).replace(/^\s*(?:\[\s*(?:comment|warning)\s*\]\s*[:–-]?|(?:comment|warning)(?:\s+tag)?\s*:)\s*/i,''):''}
+function atlasLabel(key){return ({sequence_id:'Protein accession',candidate_annotation:'Protein annotation',architecture:'Pfam architecture',orthogroup:'Orthogroup',orthology_scope:'Evolutionary scope','DeepLoc_2.1':'Localization',DeepTMHMM:'Transmembrane topology','SignalP.v6.0':'Signal peptide',total_score_0_10:'Integrated evidence score (0–10)',domain_score_0_4:'Domain score (0–4)',orthology_score_0_3:'Benchmark-adjusted orthology score (0–3)',motif_score_0_2:'Motif score (0–2)',localization_score_0_1:'Localization score (0–1)'})[key]||key.replaceAll('_',' ')}
+function atlasKeyValues(parent,record,fields){const visible=fields.filter(key=>atlasVisibleField(key)&&atlasPresent(record[key]));if(!visible.length)return;const table=atlasElement('table',undefined,parent);for(const key of visible){const row=atlasElement('tr',undefined,table);atlasElement('th',atlasLabel(key),row);atlasElement('td',atlasTextValue(record[key]),row)}}
 function atlasEvidenceTable(parent,section,id,title){if(!section)return;const details=atlasElement('details',undefined,parent);const rows=section.rows[id]||[];atlasElement('summary',title+' ('+rows.length+')',details);
  if(!rows.length){atlasElement('p','No additional information present in the current library. To be updated when additional information is available.',details);return}
  const scroller=atlasElement('div',undefined,details);scroller.className='atlas-scroll';const table=atlasElement('table',undefined,scroller),head=atlasElement('tr',undefined,table);
- section.fields.forEach(key=>atlasElement('th',atlasLabel(key),head));for(const record of rows){const tr=atlasElement('tr',undefined,table);record.forEach(value=>atlasElement('td',atlasTextValue(value),tr))}
+ const columns=section.fields.map((key,index)=>({key,index})).filter(({key,index})=>atlasVisibleField(key)&&rows.some(record=>atlasPresent(record[index])));
+ columns.forEach(({key})=>atlasElement('th',atlasLabel(key),head));for(const record of rows){const tr=atlasElement('tr',undefined,table);columns.forEach(({index})=>atlasElement('td',atlasTextValue(record[index]),tr))}
 }
 function atlasDossierURL(id){if(!atlasProfileConfig.app_url)return '';const u=new URL(atlasProfileConfig.app_url);u.search='';u.hash='';u.searchParams.set('view','Protein dossier');u.searchParams.set('protein',id);return u.href}
 function atlasLiterature(record){
@@ -207,7 +210,6 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
  if(url){const link=atlasElement('a','Open complete Protein dossier ↗',actions);link.href=url;link.target='_blank';link.rel='noopener'}
  const button=atlasElement('button','Download candidate profile · JSON',actions);button.setAttribute('data-atlas-profile-download','true');button.onclick=()=>atlasProfileDownload(id);
  atlasKeyValues(parent,record,['family','module','Adhesome_tier','Primary_functional_branch','Specific_module_or_role','Classification_confidence','Classification_basis','grade','audit_classification','family_support_level','assignment_confidence','Review_status','family_decision','annotation_resolution','length','orthogroup','orthology_scope','Taxonomic_class','Taxonomic_class_source','Orthogroup_taxonomic_class']);
- if(record.annotation_notes)atlasElement('p',record.annotation_notes,parent);
  const links=atlasLiterature(record);
  if(links.length){
   const studies=atlasElement('details',undefined,parent);
@@ -215,7 +217,7 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
   renderLiteratureEvidence(studies,links,atlasProfiles.literature.references);
  }
  const architecture=atlasElement('details',undefined,parent);architecture.open=true;atlasElement('summary','Architecture & localization',architecture);atlasKeyValues(architecture,record,['architecture','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0']);
- const evidence=atlasElement('details',undefined,parent);atlasElement('summary','Integrated evidence & family decision',evidence);atlasKeyValues(evidence,record,['total_score_0_10','domain_score_0_4','orthology_raw_score_0_3','orthology_score_0_3','motif_score_0_2','localization_score_0_1','Orthology_benchmark_status','Orthology_benchmark_weight','Orthology_reference_support','identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses','stage1_family_hypothesis']);
+ const evidence=atlasElement('details',undefined,parent);atlasElement('summary','Integrated evidence & family decision',evidence);atlasKeyValues(evidence,record,['total_score_0_10','domain_score_0_4','orthology_raw_score_0_3','orthology_score_0_3','motif_score_0_2','localization_score_0_1','Orthology_benchmark_status','Orthology_benchmark_weight','Orthology_reference_support','identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses']);
  atlasEvidenceTable(parent,atlasProfiles.domains,id,'CDD domain hits');atlasEvidenceTable(parent,atlasProfiles.motifs,id,'Motif context evidence');atlasEvidenceTable(parent,atlasProfiles.orthology,id,'Reference orthologues');
  atlasElement('small','Profile sources: '+Object.values(atlasProfiles.sources).join(' · '),parent)
 }
