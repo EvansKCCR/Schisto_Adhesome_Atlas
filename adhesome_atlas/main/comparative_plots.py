@@ -1,11 +1,12 @@
 """Render the supplied comparative plots from the current Atlas selection."""
 from dataclasses import dataclass
+from base64 import b64encode
 from io import BytesIO
 from threading import RLock
 
 import pandas as pd
 import streamlit as st
-from plot_family_groups import catalogue_family_names, common_family
+from plot_family_groups import catalogue_family_names, common_family, plot_labels
 
 OG = 'Orthology_Orthogroup'
 FAM = 'putative_audited_family'
@@ -20,6 +21,13 @@ PLOT_OPTIONS = {
     'Kinase and Rho signalling': 'kinase',
     'Expanded adhesome architecture': 'expanded',
     'ECM and tetraspanin architecture': 'ecm',
+}
+
+DISPLAY_DPI = 300
+DOWNLOAD_DPI = (220, 300, 600)
+FIGURE_DIMENSIONS = {
+    'core': (17.0, 8.3), 'taxonomy': (15.0, 10.0), 'architecture': (17.0, 12.0),
+    'kinase': (19.0, 12.0), 'expanded': (21.0, 14.0), 'ecm': (22.0, 15.0),
 }
 
 @dataclass(frozen=True)
@@ -159,8 +167,10 @@ def prepare_plot(panel, members, groups, topology=None, custom=False):
         result = result.sort_values(['order', OG, 'total', 'profile'],
                                     ascending=[True, True, False, True]).drop(columns='order').reset_index(drop=True)
         result.insert(0, 'profile_id', [f'P{i+1:02}' for i in range(len(result))])
-        return result
-    return engine.aggregate(frame, groups)
+    else:
+        result = engine.aggregate(frame, groups)
+    result['plot_label'] = result.comparison_set.map(plot_labels(result.comparison_set))
+    return result
 
 
 def domain_dictionary(data):
@@ -191,8 +201,40 @@ def default_domain_order(definitions, catalogue, data, custom):
 _RENDER_LOCK = RLock()
 
 
+def figure_canvas(figure, dimensions, font_scale):
+    """Keep the requested physical canvas and accommodate text outside its bounds."""
+    from matplotlib.text import Text
+    from matplotlib.transforms import Bbox
+
+    if dimensions is not None:
+        figure.set_size_inches(*dimensions, forward=False)
+    if font_scale != 1:
+        for text in figure.findobj(match=Text):
+            text.set_fontsize(text.get_fontsize() * font_scale)
+
+    # Measure the layout at the canvas DPI before allocating a high-resolution
+    # raster. Preserve the chosen dimensions whenever the figure contents fit.
+    figure.canvas.draw()
+    bounds = figure.get_tightbbox(figure.canvas.get_renderer())
+    width, height = figure.get_size_inches()
+
+    def fitted_axis(start, end, length):
+        if start >= 0 and end <= length:
+            return 0, length
+        start -= .08
+        end += .08
+        length = max(length, end - start)
+        origin = max(end - length, min(0, start))
+        return origin, length
+
+    left, width = fitted_axis(bounds.x0, bounds.x1, width)
+    bottom, height = fitted_axis(bounds.y0, bounds.y1, height)
+    return Bbox.from_bounds(left, bottom, width, height)
+
+
 @st.cache_data(show_spinner=False, max_entries=4)
-def render_plot(panel, data, include_topology, image_format='png', dpi=120, domain_order=None):
+def render_plot(panel, data, include_topology, image_format='png', dpi=DISPLAY_DPI,
+                domain_order=None, dimensions=None, font_scale=1.0):
     """Return one figure as bytes without writing into the source library."""
     import matplotlib
     matplotlib.use('Agg')
@@ -224,8 +266,9 @@ def render_plot(panel, data, include_topology, image_format='png', dpi=120, doma
                 codes = {domain: f'D{i+1:02}' for i, domain in enumerate(domains)}
                 args = (data, panel.stem, panel.title, panel.subtitle, None, colors, codes)
                 figure = plot(*args, include_topology) if panel.engine == 'ecm' else plot(*args)
+            canvas = figure_canvas(figure, dimensions, font_scale)
             output = BytesIO()
-            figure.savefig(output, format=image_format, dpi=dpi, bbox_inches='tight', facecolor='white')
+            figure.savefig(output, format=image_format, dpi=dpi, bbox_inches=canvas, facecolor='white')
             return output.getvalue()
         finally:
             if figure is not None:
@@ -236,6 +279,22 @@ def filter_values(label, values, key, **kwargs):
     options = sorted(set(values))
     st.session_state[key] = [value for value in st.session_state.get(key, []) if value in options]
     return st.multiselect(label, options, key=key, **kwargs)
+
+
+def figure_controls(panel, key):
+    width, height = FIGURE_DIMENSIONS[panel.engine]
+    with st.expander('Figure size, fonts & export', expanded=True):
+        a, b, c, d = st.columns(4)
+        width = a.number_input('Width (in)', min_value=5.0, max_value=24.0, value=width,
+                               step=.5, format='%.1f', key=key+'_width')
+        height = b.number_input('Height (in)', min_value=4.0, max_value=18.0, value=height,
+                                step=.5, format='%.1f', key=key+'_height')
+        font_percent = c.slider('Font size (%)', min_value=50, max_value=200, value=100,
+                                step=5, key=key+'_font_scale',
+                                help='Scale titles, family labels, domain labels and legend text together.')
+        dpi = d.selectbox('PNG export DPI', DOWNLOAD_DPI, index=1, key=key+'_export_dpi')
+        st.caption('The preview is rendered at 300 DPI. The canvas expands if text extends beyond the selected dimensions.')
+    return (width, height), font_percent / 100, dpi
 
 
 def comparative_plots_panel(candidates, catalogue, topology):
@@ -297,9 +356,10 @@ def comparative_plots_panel(candidates, catalogue, topology):
     include_topology = engine == 'ecm' and st.checkbox('Include topology evidence track', value=True,
                                                        key=f'{key}_topology')
     topology_rows = (topology[topology.protein_id.isin(members.protein_id)] if include_topology else None)
+    dimensions, font_scale, export_dpi = figure_controls(panel, key)
     st.caption(f'{members.protein_id.nunique():,} candidate proteins · {members.loc[members[OG].ne(""), OG].nunique():,} orthogroups. '
                'Counts and copy profiles reflect the active selection across the seven species tracks; zero can reflect filtering.')
-    st.caption('Related architectural variants share a plot-family name. Orthogroups, full domain profiles and audited annotations are retained in the plot data.')
+    st.caption('Related architectural variants share a plot-family name. Figure labels use up to 15 characters; full family names, orthogroups and domain profiles remain in the plot data.')
     try:
         data = prepare_plot(panel, members, groups, topology_rows, custom)
         domain_order = (default_domain_order(definitions, all_rows, data, custom)
@@ -310,17 +370,27 @@ def comparative_plots_panel(candidates, catalogue, topology):
                        f'{counts.get("alternative", 0):,} alternative candidates · '
                        f'{counts.get("excluded", 0):,} excluded by the repertoire rules.')
         with st.spinner('Rendering selected comparative plot…'):
-            preview = render_plot(panel, data, include_topology, domain_order=domain_order)
+            preview = render_plot(panel, data, include_topology, domain_order=domain_order,
+                                  dimensions=dimensions, font_scale=font_scale)
     except (ValueError, KeyError, ImportError) as error:
         st.warning(f'The current candidate annotations cannot be plotted: {error}')
         return
-    st.image(preview, caption=panel.title, width='stretch')
+    from PIL import Image
+    with Image.open(BytesIO(preview)) as image:
+        pixel_width, pixel_height = image.size
+    # Passing the exact PNG as a data URL prevents Streamlit from resampling it
+    # to its default content width. The browser scales it for responsive display.
+    preview_url = 'data:image/png;base64,' + b64encode(preview).decode('ascii')
+    st.image(preview_url, caption=panel.title, width='stretch')
+    st.caption(f'Preview · {pixel_width:,} × {pixel_height:,} pixels · {DISPLAY_DPI} DPI')
     left, middle, right = st.columns(3)
-    left.download_button('Download high-resolution PNG',
-                         lambda: render_plot(panel, data, include_topology, 'png', 300, domain_order),
-                         f'{panel.stem}.png', 'image/png', on_click='ignore', key=key+'_png')
+    png_data = preview if export_dpi == DISPLAY_DPI else lambda: render_plot(
+        panel, data, include_topology, 'png', export_dpi, domain_order, dimensions, font_scale)
+    left.download_button(f'Download PNG ({export_dpi} DPI)', png_data,
+                         f'{panel.stem}_{export_dpi}dpi.png', 'image/png', on_click='ignore', key=key+'_png')
     middle.download_button('Download vector SVG',
-                           lambda: render_plot(panel, data, include_topology, 'svg', domain_order=domain_order),
+                           lambda: render_plot(panel, data, include_topology, 'svg', domain_order=domain_order,
+                                               dimensions=dimensions, font_scale=font_scale),
                            f'{panel.stem}.svg', 'image/svg+xml', on_click='ignore', key=key+'_svg')
     right.download_button('Download plot data', data.to_csv(index=False),
                           f'{panel.stem}_data.csv', 'text/csv', on_click='ignore', key=key+'_csv')

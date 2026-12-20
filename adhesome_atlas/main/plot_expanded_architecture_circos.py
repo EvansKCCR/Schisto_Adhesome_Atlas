@@ -13,6 +13,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from matplotlib.colors import to_hex
+from plot_family_groups import plot_labels
 SPECIES=['Schistosoma '+s for s in ['mansoni','japonicum','haematobium','bovis','curassoni','intercalatum','rodhaini']]
 ABBR=['Sm','Sj','Sh','Sb','Sc','Si','Sr']
 OG='Orthology_Orthogroup'; FAM='putative_audited_family'; ARCH='Consolidated_architecture'
@@ -94,10 +95,11 @@ def plot(f,stem,title,subtitle,out,dc,codes):
             bar(t,r0+j*dr,dr*.93,dc.get(v,'#b8bdc4'))
             ax.text(t,r0+(j+.46)*dr,codes.get(v,'?'),ha='center',va='center',fontsize=4.6 if maxd>18 else 5.4 if n>45 else 6.3,rotation=rot(t),color='#17212b',bbox={'facecolor':'white','edgecolor':'none','alpha':.74,'pad':.15})
         ax.text(t,outer+.06,row.profile_id,fontsize=6 if n>45 else 7,ha='center',va='center',rotation=rot(t))
+    labels=plot_labels(f.comparison_set)
     for j,(fam,g) in enumerate(f.groupby('comparison_set',sort=False)):
         idx=g.index.to_numpy();lo=starts[idx[0]];hi=starts[idx[-1]]+step;t=(lo+hi)/2
         bar(t,famr,.09,family_colors[j%len(family_colors)],hi-lo-.004)
-        ax.text(t,famr+.14,fam,fontsize=6.5 if n>65 else 7.5 if n>45 else 8.4,fontweight='bold',ha='center',va='center',rotation=rot(t),rotation_mode='anchor')
+        ax.text(t,famr+.14,labels[fam],fontsize=6.5 if n>65 else 7.5 if n>45 else 8.4,fontweight='bold',ha='center',va='center',rotation=rot(t),rotation_mode='anchor')
     for (_,og),g in f.groupby(['comparison_set',OG],sort=False):
         idx=g.index.to_numpy();lo=starts[idx[0]];hi=starts[idx[-1]]+step;t=(lo+hi)/2
         bar(t,ogr,.085,'#505c6b',hi-lo-.003)

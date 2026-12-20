@@ -121,3 +121,72 @@ def catalogue_family_names(labels):
         if base != _key(label) and base in by_key:
             names[label] = common_family(by_key[base])
     return names
+
+
+# Explicit abbreviations for the longer curated sectors and common family names.
+_COMPACT_NAMES = {_key(name): compact for name, compact in {
+    'Cortactin / ADF-H–SH3': 'Cortactin/ADF-H',
+    'Paxillin / PDZ scaffolds': 'Paxillin/PDZ',
+    'Palladin / myotilin': 'Palladin/Myot.',
+    'Arp2/3 components': 'Arp2/3',
+    'Unconventional myosin': 'Unconv. myosin',
+    'PP2A / PP4 / PP6': 'PP2A/PP4/PP6',
+    'Calcineurin / PP5': 'Calcineurin/PP5',
+    'Collagen-related': 'Collagen',
+    'Multi-EGF scaffold': 'Multi-EGF',
+    'Lectin / Ig / FN3': 'Lectin/Ig/FN3',
+    'Ras-family GTPase': 'Ras GTPase',
+    'Unresolved references': 'Unresolved refs',
+    'Trematode references only': 'Trematode refs',
+    'Broad bilaterian': 'Broad bilater.',
+    'Narrower metazoan': 'Narrow metazoa',
+    'ABI/Abl-interactor family': 'ABI',
+    'AMP-activated protein kinase alpha family': 'AMPKα',
+    "3',5'-cyclic-nucleotide phosphodiesterase family, subtype unresolved": 'Cyclic PDE',
+}.items()}
+
+PLOT_LABEL_LIMIT = 15
+
+
+def short_family_label(label):
+    """Compact a visible protein-family label without renaming the data record."""
+    label = str(label)
+    if len(label) <= PLOT_LABEL_LIMIT:
+        return label
+    family = common_family(label)
+    if len(family) <= PLOT_LABEL_LIMIT:
+        return family
+    compact = _COMPACT_NAMES.get(_key(family))
+    if compact:
+        return compact
+
+    # Named family descriptors often precede the architecture or function.
+    # Keep explicit '-like'/'-related' qualifiers when they fit the label.
+    name = re.sub(r'^(?:Incomplete|Truncated|Partial)\s+', '', family, flags=re.I)
+    match = re.match(r'^(.+?)(?:[-‐‑– ]family\b|(?<=-like)\s|(?<=-related)\s)', name, flags=re.I)
+    if match and len(match.group(1)) <= PLOT_LABEL_LIMIT:
+        return match.group(1).rstrip(' -–')
+    if len(name) <= PLOT_LABEL_LIMIT:
+        return name
+    prefix = name[:PLOT_LABEL_LIMIT - 1]
+    return prefix.rstrip(' -–,/') + '…'
+
+
+def plot_labels(names, families=None):
+    """Return unique labels for a figure while keeping full names as keys."""
+    families = families or {}
+    names = sorted(set(names), key=lambda name: (len(name) > PLOT_LABEL_LIMIT, name.casefold(), name))
+    result = {}
+    used = set()
+    for name in names:
+        preferred = families.get(name, name) if len(name) > PLOT_LABEL_LIMIT else name
+        base = short_family_label(preferred)
+        label = base
+        number = 2
+        while label in used:
+            suffix = f'·{number}'
+            label = base[:PLOT_LABEL_LIMIT - len(suffix)].rstrip('… -–') + suffix
+            number += 1
+        result[name] = label
+        used.add(label)
+    return result

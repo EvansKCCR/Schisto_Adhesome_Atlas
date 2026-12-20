@@ -13,17 +13,19 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch
+from plot_family_groups import plot_labels
 
 SPECIES = ['Schistosoma '+s for s in ['mansoni','japonicum','haematobium','bovis','curassoni','intercalatum','rodhaini']]
 ABBR = ['Sm','Sj','Sh','Sb','Sc','Si','Sr']
 # Curated comparison sets; not new assertions of orthology or shared family identity.
 GROUPS = {
  'Integrin α':['OG0000422','OG0001172'],
+ 'Kindlin':['OG0000774'],
  'FAK':['OG0001773'],
- 'Parvin-related':['OG0000655','OG0006788'],
+ 'Parvin':['OG0000655','OG0006788'],
  'Ena/VASP':['OG0000727'],
  'Cortactin / ADF-H–SH3':['OG0002310','OG0003713'],
- 'Tensin-related':['OG0000356','OG0007042','OG0003811'],
+ 'Tensin':['OG0000356','OG0007042','OG0003811'],
  'Paxillin / PDZ scaffolds':['OG0000097'],
 }
 OG='Orthology_Orthogroup'; FAM='putative_audited_family'; ARCH='Consolidated_architecture'
@@ -90,11 +92,12 @@ def plot(f,out=None,domain_order=None):
         ax.text(t,outer+.045,row.profile_id,ha='center',va='center',fontsize=7,fontweight='bold')
     # family arcs and orthogroup boundaries; profile order is explicit in CSV.
     family_colors=plt.get_cmap('Set2')
+    labels=plot_labels(f.comparison_set)
     for k,(fam,g) in enumerate(f.groupby('comparison_set',sort=False)):
         idx=g.index.to_numpy(); t=(idx[0]+idx[-1]+1)/2*step; w=len(idx)*step-.018
         bar(t,famr,.105,family_colors(k%8),w)
         deg=np.degrees(t); rot=-deg; rot=rot+180 if 90<deg<270 else rot
-        ax.text(t,famr+.23,fam,ha='center',va='center',rotation=rot,rotation_mode='anchor',fontsize=8.5,fontweight='bold')
+        ax.text(t,famr+.23,labels[fam],ha='center',va='center',rotation=rot,rotation_mode='anchor',fontsize=8.5,fontweight='bold')
     for (_,og),g in f.groupby(['comparison_set',OG],sort=False):
         idx=g.index.to_numpy(); t=(idx[0]+idx[-1]+1)/2*step
         bar(t,famr-.075,.058,'#4e5966',len(idx)*step-.017)

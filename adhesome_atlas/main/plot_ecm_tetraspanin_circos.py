@@ -17,6 +17,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from matplotlib.colors import to_hex
+from plot_family_groups import plot_labels
 
 OG='Orthology_Orthogroup'
 FAM='putative_audited_family'
@@ -163,10 +164,11 @@ def plot(f,stem,title,subtitle,out,dc,codes,topology):
             size=max(3.4,min(7.2,8.0 if n<60 else 6.0,dr*94, 12.0*dr/max(0.25,len(label)*.1)))
             ax.text(t,r0+(j+.47)*dr,label,ha='center',va='center',fontsize=size,rotation=rot(t),color='#17212b',bbox={'facecolor':'white','edgecolor':'none','alpha':.73,'pad':.05})
         ax.text(t,outer+.06,row.profile_id,fontsize=5.7 if n>65 else 7,ha='center',va='center',rotation=rot(t))
+    labels=plot_labels(f.comparison_set)
     for j,(fam,g) in enumerate(f.groupby('comparison_set',sort=False)):
         idx=g.index.to_numpy();lo=starts[idx[0]];hi=starts[idx[-1]]+step;t=(lo+hi)/2
         bar(t,famr,.09,family_colors[j%len(family_colors)],hi-lo-.005)
-        ax.text(t,famr+.16,fam,fontsize=8 if n>65 else 9,fontweight='bold',ha='center',va='center',rotation=rot(t),rotation_mode='anchor')
+        ax.text(t,famr+.16,labels[fam],fontsize=8 if n>65 else 9,fontweight='bold',ha='center',va='center',rotation=rot(t),rotation_mode='anchor')
     for (_,og),g in f.groupby(['comparison_set',OG],sort=False):
         idx=g.index.to_numpy();lo=starts[idx[0]];hi=starts[idx[-1]]+step;t=(lo+hi)/2
         bar(t,ogr,.085,'#505c6b',hi-lo-.003)
