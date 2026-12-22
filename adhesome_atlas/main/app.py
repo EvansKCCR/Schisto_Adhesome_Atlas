@@ -596,7 +596,11 @@ elif page=='Source Library':
         table(worksheet(path,sheet,loaded_signature),compact=True)
         st.caption('The original download contains every worksheet and evidence field.')
     elif path.name.endswith(('.tsv','.csv','.tsv.gz','.csv.gz')):
-        frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500);table(remove_absence_flags(frame),compact=True);st.caption('Preview: first 500 rows. Download retains the complete original file.')
+        from consensus_library import consensus_paths
+        bulky={'candidate_evidence_json','candidate_requirement_observations_json','species_pair_compatibility_json','source_contract_json'}
+        usecols=(lambda column:column not in bulky) if path in consensus_paths(ROOT) else None
+        frame=pd.read_csv(path,sep='\t' if '.tsv' in path.name else ',',nrows=500,usecols=usecols)
+        table(remove_absence_flags(frame),compact=True);st.caption('Preview: first 500 rows. Download retains the complete original file and detailed assessments.')
     elif path.suffix in {'.zip','.gz','.png','.jpg','.jpeg','.svg'}:
         st.caption('Download this source to inspect its original contents.')
     else:st.code(path.read_text(encoding='utf-8',errors='replace')[:30000]);st.caption('Preview limited to 30,000 characters.')

@@ -13,12 +13,13 @@ from consensus_view import annotate_weighted_edge_classes,build_view_model,conse
 from topological_clustering import clustering_panel
 from library_refresh import reference_family_edges,family_key
 from functional_categories import CATALOGUE_GRADES,CURATED_CLASSIFICATION,assigned_context,supported_mask
+from consensus_library import curated_available,consensus_signature,consensus_paths,reconcile_consensus,compact_edges
+from evidence_display import project_evidence
 
 NET=consensus_root(ROOT)
-PROJECTION_VERSION='consensus-projection-5'
+PROJECTION_VERSION='consensus-projection-6'
 
-def build_consensus(candidates,reference=None):
-    reference=reference_family_edges(ROOT) if reference is None else reference.copy()
+def catalogue_nodes(candidates):
     members=candidates[candidates.orthogroup.str.fullmatch(r'OG\d+',na=False)].copy()
     join=lambda values:' | '.join(sorted(set(values.dropna().astype(str))-{''}))
     nodes=members.groupby('orthogroup').agg(Family=('family',join),species=('species',join),
@@ -34,6 +35,14 @@ def build_consensus(candidates,reference=None):
             value=assigned_context(eligible[field]).replace('',pd.NA)
             nodes[label]=nodes.identifier.map(value.groupby(eligible.orthogroup).agg(join)).fillna('')
     nodes['Supported members']=nodes.identifier.map(eligible.groupby('orthogroup').sequence_id.nunique()).fillna(0).astype(int)
+    return nodes,members,eligible
+
+
+def build_consensus(candidates,reference=None,*,root=ROOT,include_all=False):
+    nodes,members,eligible=catalogue_nodes(candidates)
+    if reference is None and curated_available(root):
+        return reconcile_consensus(root,nodes,members,include_all=include_all)
+    reference=reference_family_edges(root) if reference is None else reference.copy()
     eligible['_family_key']=eligible.family.map(family_key)
     eligible=eligible[~eligible._family_key.isin(['','unassigned','unresolved','unknown'])]
     membership={(key,group):frame for (key,group),frame in eligible.groupby(['_family_key','orthogroup'])}
@@ -66,40 +75,57 @@ def build_consensus(candidates,reference=None):
 
 def consensus_panel(candidates,literature=None):
     st.subheader('Orthogroup consensus adhesome network')
-    st.write('Curated metazoan adhesome interactions are projected through the family crosswalk onto orthogroups in the active catalogue. Edges require specific or broad supported family identities at both ends in at least one shared species. All candidate memberships and original grades remain available. Each edge retains its supporting candidate IDs, shared species, reference families, symbols, interaction types, effects, sources and PMIDs.')
+    try:curated=curated_available(ROOT)
+    except (OSError,ValueError) as error:
+        st.info(f'The consensus library needs readable node and edge tables. {error}');return
+    if curated:st.write('The audited consensus library evaluates candidate pairs within each species, retaining mechanism, endpoint requirements, compatibility and reference evidence. Current catalogue filters determine which assessed pairs appear.')
+    else:st.write('Curated metazoan reference interactions are projected through the family crosswalk onto supported orthogroup members in shared species.')
     a,b=st.columns(2)
-    grades=a.multiselect('Network candidate grades',CATALOGUE_GRADES,default=CATALOGUE_GRADES,help='Ungraded records have no workbook grade. Only specific or broad family support transfers reference edges.')
+    grades=a.multiselect('Network candidate grades',CATALOGUE_GRADES,default=CATALOGUE_GRADES,help='Ungraded records have no workbook grade. Curated pair assessments determine eligibility where available.')
     species=b.multiselect('Network species',sorted(candidates.species.unique()),default=sorted(candidates.species.unique()))
     selected=candidates[candidates.grade.isin(grades)&candidates.species.isin(species)]
     families=st.multiselect('Network families',sorted(selected.family.unique()))
     if families: selected=selected[selected.family.isin(families)]
     missing_groups=int((~selected.orthogroup.str.fullmatch(r'OG\d+',na=False)).sum())
     if missing_groups:st.caption(f'{missing_groups:,} selected catalogue records have no assigned orthogroup. They remain available in Components and Protein dossier; no artificial orthogroup nodes are created.')
-    signature=tuple((p.name,p.stat().st_mtime_ns,p.stat().st_size) for p in NET.glob('*.csv'))
-    @st.cache_data(show_spinner=False,max_entries=8)
-    def cached_projection(rows,signature,projection_version): return build_consensus(rows)
-    nodes,edges,members=cached_projection(selected,signature,PROJECTION_VERSION)
+    include_all=False
+    if curated:
+        include_all=st.selectbox('Consensus edge scope',['Default eligible pairs','All curated reference hypotheses'])=='All curated reference hypotheses'
+    signature=tuple((p.name,p.stat().st_mtime_ns,p.stat().st_size) for p in NET.glob('*.csv'))+consensus_signature(ROOT)
+    @st.cache_data(show_spinner=False,max_entries=2)
+    def cached_projection(rows,signature,projection_version,include_all): return build_consensus(rows,include_all=include_all)
+    try:nodes,edges,members=cached_projection(selected,signature,PROJECTION_VERSION,include_all)
+    except (OSError,ValueError,KeyError) as error:
+        st.info(f'The curated consensus library needs reconciliation. {error}');return
     if nodes.empty: st.info('No orthogroup members match these filters.'); return
+    selected_node_count=len(nodes)
+    selected_member_count=members.sequence_id.nunique()
+    st.caption(f'{selected_node_count:,} orthogroups and {selected_member_count:,} candidate proteins match the catalogue and network filters.')
     focus=st.selectbox('Orthogroup neighborhood',['All orthogroups']+sorted(nodes.identifier))
     if focus!='All orthogroups':
         pairs=edges[edges.node1_string_id.eq(focus)|edges.node2_string_id.eq(focus)]
         ids={focus}|set(pairs.node1_string_id)|set(pairs.node2_string_id)
         nodes=nodes[nodes.identifier.isin(ids)]
         edges=edges[edges.node1_string_id.isin(ids)&edges.node2_string_id.isin(ids)]
-    if st.checkbox('Hide unconnected consensus nodes',value=False):
-        nodes=nodes[nodes.identifier.isin(set(edges.node1_string_id)|set(edges.node2_string_id))]
+    if st.checkbox('Hide unconnected consensus nodes',value=curated,key='consensus_hide_unconnected'):
+        connected_ids=set(edges.node1_string_id)|set(edges.node2_string_id)
+        if focus!='All orthogroups':connected_ids.add(focus)
+        nodes=nodes[nodes.identifier.isin(connected_ids)]
     if nodes.empty: st.info('No connected orthogroups in this selection.'); return
     @st.cache_data(show_spinner=False,max_entries=8)
     def measured(nodes,edges): return topology(nodes,edges)
-    metrics,graph=measured(nodes,edges)
+    compact_nodes=nodes.drop(columns=['candidate_evidence_json','membership_audit_json','source_contract_json'],errors='ignore')
+    metrics,graph=measured(compact_nodes,edges[['node1_string_id','node2_string_id']])
     for col,label,value in zip(st.columns(4),['Orthogroups','Candidate proteins','Projected pairs','Communities'],[len(nodes),members[members.orthogroup.isin(nodes.identifier)].sequence_id.nunique(),graph.number_of_edges(),metrics.community.nunique()]): col.metric(label,value)
     connected=sum(degree>0 for _,degree in graph.degree())
-    st.caption(f'{connected:,} connected orthogroups · {len(nodes)-connected:,} unconnected orthogroups. All selected grades contribute to node membership. Specific or broad family support determines reference-family transfer.')
+    st.caption(f'{connected:,} connected orthogroups · {len(nodes)-connected:,} unconnected orthogroups. All selected grades contribute to node membership.')
+    if curated:st.caption(f'{int(edges.default_network_eligible.sum()):,} displayed orthogroup pairs retain eligible assessed candidate pairs. Other curated hypotheses are available through Consensus edge scope.')
     section=st.selectbox('Network analysis section',['Interactive network','Centrality & matrices','Topological clustering','Evidence & downloads'])
     if section=='Interactive network':
+        graph_members=members[members.orthogroup.isin(nodes.identifier)]
         @st.cache_data(show_spinner='Organizing annotation-informed network regions…',max_entries=8)
         def presentation(metrics,edges,members,rules_signature):return build_view_model(metrics,edges,members)
-        model=presentation(metrics,edges,members,layout_signature())
+        model=presentation(metrics,compact_edges(edges),graph_members,layout_signature())
         from evidence_weighted import EDGE_FILE,read_evidence_csv
         weighted_path=compressed_path(ROOT/WEIGHTED_LIBRARY/EDGE_FILE)
         if weighted_path.is_file():
@@ -108,7 +134,7 @@ def consensus_panel(candidates,literature=None):
             except (OSError,ValueError,KeyError):
                 st.caption('Weighted evidence classifications are unavailable from the current edge report.')
         from literature import browser_evidence,references_for_pmids,projected_interaction_id
-        model['literature']=browser_evidence(literature,members)
+        model['literature']=browser_evidence(literature,graph_members)
         if literature:
             for row in model['evidence']:
                 row['reference_ids']=references_for_pmids(literature,str(row.get('PMIDs','')).split('; '))
@@ -133,9 +159,15 @@ def consensus_panel(candidates,literature=None):
             st.download_button('Download distances CSV',distance.to_csv(),'orthogroup_distances.csv')
     if section=='Topological clustering': clustering_panel(graph,metrics,'curated_clusters','Orthogroup consensus')
     if section=='Evidence & downloads':
-        st.dataframe(edges,width='stretch',hide_index=True)
+        st.dataframe(project_evidence(edges.drop(columns=['candidate_requirement_observations_json','species_pair_compatibility_json','source_contract_json'],errors='ignore'),compact=True),width='stretch',hide_index=True)
+        if curated:
+            import gzip
+            st.download_button('Download complete scoped orthogroup node evidence',lambda:gzip.compress(nodes.to_csv(sep='\t',index=False).encode('utf-8'),mtime=0),
+                               'orthogroup_node_evidence.tsv.gz','application/gzip',on_click='ignore')
         for label,frame,name in [('Orthogroup centrality',metrics,'orthogroup_centrality.csv'),('Projected reference evidence',edges,'orthogroup_reference_edges.csv'),('Candidate membership',members[members.orthogroup.isin(nodes.identifier)],'orthogroup_members.csv')]:st.download_button('Download '+label,frame.to_csv(index=False),name)
         files=[NET/'Schistosome_human_reference_family_edges.csv',NET/'Schistosome_human_gene_family_crosswalk.csv',NET/'interactions.csv',candidate_workbook(ROOT)]
-        st.download_button('Download projection provenance',json.dumps({'model':'Metazoan family projection onto current orthogroups',
-            'projection_version':PROJECTION_VERSION,'edge_rule':'Audited specific or broad support at both ends in a shared species; no self-loops',
+        if curated:files.extend(consensus_paths(ROOT))
+        st.download_button('Download projection provenance',json.dumps({'model':'Curated orthogroup candidate-pair assessments' if curated else 'Metazoan family projection onto current orthogroups',
+            'projection_version':PROJECTION_VERSION,'edge_rule':('Audited candidate-pair eligibility scoped to current catalogue' if curated else 'Audited specific or broad support at both ends in a shared species; no self-loops'),
+            'include_all_curated_hypotheses':include_all,
             'grades':grades,'species':species,'families':families,'inputs':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in files}},indent=2),'consensus_provenance.json')

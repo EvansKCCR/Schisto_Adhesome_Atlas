@@ -11,6 +11,7 @@ import pandas as pd
 
 from candidate_profiles import PROFILE_FIELDS
 from design_system import network_style
+from evidence_display import hidden_field
 from library_refresh import family_key
 from functional_categories import CURATED_CLASSIFICATION,assigned_context,key,support_state,UNASSIGNED
 
@@ -41,7 +42,7 @@ RULES = [
     'An orthogroup has a resolved conceptual region when its placed, supported family assignments agree. Members without a functional placement remain in the profiles and counts. Conflicting placed modules are shown as mixed.',
     'Circle radius = 12 + 4 × log2(1 + unique candidate count), in layout units. Label controls never change the quantitative circle radius.',
     'Layout coordinates, region assignments and neighborhoods are presentation metadata only. Communities are the existing greedy-modularity topology result, not annotated biological modules.',
-    'Family joins normalize formatting and use explicit audited label aliases. Projected edges require specific or broad support for the mapped family in a shared species.',
+    'Curated edges retain exact candidate-pair assessments and current catalogue identity. Reference-family projections use specific or broad support in shared species.',
 ]
 
 
@@ -187,8 +188,11 @@ def build_view_model(metrics,edges,members):
     members['_support']=support_state(members)
     graph=nx.Graph();graph.add_nodes_from(sorted(metrics.identifier))
     graph.add_edges_from(sorted({tuple(sorted(pair)) for pair in zip(edges.node1_string_id,edges.node2_string_id)}))
-    records=json.loads(members.reindex(columns=list(dict.fromkeys(PROFILE_FIELDS+['module','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0']))).to_json(orient='records'))
-    by_protein={row['sequence_id']:row for row in records}
+    fields=PROFILE_FIELDS+['module','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0',
+                          'consensus_compatibility','consensus_family_identity','consensus_reference_family','consensus_identity_reason']
+    fields=[field for field in dict.fromkeys(fields) if field in members and not hidden_field(field)]
+    records=json.loads(members[fields].to_json(orient='records'))
+    by_protein={row['sequence_id']:{key:value for key,value in row.items() if value is not None and value!=''} for row in records}
     curated_fields={field:label for field,label in CURATED_CLASSIFICATION.items() if field in members}
     for field in curated_fields:members[field]=assigned_context(members[field])
     grouped=members.drop_duplicates(['orthogroup','sequence_id']).groupby('orthogroup')
@@ -221,6 +225,10 @@ def build_view_model(metrics,edges,members):
         node['search_text']=' '.join([node['id'],node['family']]+node['member_ids']+
             [str(by_protein[p].get('candidate_annotation','')) for p in node['member_ids']]+
             [value for labels in curated.values() for value in labels]).lower()
+        if 'orthogroup_compatibility_status' in row:
+            node['compatibility_status']=row['orthogroup_compatibility_status']
+            node['compatibility_counts']=json.loads(row.get('candidate_compatibility_counts') or '{}')
+            node['requirements']=json.loads(row.get('node_requirements_json') or '{}')
         nodes.append(node)
     lookup={n['id']:n for n in nodes}
     modules=sorted({n['primary_module'] for n in nodes})
@@ -256,7 +264,7 @@ def consensus_network_html(model,app_url=''):
 def annotate_weighted_edge_classes(model, weighted_edges):
     """Link classifications only through exact supporting candidate pairs and species."""
     fields = ['Edge_ID','Source_protein_id','Target_protein_id','Species','Edge_confidence']
-    fields.extend(field for field in ('Source_family','Target_family') if field in weighted_edges)
+    fields.extend(field for field in ('Source_family','Target_family','Scored source family','Scored target family') if field in weighted_edges)
     members = model['candidates']
     by_candidate = {}
     for record in weighted_edges[fields].to_dict('records'):
@@ -267,8 +275,8 @@ def annotate_weighted_edge_classes(model, weighted_edges):
             continue
         if any(members.get(protein,{}).get('species') != species for protein in (left,right)):
             continue
-        if any(family_key(record.get(field)) not in ('',family_key(members[protein]['family']))
-               for protein,field in ((left,'Source_family'),(right,'Target_family'))):
+        if any(family_key(record.get(scored,record.get(field))) not in ('',family_key(members[protein]['family']))
+               for protein,field,scored in ((left,'Source_family','Scored source family'),(right,'Target_family','Scored target family'))):
             continue
         match = dict(id=identifier,source=left,target=right,species=species,category=category,confidence=confidence)
         by_candidate.setdefault(left,[]).append((right,match))
@@ -277,11 +285,15 @@ def annotate_weighted_edge_classes(model, weighted_edges):
         matches = {}
         for index in edge['evidence_rows']:
             row = model['evidence'][index]
+            exact=None
+            if 'species_pair_compatibility_json' in row:
+                exact={(frozenset((p['candidate_A'],p['candidate_B'])),p['species'])
+                       for p in json.loads(row['species_pair_compatibility_json']) if p.get('current_catalogue_match',True)}
             targets = set(row['target_candidates'].split(' | '))
             shared = set(row['shared_species'].split(' | '))
             for source in row['source_candidates'].split(' | '):
                 for target, match in by_candidate.get(source,()):
-                    if target in targets and match['species'] in shared:
+                    if target in targets and match['species'] in shared and (exact is None or (frozenset((source,target)),match['species']) in exact):
                         matches[match['id']] = match
         edge['weighted_matches'] = [matches[key] for key in sorted(matches)]
 

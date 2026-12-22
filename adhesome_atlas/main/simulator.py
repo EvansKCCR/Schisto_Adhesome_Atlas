@@ -120,7 +120,7 @@ def simulation_evidence(root, adhesome):
         catalogue=adhesome.drop_duplicates('sequence_id').set_index('sequence_id')
         proteins=protein_mask(nodes)
         allowed=~proteins | (nodes.protein_id.isin(catalogue.index) &
-            nodes.putative_audited_family.map(family_key).eq(nodes.protein_id.map(catalogue.family).map(family_key)))
+            nodes.get('Scored family',nodes.putative_audited_family).map(family_key).eq(nodes.protein_id.map(catalogue.family).map(family_key)))
         node_species=nodes.set_index('protein_id').Species
         if any(not edges[key].map(node_species).eq(edges.Species).all() for key in (SOURCE,TARGET)):
             raise ValueError('Weighted edge endpoints must resolve within their reported species.')

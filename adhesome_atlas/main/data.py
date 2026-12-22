@@ -4,12 +4,12 @@ import hashlib
 import re
 from zipfile import BadZipFile, ZipFile
 import pandas as pd
-from library_refresh import CONSENSUS_EXPORTS, DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
-from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, WEIGHTED_LIBRARY, candidate_workbook, consensus_root
+from library_refresh import DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
+from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, WEIGHTED_LIBRARY, candidate_workbook
 from motif_library import load_specific, motif_rows
 from orthogroup_profile import PROFILE_CLASS, PROFILE_FILE, annotate_taxonomy, load_profiles
 ROOT=Path(__file__).resolve().parents[1]
-SCHEMA_VERSION='atlas-data-11'
+SCHEMA_VERSION='atlas-data-12'
 CANDIDATE_FILE=CANDIDATE_WORKBOOK
 CANDIDATE_SHEET='Audited_family_assignment'
 CDD_FILE=f'{MAIN_LIBRARY}/NCBI_CDD.xlsx'
@@ -251,12 +251,10 @@ def load_catalogue(root=ROOT,books=None):
     df.attrs['library_refresh']=derived['provenance']
     df.attrs['library_storage_error']=derived['storage_error']
     if not derived['storage_error']:
-        from curated_network import build_consensus
         from orthogroup_statistics import catalogue_statistics
-        nodes,edges,_=build_consensus(df,derived['reference'])
-        net=consensus_root(root)
-        exports={root/'orthology'/ORTHOGROUP_EXPORT:catalogue_statistics(df),
-                 net/CONSENSUS_EXPORTS['nodes']:nodes,net/CONSENSUS_EXPORTS['edges']:edges}
+        # The audited consensus files are primary evidence. Catalogue refreshes
+        # update membership in memory and must never overwrite their assessments.
+        exports={root/'orthology'/ORTHOGROUP_EXPORT:catalogue_statistics(df)}
         try:
             for path,frame in exports.items():_write_changed(path,frame.to_csv(sep='\t',index=False,lineterminator='\n'))
         except OSError as error:

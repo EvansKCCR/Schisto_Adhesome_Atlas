@@ -20,7 +20,7 @@ MEMBERS_FILE='Schistosome_adhesome_candidate_node_members.csv'
 MODULE_FILE='family_module_annotations.csv'
 CONSENSUS_EXPORTS={'nodes':'atlas_consensus_orthogroup_nodes.tsv','edges':'atlas_consensus_reference_edges.tsv'}
 ORTHOGROUP_EXPORT='atlas_orthogroup_statistics.tsv'
-DERIVED_FILES={EDGE_FILE,INVENTORY_FILE,MEMBERS_FILE,ORTHOGROUP_EXPORT,*CONSENSUS_EXPORTS.values()}
+DERIVED_FILES={EDGE_FILE,INVENTORY_FILE,MEMBERS_FILE,ORTHOGROUP_EXPORT}
 UNRESOLVED='Unassigned/unresolved'
 EDGE_COLUMNS=['family_A','family_B','human_reference_pairs','original_rows','human_symbol_pairs',
     'interaction_types','effects','PMIDs','data_sources','evidence_interpretation']

@@ -9,7 +9,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from atlas_paths import WEIGHTED_LIBRARY
+from atlas_paths import WEIGHTED_LIBRARY,compressed_path
 from candidate_profiles import atlas_url
 from figure_exports import plotly_chart
 from evidence_display import project_evidence
@@ -20,8 +20,8 @@ from library_refresh import family_key
 from weighted_blueprint import (BRANCH_GROUPS,PHENOTYPE_LAYER,ROLE_GROUPS,EDGE_COLORS,EDGE_CLASS_MODE,
     EDGE_SCORE_COLOR,EDGE_SCORE_WIDTH,add_support_colorbar,support_color,blueprint_figure,parse_blueprint)
 
-NODE_FILE = 'schistosoma_adhesome_node_evidence.csv'
-EDGE_FILE = 'schistosoma_adhesome_proposed_edges.csv'
+NODE_FILE = 'weighted_node_library.csv'
+EDGE_FILE = 'weighted_edge_library.csv'
 FEATURE_FILE = 'edge_feature_evidence.csv'
 COMPARTMENT_INVENTORY = 'compartment_family_inventory.csv'
 SOURCE, TARGET = 'Source_protein_id', 'Target_protein_id'
@@ -158,6 +158,7 @@ def ordered_evidence(frame, fields):
 
 
 def read_evidence_csv(path):
+    path=compressed_path(path)
     try:
         return pd.read_csv(path,encoding='utf-8-sig',keep_default_na=False)
     except UnicodeDecodeError:
@@ -216,7 +217,7 @@ def build_weighted_network(root, candidates, motifs):
     nodes=nodes[~nodes.protein_id.isin(missing)].copy()
     edges=edges[~stale_edges].copy()
     nodes.attrs.update(stale_nodes=len(missing),stale_edges=int(stale_edges.sum()))
-    nodes['Scored family'] = nodes.putative_audited_family
+    nodes['Scored family'] = nodes.get('Scored family',nodes.putative_audited_family)
     proteins=protein_mask(nodes)
     nodes['Catalogue family matches scored family'] = ~proteins | nodes['Scored family'].map(family_key).eq(
         nodes.protein_id.map(catalogue.family).map(family_key))
@@ -243,6 +244,8 @@ def build_weighted_network(root, candidates, motifs):
         if field in catalogue:
             nodes[field] = nodes.protein_id.map(catalogue[field])
     for prefix, column in [('Source',SOURCE),('Target',TARGET)]:
+        scored=f'Scored {prefix.lower()} family'
+        edges[scored]=edges.get(scored,edges.get(f'{prefix}_family',''))
         for suffix, field in [('protein_name','candidate_annotation'),('family','family'),('orthogroup','orthogroup'),
                               ('classification_confidence','Classification_confidence'),('functional_module','Specific_module_or_role'),
                               ('family_support','support_category'),('taxonomic_class',CANDIDATE_CLASS)]:
@@ -275,6 +278,9 @@ def build_weighted_network(root, candidates, motifs):
     nodes['Phylogenetic tree matches'] = nodes.protein_id.map(lambda pid:' | '.join(tree_index.get(pid,())))
     for side,column in [('Source',SOURCE),('Target',TARGET)]:
         edges[f'{side} phylogenetic trees'] = edges[column].map(lambda pid:' | '.join(tree_index.get(pid,())))
+    if (folder/FEATURE_FILE).is_file() and CURRENT_EDGE_SCORE in edges:
+        features=validate_feature_records(read_evidence_csv(folder/FEATURE_FILE),read_evidence_csv(folder/EDGE_FILE))
+        edges=compare_feature_ledger(edges,features)
     return nodes,edges,evidence
 
 
@@ -407,16 +413,39 @@ def cached_network(root,signature,_candidates,_motifs):
 def feature_evidence(root,signature):
     folder=Path(root)/WEIGHTED_LIBRARY
     if not (folder/FEATURE_FILE).is_file():return pd.DataFrame()
-    frame=read_evidence_csv(folder/FEATURE_FILE)
-    edges=read_evidence_csv(folder/EDGE_FILE).set_index('Edge_ID')
+    return validate_feature_records(read_evidence_csv(folder/FEATURE_FILE),read_evidence_csv(folder/EDGE_FILE))
+
+
+def validate_feature_records(frame,edges):
+    edges=edges.set_index('Edge_ID')
     if not frame.Edge_ID.isin(edges.index).all() or frame.duplicated(['Edge_ID','Endpoint','protein_id','Requirement']).any():
         raise ValueError('The feature table must have unique requirements linked to known edges.')
+    if not frame.Endpoint.isin(['A','B','PAIR']).all() or not frame.Edge_ID.map(edges.Template_ID).eq(frame.Template_ID).all():
+        raise ValueError('Feature endpoints or interaction template identifiers disagree with the edge library.')
     for endpoint,field in (('A',SOURCE),('B',TARGET)):
         rows=frame[frame.Endpoint.eq(endpoint)]
         if not rows.Edge_ID.map(edges[field]).eq(rows.protein_id).all():
             raise ValueError(f'Feature records for endpoint {endpoint} do not match the edge table.')
     validate_score_columns(frame,{'Atlas_feature_support_0_1':1,FRE_FEATURE_SUPPORT:1,CURRENT_FEATURE_SCORE:1})
     return frame
+
+
+def compare_feature_ledger(edges,features):
+    """Retain updated scores and compare them with the separate feature ledger."""
+    import numpy as np
+    if CURRENT_FEATURE_SCORE not in features or CURRENT_EDGE_SCORE not in edges:return edges
+    endpoint=features[features.Endpoint.isin(['A','B'])].groupby('Edge_ID')[CURRENT_FEATURE_SCORE].agg(['mean','count','size'])
+    result=edges.copy()
+    result['Feature ledger endpoint score']=result.Edge_ID.map(endpoint['mean']*100)
+    result['Feature ledger endpoint coverage']=result.Edge_ID.map(endpoint['count']/endpoint['size'])
+    score=pd.to_numeric(result[CURRENT_EDGE_SCORE],errors='coerce');prior=result['Feature ledger endpoint score']
+    coverage=pd.to_numeric(result[CURRENT_EDGE_COVERAGE],errors='coerce');prior_coverage=result['Feature ledger endpoint coverage']
+    comparable=score.notna()&prior.notna()
+    score_match=np.isclose(score,prior,atol=.01,equal_nan=True)
+    coverage_match=np.isclose(coverage,prior_coverage,atol=.00001,equal_nan=True)
+    result['Feature ledger comparison']=np.where(comparable&~score_match,'Updated score differs from feature ledger',
+        np.where(~coverage_match,'Assessment coverage differs',np.where(comparable,'Score agrees','Unassessed')))
+    return result
 
 
 def feature_motif_loci(features):
@@ -616,6 +645,9 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         st.caption(f'Reconciled evidence: {nodes[CURRENT_NODE_SCORE].count():,} node scores, '
                    f'{edges[CURRENT_EDGE_SCORE].count():,} endpoint support scores and '
                    f'{edges[PAIR_SCORE].count():,} pair-specific support scores.')
+        if 'Feature ledger comparison' in edges:
+            revised=int(edges['Feature ledger comparison'].eq('Updated score differs from feature ledger').sum())
+            if revised:st.caption(f'{revised:,} updated endpoint scores differ from the separate feature ledger. The weighted edge library supplies the graph scores; both values are available for comparison.')
     elif family_scoring:
         versions=', '.join(sorted(set(nodes.FRE_score_version)-{''}))
         st.caption(f'Family requirement evidence ({versions}): {nodes[FRE_NODE_SCORE].notna().sum():,} scored proteins '
@@ -656,7 +688,8 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
         st.download_button('Download current compartment family inventory',
                            inventory.to_csv(index=False), COMPARTMENT_INVENTORY, 'text/csv')
         if reconciled_scoring:
-            st.write('Node evidence, endpoint support and pair-specific support each use a 0–100 scale. '
+            st.write('Node evidence sums the reported architecture, domain and sequence component points on a 0–100 scale. '
+                     'Endpoint support and pair-specific support are reported separately on a 0–100 scale. '
                      'The graph uses endpoint support for edge weights. Pair-specific scores and statuses are shown '
                      'in the evidence tables. Blank scores are unassessed and zero is a reported score.')
         elif family_scoring:
@@ -774,7 +807,9 @@ def weighted_panel(root,signature,candidates,motifs,app_url,*,visible_ids=None):
                             'Batch4_motif_loci']
                     focused_features=features[features.Edge_ID.eq(edge_id)]
                     if reconciled_scoring:
-                        st.dataframe(selected.loc[selected.Edge_ID.eq(edge_id),list(CURRENT_EDGE_FIELDS)],
+                        inspect=[field for field in (*CURRENT_EDGE_FIELDS,'Feature ledger endpoint score',
+                            'Feature ledger endpoint coverage','Feature ledger comparison') if field in selected]
+                        st.dataframe(selected.loc[selected.Edge_ID.eq(edge_id),inspect],
                                      hide_index=True,width='stretch')
                         st.caption('A and B are the two template endpoints. PAIR rows record individual pair requirements. '
                                    'The pair score and status above summarize the interaction record.')
