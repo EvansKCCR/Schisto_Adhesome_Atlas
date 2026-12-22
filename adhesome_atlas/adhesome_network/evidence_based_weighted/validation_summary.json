@@ -1,10 +1,10 @@
 {
   "scope": "Full weighted library reconciled to active catalogue IDs",
   "inputs_sha256": {
-    "adhesome_network/evidence_based_weighted/schistosoma_adhesome_node_evidence.csv": "9fe8057844ca997e1806e06dc540d5e96afa88d652f93feba50d3a2a0df57a39",
-    "adhesome_network/evidence_based_weighted/schistosoma_adhesome_proposed_edges.csv": "d0d6fa5f6100b0c5e6c485432d30e40fa2e3f3ef75ecb70a511f60c7e2822f76",
+    "adhesome_network/evidence_based_weighted/weighted_node_library.csv": "04dcf8c2c7b1534ed86b01716e2606f5dd62c292b2747098cd870cde8fcb9fd3",
+    "adhesome_network/evidence_based_weighted/weighted_edge_library.csv": "cfe4b9fe86a1b3a4920134bb014c0448ed870c183796baf263ff6f5ac5eea179",
     "adhesome_network/evidence_based_weighted/edge_feature_evidence.csv": "d07b515f8cd6e4f1123115283d22ce2253d523ee264c9dbe0b3d1c4810a12b04",
-    "files/main_library/adhesome_candidates_list.xlsx": "f5fa14e7c915afcb3fd7fe5dbe3d2928c10824d7e0f6ec96d26047b187550e6c"
+    "files/main_library/adhesome_candidates_list.xlsx": "cab417a7888f6a97fcdb127770dc0e3e50c1c507f5c21aba13bac20a79de5c52"
   },
   "nodes": 3142,
   "candidate_proteins": 3086,
@@ -44,5 +44,12 @@
   "pair_scored_edges": 980,
   "reassigned_scored_candidates": 1,
   "excluded_catalogue_missing_nodes": 0,
-  "excluded_incident_edges": 0
+  "excluded_incident_edges": 0,
+  "feature_ledger_comparison": {
+    "Score agrees": 1054,
+    "Updated score differs from feature ledger": 488,
+    "Unassessed": 131
+  },
+  "score_source": "weighted_edge_library.csv",
+  "feature_ledger_source": "edge_feature_evidence.csv"
 }
