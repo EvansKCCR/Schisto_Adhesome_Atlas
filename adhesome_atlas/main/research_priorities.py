@@ -695,22 +695,24 @@ def research_programmes_panel(brief, candidates, base, source, registry=None):
     programmes, validation = st.tabs(['Five research programmes', 'Target selection and validation'],
                                       key='research_explorers')
     with programmes:
-        for i, item in enumerate(brief['programmes'], 1):
-            with st.container(border=True):
-                badge = 'established' if i < 3 else 'comparative'
-                st.markdown(
-                    f'<div class="research-programme"><span aria-hidden="true" class="{badge}">{i}</span>'
-                    f'<div><h3>{escape(item["title"])}</h3><p>{escape(item["focus"])}</p>'
-                    f'<p class="research-programme-basis">{escape(item["evidence"])}</p></div></div>',
-                    unsafe_allow_html=True,
-                )
-                with st.expander(f'Explore programme {i}'):
-                    body = _programme_body(item['text'], i, inventory)
-                    st.markdown(programme_markdown(body, candidates, base, registry), unsafe_allow_html=True)
-                    if i == 3:
-                        _ena_programme_links(candidates, base, inventory, registry)
-                    elif i == 5:
-                        _signalling_programme_links(candidates, base)
+        with st.container(key='research_programme_grid', gap='small'):
+            for i, item in enumerate(brief['programmes'], 1):
+                if i % 2 == 1:
+                    columns = st.columns(2, gap='small')
+                with columns[(i - 1) % 2], st.container(border=True, key=f'research_programme_{i}'):
+                    st.markdown(
+                        f'<div class="research-programme"><span class="research-programme-icon" aria-hidden="true"></span>'
+                        f'<h3>{escape(item["title"])}</h3><p>{escape(item["focus"])}</p>'
+                        f'<p class="research-programme-basis">{escape(item["evidence"])}</p></div>',
+                        unsafe_allow_html=True,
+                    )
+                    with st.expander(f'Explore programme {i}'):
+                        body = _programme_body(item['text'], i, inventory)
+                        st.markdown(programme_markdown(body, candidates, base, registry), unsafe_allow_html=True)
+                        if i == 3:
+                            _ena_programme_links(candidates, base, inventory, registry)
+                        elif i == 5:
+                            _signalling_programme_links(candidates, base)
     with validation:
         st.markdown(programme_markdown(brief['validation'], candidates, base, registry), unsafe_allow_html=True)
     with st.expander('Research brief and evidence downloads'):
