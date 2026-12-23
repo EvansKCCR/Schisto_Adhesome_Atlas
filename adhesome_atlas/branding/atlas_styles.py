@@ -57,13 +57,14 @@ iframe{max-width:100%;border-radius:6px}
 .research-intro{margin:16px 0 0;max-width:1150px}
 .research-intro h2{font-size:1.85rem;margin:0 0 12px;padding:0!important}
 .research-intro p{margin:0;font-size:.96rem!important}
-.research-programme{display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:start;gap:.75rem}
-.research-programme>span{display:grid;place-items:center;width:2rem;aspect-ratio:1;border-radius:.65rem;color:#fff;font-weight:750}
-.research-programme .established{background:#28736d}
-.research-programme .comparative{background:#7a5a33}
-.research-programme h3{margin:0 0 .25rem;padding:0!important;font-size:1.22rem;line-height:1.3}
-[data-testid="stAppViewContainer"] .research-programme p{margin:0 0 .25rem;font-size:1rem;line-height:1.42}
-[data-testid="stAppViewContainer"] .research-programme .research-programme-basis{color:var(--atlas-muted);font-size:.88rem}
+.st-key-research_programme_grid [class*="st-key-research_programme_"]{background:#f8fafc;border-color:var(--atlas-line);border-radius:11px;padding:15px 17px;gap:.75rem!important;min-width:0}
+.research-programme{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;min-height:10rem;overflow-wrap:break-word}
+.research-programme-icon{display:block;width:30px;height:30px;flex:none;background:var(--atlas-primary);-webkit-mask:var(--programme-icon) center/contain no-repeat;mask:var(--programme-icon) center/contain no-repeat;margin-bottom:.2rem}
+.research-programme h3{margin:0;padding:0!important;font-size:1.22rem;line-height:1.35;letter-spacing:-.015em;color:var(--atlas-ink)}
+[data-testid="stAppViewContainer"] .research-programme p{margin:0;font-size:1rem;line-height:1.45}
+[data-testid="stAppViewContainer"] .research-programme .research-programme-basis{color:var(--atlas-muted);font-size:.88rem;margin-top:auto}
+.st-key-research_programme_grid [data-testid="stExpander"] summary{padding:9px 12px}
+@media(max-width:640px){.research-programme{min-height:0}.st-key-research_programme_grid [class*="st-key-research_programme_"]{padding:13px 15px}}
 .research-legend{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .research-tag{display:inline-block;border:1px solid transparent;border-radius:30px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.4}
 .research-tag.supported{background:var(--atlas-a-bg);color:var(--atlas-a);border-color:#c5dfd2}
@@ -211,6 +212,7 @@ def explorer_icons_css():
         'list':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8m-8 5h5"/>',
         'members':'<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 7h7M7 9l4 7m6-7-4 7"/>',
         'pair':'<path d="M4 8h16m-4-4 4 4-4 4m4 4H4m4-4-4 4 4 4"/>',
+        'actin':'<circle cx="5" cy="8" r="3"/><circle cx="12" cy="8" r="3"/><circle cx="19" cy="8" r="3"/><circle cx="8.5" cy="15" r="3"/><circle cx="15.5" cy="15" r="3"/>',
     }
     groups={
         'research_explorers':('target','compare','route'),
@@ -224,6 +226,8 @@ def explorer_icons_css():
             css+=f'.st-key-{key} [role="tablist"]>[role="tab"]:nth-child({index}){{--explorer-icon:{_icon_url(icons[icon])}}}\n'
         css+=f'''.st-key-{key} [role="tab"]::before{{content:"";flex:0 0 20px;width:20px;height:20px;background:currentColor;-webkit-mask:var(--explorer-icon) center/contain no-repeat;mask:var(--explorer-icon) center/contain no-repeat;pointer-events:none}}
 '''
+    for index, icon in enumerate(('target', 'pair', 'actin', 'layers', 'route'), 1):
+        css += f'.st-key-research_programme_{index}{{--programme-icon:{_icon_url(icons[icon])}}}\n'
     return css
 
 
