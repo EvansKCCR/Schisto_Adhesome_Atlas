@@ -24,6 +24,65 @@ from literature import CROSSWALK, MODEL_DIR, build_registry, tsv, write_registry
 from research_priorities import load_brief, load_programme_brief, priority_trace, programme_trace
 from simulator import SIMULATOR_FILE, simulator_html
 
+
+def reconcile_weighted_sources(candidates):
+    """Refresh catalogue metadata while preserving the scored identity and values."""
+    folder=ROOT/WEIGHTED_LIBRARY
+    node_path,edge_path=(folder/name for name in (NODE_FILE,EDGE_FILE))
+    if not all(path.is_file() for path in (node_path,edge_path)):return
+    nodes,edges=(pd.read_csv(path,dtype=str,keep_default_na=False,encoding='utf-8-sig') for path in (node_path,edge_path))
+    if not nodes.protein_id.is_unique or not edges.Edge_ID.is_unique:raise ValueError('Weighted library IDs are not unique.')
+    if (set(edges.Source_protein_id)|set(edges.Target_protein_id))-set(nodes.protein_id):raise ValueError('Weighted edges have unknown endpoints.')
+    catalogue=candidates.drop_duplicates('sequence_id').set_index('sequence_id')
+    nodes['Scored family']=nodes.get('Scored family',nodes.putative_audited_family)
+    labels={'Species':'species','Orthogroup':'orthogroup','protein_name':'candidate_annotation','putative_audited_family':'family',
+            'Length_aa':'length','Review_status':'Review_status','Current_adhesome_tier':'Adhesome_tier',
+            'Library_grade':'grade','Library_assignment_confidence':'assignment_confidence',
+            'Primary_functional_branch':'Primary_functional_branch','Secondary_functional_branches':'Secondary_functional_branches',
+            'Specific_module_or_role':'Specific_module_or_role','Classification_confidence':'Classification_confidence',
+            'Classification_basis':'Classification_basis','Literature_source_URLs':'Literature_source_URLs','Orthology_HOG_status':'Orthology_HOG_status'}
+    for destination,source in labels.items():
+        if destination in nodes and source in catalogue:
+            replacement=nodes.protein_id.map(catalogue[source]);nodes[destination]=replacement.astype(object).where(replacement.notna(),nodes[destination])
+    for side in ('Source','Target'):
+        field=f'{side}_protein_id';name=f'{side}_family';scored=f'Scored {side.lower()} family'
+        edges[scored]=edges.get(scored,edges[name])
+        for suffix,source in (('family','family'),('protein_name','candidate_annotation'),('orthogroup','orthogroup')):
+            destination=f'{side}_{suffix}';replacement=edges[field].map(catalogue[source]);edges[destination]=replacement.where(replacement.notna(),edges[destination])
+    for endpoint in ('Source_protein_id','Target_protein_id'):
+        if not edges[endpoint].map(nodes.set_index('protein_id').Species).eq(edges.Species).all():raise ValueError('Weighted species disagree with their endpoints.')
+    for path,frame in ((node_path,nodes),(edge_path,edges)):_write_changed(path,frame.to_csv(index=False,lineterminator='\n'))
+
+
+def consensus_audit(candidates):
+    """Audit the curated source and current scoped eligibility without rewriting the assessment."""
+    from consensus_library import curated_available,consensus_paths,load_curated_consensus
+    from curated_network import build_consensus
+    if not curated_available(ROOT):return
+    n,e,records,_,pairs=load_curated_consensus(ROOT)
+    nodes,edges,_=build_consensus(candidates,root=ROOT,include_all=True)
+    # Deployment keeps lossless archives of the authoritative assessments.
+    plain=[]
+    for source in consensus_paths(ROOT):
+        if source.suffix=='.gz':continue
+        body=source.read_bytes();packed=gzip.compress(body,mtime=0)
+        if len(packed)>=25_000_000:raise ValueError(f'{source.name} exceeds the compressed upload limit.')
+        archive=source.with_suffix(source.suffix+'.gz')
+        _write_changed(archive,packed)
+        if gzip.decompress(archive.read_bytes())!=body:raise ValueError(f'{source.name} failed lossless verification.')
+        plain.append(source)
+    for source in plain:
+        if source.resolve().parent!=consensus_root(ROOT).resolve():raise ValueError('Unexpected consensus source path.')
+        source.unlink()
+    report={'schema_version':str(n.schema_version.iloc[0]),'source_orthogroups':len(n),'source_edge_records':len(e),
+            'source_candidate_observations':len(records),'source_candidate_pair_assessments':sum(map(len,pairs)),
+            'current_orthogroups':len(nodes),'current_edge_records':len(edges),'eligible_edge_records':int(edges.default_network_eligible.sum()),
+            'matching_candidate_records':nodes.attrs.get('matching_candidate_records',0),'unassessed_current_members':nodes.attrs.get('unassessed_current_members',0),
+            'compatibility_status_counts':e.compatibility_status.value_counts().to_dict(),
+            'inputs_sha256':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in (*consensus_paths(ROOT),candidate_workbook(ROOT))}}
+    _write_changed(consensus_root(ROOT)/'validation_summary.json',json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+    print(f"Consensus: {len(nodes):,} orthogroups, {len(edges):,} curated reference pairs, {report['eligible_edge_records']:,} eligible pairs.")
+
 def weighted_exports(candidates, motifs):
     folder = ROOT / WEIGHTED_LIBRARY
     inputs = [folder / name for name in (NODE_FILE, EDGE_FILE, FEATURE_FILE)]
@@ -56,6 +115,10 @@ def weighted_exports(candidates, motifs):
         'excluded_catalogue_missing_nodes':nodes.attrs['stale_nodes'],
         'excluded_incident_edges':nodes.attrs['stale_edges'],
     }
+    if 'Feature ledger comparison' in edges:
+        report['feature_ledger_comparison']=edges['Feature ledger comparison'].value_counts().to_dict()
+        report['score_source']=EDGE_FILE
+        report['feature_ledger_source']=FEATURE_FILE
     _write_changed(folder/'validation_summary.json',json.dumps(report,indent=2,ensure_ascii=False)+'\n')
     print(f"Weighted library: {len(nodes):,} nodes, {len(edges):,} edges and {len(features):,} feature records.")
 
@@ -74,13 +137,15 @@ def main():
              priority_trace(load_brief(brief_path), candidates, registry))
     write_registry(ROOT, registry)
     _write_changed(ROOT/MODEL_DIR/'priority_reference_trace.tsv', tsv(trace))
+    reconcile_weighted_sources(candidates)
     weighted_exports(candidates, motifs)
+    consensus_audit(candidates)
 
     print('Refreshing the standalone map and simulator.', flush=True)
     catalogue_map = consensus_root(ROOT)/'Schistosome_adhesome_rebuilt.html'
     template = strip_candidate_profiles(read_text_asset(catalogue_map))
     html = refresh_family_html(template, candidates, ROOT, registry)
-    html = candidate_map_html(html, profile_payload(candidates, books, motifs, literature=registry))
+    html = candidate_map_html(html, profile_payload(candidates, books, motifs, root=ROOT, literature=registry))
     simulator = consensus_root(ROOT)/Path(SIMULATOR_FILE).name
     simulation_html = simulator_html(simulator, candidates, registry)
 
