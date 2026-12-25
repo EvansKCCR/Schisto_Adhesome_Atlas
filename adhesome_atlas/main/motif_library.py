@@ -1,6 +1,7 @@
 """Read positional motif screens and family-specific evidence separately."""
 
 import gzip
+from collections import defaultdict
 from io import BytesIO
 import json
 from pathlib import Path
@@ -56,6 +57,73 @@ def load_specific(root):
             raise ValueError(f'{path.name} is missing {", ".join(sorted(missing))}')
         frames.append(motif_rows(frame, path.relative_to(root).as_posix()))
     return pd.concat(frames, ignore_index=True) if frames else motif_rows(pd.DataFrame(), SPECIFIC)
+
+
+VERIFIED_FIELDS = ['rule_id', 'feature', 'start', 'end', 'residues', 'context', 'source']
+CATALYTIC_FIELDS = ['rule_id', 'feature', 'domain', 'signatures', 'context_status', 'source']
+
+
+def verified_profile_evidence(root, candidates, specific):
+    """Collect context-checked loci and in-domain signatures for the selected accessions."""
+    from atlas_paths import WEIGHTED_LIBRARY
+    from library_refresh import family_key
+
+    current = candidates.set_index('sequence_id').family.map(family_key).to_dict()
+    loci = {}
+    citations = defaultdict(set)
+    signatures = {}
+    for row in specific.to_dict('records') if specific is not None else ():
+        pid, rule = row['sequence_id'], row.get('rule_id', '')
+        if pid not in current:
+            continue
+        if row.get('context_status') in {'context_supported', 'context_verified'} and row.get('residues'):
+            key = (pid, rule, str(row['start']), str(row['end']), row['residues'])
+            loci[key] = (row['feature'], row.get('required_context', ''))
+            citations[key].add(row['source'])
+        if row.get('catalytic_signature_status') != 'ordered_signatures_supported':
+            continue
+        for observation in json.loads(row.get('component_signature_evidence') or '[]'):
+            domain = observation['domain']
+            if domain.get('sequence_verified') is not True:
+                continue
+            sites = observation['signatures']
+            if not sites or not all(domain['start'] <= site['start'] <= site['end'] <= domain['end'] for site in sites):
+                continue
+            site_text = '; '.join(f"{site['rule_id']} {site['start']}–{site['end']}" for site in sites)
+            key = (pid, rule, site_text)
+            # Overlapping CDD models can describe the same catalytic sites.
+            rank = (domain.get('hit_type') == 'specific', float(domain.get('bitscore', 0)))
+            if key not in signatures or rank > signatures[key][0]:
+                signatures[key] = (rank, {'sequence_id':pid, 'rule_id':rule, 'feature':row['feature'],
+                    'domain':f"{domain['name']} ({domain['accession']}, {domain['start']}–{domain['end']})",
+                    'signatures':site_text, 'context_status':row['context_status'], 'source':row['source']})
+
+    folder = Path(root) / WEIGHTED_LIBRARY
+    ledger, nodes = [compressed_path(folder / name) for name in ('edge_feature_evidence.csv', 'weighted_node_library.csv')]
+    if ledger.is_file() and nodes.is_file():
+        scored = pd.read_csv(nodes, usecols=lambda field: field in {'protein_id','Scored family','putative_audited_family'},
+                             dtype=str, keep_default_na=False).set_index('protein_id')
+        scored_family = scored.get('Scored family', scored.get('putative_audited_family'))
+        if scored_family is not None:
+            matches = {pid for pid, name in scored_family.items() if pid in current and family_key(name) == current[pid]}
+            features = pd.read_csv(ledger, usecols=lambda field: field in {'protein_id','Edge_ID','Requirement','motif_loci'},
+                                   dtype=str, keep_default_na=False)
+            fields = {'protein_id','Edge_ID','Requirement','motif_loci'}
+            if fields <= set(features):
+                for row in features[features.protein_id.isin(matches) & features.motif_loci.ne('')].itertuples(index=False):
+                    for site in json.loads(row.motif_loci):
+                        if site['state'] != 'context_supported_endpoint_feature' or not site.get('peptide'):
+                            continue
+                        key = (row.protein_id, row.Requirement, str(site['start']), str(site['end']), site['peptide'])
+                        context = '; '.join(dict.fromkeys(record['basis'] for record in site.get('export_records', []) if record.get('basis')))
+                        loci.setdefault(key, (row.Requirement, context))
+                        citations[key].add(f'{ledger.relative_to(root).as_posix()} · {row.Edge_ID}')
+
+    motifs = [{'sequence_id':pid, 'rule_id':rule, 'feature':loci[key][0], 'start':start, 'end':end,
+               'residues':residues, 'context':loci[key][1], 'source':'; '.join(sorted(citations[key]))}
+              for key in sorted(loci) for pid,rule,start,end,residues in (key,)]
+    return (pd.DataFrame(motifs, columns=['sequence_id', *VERIFIED_FIELDS]),
+            pd.DataFrame([value[1] for value in signatures.values()], columns=['sequence_id', *CATALYTIC_FIELDS]))
 
 
 def load_evolutionary(root):

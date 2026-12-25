@@ -83,7 +83,7 @@ def cached_hypothesis(signature,path,include_unconnected,requested_family,_candi
         connected_only=not include_unconnected,include_family=requested_family,compact=True)
     scoped=_candidates[_candidates.family.isin(map_family_ids(html))]
     labels=scoped.set_index('sequence_id').display_annotation.to_dict()
-    profiles=profile_payload(scoped,literature=_literature)
+    profiles=profile_payload(scoped,motifs=catalogue_motifs(scoped,ROOT),root=ROOT,literature=_literature)
     simulator=consensus_root(ROOT)/Path(SIMULATOR_FILE).name
     simulation=None
     if simulator.is_file():

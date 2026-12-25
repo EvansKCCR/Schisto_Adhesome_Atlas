@@ -8,7 +8,8 @@ from urllib.parse import urlencode,urlsplit,urlunsplit
 from design_system import network_style
 from literature import browser_evidence,browser_script
 from data import CANDIDATE_FILE, CANDIDATE_SHEET, CDD_FILE, CDD_SHEET, DIRECT_FILE, TOPOLOGY_FILE
-from motif_library import SPECIFIC
+from hypothesis_layout import LAYOUT_SCRIPT
+from motif_library import CATALYTIC_FIELDS,SPECIFIC,VERIFIED_FIELDS,verified_profile_evidence
 
 PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candidate_annotation','grade','audit_classification',
  'assignment_confidence','family_support_level','family_decision','annotation_resolution',
@@ -24,7 +25,8 @@ PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candid
  'Schisto_literature_source_URLs']
 DOMAIN_FIELDS=['accession','short_name','start','end','evalue','bitscore','interpretation']
 MOTIF_FIELDS=['motif_function','start','end','representative_peptide','source_ELM_classes',
- 'reassessed_context_tier','context_explanation','topology','overlapping_domains']
+ 'reassessed_context_tier','context_explanation','topology','overlapping_domains',
+ 'evaluation_status','evidence_scope','catalytic_signature_status','source']
 ORTHOLOGY_FIELDS=['reference_species','orthologues','relationship','source_group_size','target_group_size']
 START='<!-- ATLAS_CANDIDATE_PROFILES_START -->'
 END='<!-- ATLAS_CANDIDATE_PROFILES_END -->'
@@ -85,10 +87,13 @@ def profile_payload(candidates,books=None,motifs=None,root=None,literature=None)
         return {'fields':fields,'rows':dict(rows)}
     domains=books[CDD_FILE][CDD_SHEET].drop_duplicates(['sequence_id','accession','start','end']) if books is not None else None
     direct=books[DIRECT_FILE]['Direct_orthologues'].drop_duplicates() if books is not None else None
+    verified,catalytic=verified_profile_evidence(root,candidates,motifs) if root is not None else (None,None)
     return {'fields':PROFILE_FIELDS,'candidates':_records(candidates,PROFILE_FIELDS),
       'literature':browser_evidence(literature,candidates),
       'domains':grouped(domains,'sequence_id',DOMAIN_FIELDS) if domains is not None else None,
       'motifs':grouped(motifs,'sequence_id',MOTIF_FIELDS) if motifs is not None else None,
+      'verified_motifs':grouped(verified,'sequence_id',VERIFIED_FIELDS) if verified is not None else None,
+      'catalytic_signatures':grouped(catalytic,'sequence_id',CATALYTIC_FIELDS) if catalytic is not None else None,
       'orthology':grouped(direct,'candidate_id',ORTHOLOGY_FIELDS) if direct is not None else None,
       'sources':{'candidates':CANDIDATE_FILE+' / '+CANDIDATE_SHEET,
        'domains':CDD_FILE,
@@ -107,7 +112,7 @@ def candidate_map_html(html,payload,*,app_url='',focus_candidate='',connected_on
     html=_repair_pointer_selection(html)
     config={'app_url':app_url,'focus_candidate':focus_candidate,'connected_only':connected_only}
     from scientific_text import owned_assets
-    block=START+_STYLE+'<script>'+browser_script()+'</script>'+_SCRIPT.replace('__PROFILES__',json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<','\\u003c')).replace('__CONFIG__',json.dumps(config,ensure_ascii=False).replace('<','\\u003c'))+owned_assets()+END
+    block=START+_STYLE+'<script>'+browser_script()+LAYOUT_SCRIPT+'</script>'+_SCRIPT.replace('__PROFILES__',json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<','\\u003c')).replace('__CONFIG__',json.dumps(config,ensure_ascii=False).replace('<','\\u003c'))+owned_assets()+END
     return html.replace('</body>',block+'</body>',1)
 
 _STYLE=network_style()+r'''
@@ -189,6 +194,19 @@ function atlasEvidenceTable(parent,section,id,title){if(!section)return;const de
  const columns=section.fields.map((key,index)=>({key,index})).filter(({key,index})=>atlasVisibleField(key)&&rows.some(record=>atlasPresent(record[index])));
  columns.forEach(({key})=>atlasElement('th',atlasLabel(key),head));for(const record of rows){const tr=atlasElement('tr',undefined,table);columns.forEach(({index})=>atlasElement('td',atlasTextValue(record[index]),tr))}
 }
+function atlasLocusEvidence(parent,section,id,title,fields){
+ if(!section)return;
+ const entries=section.rows[id]||[],details=atlasElement('details',undefined,parent);
+ details.open=entries.length>0;atlasElement('summary',title+' ('+entries.length+')',details);
+ if(!entries.length){atlasElement('p','No context-verified records for this candidate in the current library.',details);return}
+ for(const values of entries){
+  const record=Object.fromEntries(section.fields.map((field,index)=>[field,values[index]]));
+  const item=atlasElement('section',undefined,details);
+  atlasElement('h4',record.feature||record.rule_id,item);
+  if(atlasPresent(record.start)&&atlasPresent(record.end))record.position=record.start+'–'+record.end;
+  atlasKeyValues(item,record,fields);
+ }
+}
 function atlasDossierURL(id){if(!atlasProfileConfig.app_url)return '';const u=new URL(atlasProfileConfig.app_url);u.search='';u.hash='';u.searchParams.set('view','Protein dossier');u.searchParams.set('protein',id);return u.href}
 function atlasLiterature(record){
  const evidence=atlasProfiles.literature||{},direct=evidence.protein_links?.[record.sequence_id]||[];
@@ -198,7 +216,7 @@ function atlasLiterature(record){
 function atlasCandidateEvidence(id){const record=atlasProfileIndex.get(id);if(!record)return null;
  const rows=section=>section&&(section.rows[id]||[]).map(values=>Object.fromEntries(section.fields.map((field,index)=>[field,values[index]])));
  const links=atlasLiterature(record),references=Object.fromEntries(links.map(link=>[link.reference_id,atlasProfiles.literature.references[link.reference_id]]));
- return {candidate:record,domains:rows(atlasProfiles.domains),motifs:rows(atlasProfiles.motifs),orthologues:rows(atlasProfiles.orthology),sources:atlasProfiles.sources,literature:{links,references}};
+ return {candidate:record,domains:rows(atlasProfiles.domains),motifs:rows(atlasProfiles.motifs),verified_motifs:rows(atlasProfiles.verified_motifs),catalytic_signatures:rows(atlasProfiles.catalytic_signatures),orthologues:rows(atlasProfiles.orthology),sources:atlasProfiles.sources,literature:{links,references}};
 }
 function atlasProfileDownload(id){const profile=atlasCandidateEvidence(id);if(!profile)return;
  const blob=new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id+'_candidate_profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -218,6 +236,8 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
  }
  const architecture=atlasElement('details',undefined,parent);architecture.open=true;atlasElement('summary','Architecture & localization',architecture);atlasKeyValues(architecture,record,['architecture','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0']);
  const evidence=atlasElement('details',undefined,parent);atlasElement('summary','Integrated evidence & family decision',evidence);atlasKeyValues(evidence,record,['total_score_0_10','domain_score_0_4','orthology_raw_score_0_3','orthology_score_0_3','motif_score_0_2','localization_score_0_1','Orthology_benchmark_status','Orthology_benchmark_weight','Orthology_reference_support','identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses']);
+ atlasLocusEvidence(parent,atlasProfiles.verified_motifs,id,'Context-verified functional motifs',['rule_id','position','residues','context','source']);
+ atlasLocusEvidence(parent,atlasProfiles.catalytic_signatures,id,'Domain-verified catalytic signatures',['rule_id','domain','signatures','context_status','source']);
  atlasEvidenceTable(parent,atlasProfiles.domains,id,'CDD domain hits');atlasEvidenceTable(parent,atlasProfiles.motifs,id,'Motif context evidence');atlasEvidenceTable(parent,atlasProfiles.orthology,id,'Reference orthologues');
  atlasElement('small','Profile sources: '+Object.values(atlasProfiles.sources).join(' · '),parent)
 }
@@ -256,7 +276,7 @@ window.atlasConnectedPath=atlasConnectedPath;
 function atlasHighlightConnections(){if(!current.family)return;
  const mode=document.getElementById('atlas-path-scope')?.value||'component',target=document.getElementById('atlas-path-target')?.value||'';
  const result=atlasConnectedPath(current.family,activeEdges,mode,target);
- document.querySelectorAll('[data-edge-id]').forEach(path=>{const included=result.edges.has(path.getAttribute('data-edge-id'));path.setAttribute('opacity',included?'1':'.045');if(included){path.setAttribute('stroke','#08743f');path.setAttribute('stroke-width','4')}});
+ document.querySelectorAll('[data-edge-id]').forEach(path=>{const included=result.edges.has(path.getAttribute('data-edge-id'));path.setAttribute('opacity',included?'1':'.045');if(included){path.setAttribute('stroke','#08743f');path.setAttribute('stroke-width','3')}});
  document.querySelectorAll('[data-family]').forEach(group=>{const id=group.getAttribute('data-family');group.setAttribute('opacity',result.nodes.has(id)?'1':'.25');if(result.nodes.has(id)){const rect=group.querySelector('rect');if(rect){rect.setAttribute('stroke',id===current.family?'#b91c1c':'#08743f');rect.setAttribute('stroke-width',id===current.family?'4':'3')}}});
  const info=document.getElementById('atlas-connected-info');if(info){info.replaceChildren();atlasElement('strong','Connected path from '+current.family,info);
  atlasElement('p',result.unreachable?'Target '+target+' is not connected under the selected network filters.':!result.edges.size?'No recorded connections for '+current.family+' in the active topology.':target?result.path.join(' ↔ '):result.nodes.size+' families · '+result.edges.size+' relationships · '+(mode==='component'?'connected component':mode+'-step neighborhood'),info);
@@ -281,20 +301,25 @@ function atlasPublishContext(force=false){const context=window.atlasCandidateCon
 }
 window.atlasPublishContext=atlasPublishContext;
 
+const atlasFamilyLabels=new Map(DATA.families.map(f=>[f.id,f.label||f.id]));
+const atlasOriginalMatch=nodeMatches;
+nodeMatches=(family,options)=>atlasOriginalMatch(family,options)||!!(options.search&&atlasFamilyLabels.get(family.id)?.toLowerCase().includes(options.search));
 function atlasActivateNodes(){document.querySelectorAll('[data-family]').forEach(group=>{const family=group.getAttribute('data-family');group.setAttribute('role','button');group.setAttribute('tabindex','0');group.setAttribute('aria-pressed',String(current.family===family));group.setAttribute('aria-label',family+': open linked candidates and connected paths');group.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setNode(family)}}});atlasFitNodeLabels()}
 function atlasFitNodeLabels(){const size=Number(document.getElementById('atlas-node-font')?.value||15);
  document.querySelectorAll('[data-family]').forEach(group=>{const rect=group.querySelector('rect'),texts=group.querySelectorAll('text'),label=texts[0];if(!rect||!label)return;
- const x=Number(rect.getAttribute('x'))+11,y=Number(rect.getAttribute('y')),width=Number(rect.getAttribute('width'))-22;const full=group.getAttribute('data-family');
+ const x=Number(rect.getAttribute('x'))+Number(rect.getAttribute('width'))/2,y=Number(rect.getAttribute('y')),width=Number(rect.getAttribute('width'))-22;
+ const id=group.getAttribute('data-family'),full=atlasFamilyLabels.get(id)||id;
  label.textContent=full;label.setAttribute('font-size',size);label.setAttribute('fill','#000000');
+ label.setAttribute('text-anchor','middle');
  const lines=[];let line='';for(const token of full.match(/[^_\s]+[_\s]*/g)||[full]){label.textContent=line+token;if(line&&label.getComputedTextLength()>width){lines.push(line);line=token}else line+=token}if(line)lines.push(line);
- label.replaceChildren();lines.forEach((text,index)=>{const span=document.createElementNS(SVGNS,'tspan');span.setAttribute('x',x);span.setAttribute('y',y+(lines.length>1?16:21)+index*(size+1));span.textContent=text;label.appendChild(span)});
- if(texts[1]){texts[1].setAttribute('fill','#000000');texts[1].setAttribute('font-size','11');texts[1].setAttribute('y',y+Number(rect.getAttribute('height'))-9)}
+ label.replaceChildren();lines.forEach((text,index)=>{const span=document.createElementNS(SVGNS,'tspan');span.setAttribute('x',x);span.setAttribute('y',y+(lines.length>1?13:22)+index*Math.min(16,size));span.textContent=text;label.appendChild(span)});
+ if(texts[1]){texts[1].setAttribute('fill','#000000');texts[1].setAttribute('font-size','11');texts[1].setAttribute('text-anchor','middle');texts[1].setAttribute('x',x);texts[1].setAttribute('y',y+Number(rect.getAttribute('height'))-9)}
  })
 }
 const atlasPathDraw=draw;
 let atlasReadingView=true;
-function atlasReadLabels(){const canvas=document.getElementById('network');if(!canvas)return;const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;const width=Math.min(extent.w,Math.max(800,box.width*1.25));zoom={x:0,y:0,w:width,h:width*box.height/box.width};applyView()}
-draw=function(){const resetView=needsFit;atlasPathDraw();if(resetView&&atlasReadingView)atlasReadLabels();
+function atlasReadLabels(){const canvas=document.getElementById('network');if(!canvas)return;const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;const height=atlasCoreView.w*box.height/box.width;zoom={x:0,y:0,w:atlasCoreView.w,h:atlasCompactMap(canvas)?height:Math.max(atlasCoreView.h,height)};applyView()}
+draw=function(){const resetView=needsFit;atlasPathDraw();atlasModuleLayout();if(resetView){if(atlasReadingView)atlasReadLabels();else fitView()}
  if(!current.family&&!current.edge)document.body.classList?.remove('atlas-side-open');
  else {const panel=document.getElementById('sidebar');document.body.classList?.add('atlas-side-open');if(panel&&!panel.querySelector('button.atlas-panel-close')){const button=atlasElement('button','Close side panel');button.className='atlas-panel-close';button.onclick=()=>document.body.classList?.remove('atlas-side-open');panel.prepend(button)}}
  atlasActivateNodes();atlasHighlightConnections();if(!current.family)atlasPublishContext()};
@@ -353,7 +378,7 @@ const atlasFontLabel=atlasElement('label','Node labels',atlasBar);atlasFontLabel
 
 const atlasPathLabel=atlasElement('label','Connected path',atlasBar);atlasPathLabel.htmlFor='atlas-path-scope';
 const atlasPathScope=atlasElement('select',undefined,atlasBar);atlasPathScope.id='atlas-path-scope';
-for(const [value,label] of [['1','Direct partners'],['2','2-step neighborhood'],['component','Connected component']]){const option=atlasElement('option',label,atlasPathScope);option.value=value}atlasPathScope.value='component';atlasPathScope.onchange=()=>draw();
+for(const [value,label] of [['1','Direct partners'],['2','2-step neighborhood'],['component','Connected component']]){const option=atlasElement('option',label,atlasPathScope);option.value=value}atlasPathScope.value='1';atlasPathScope.onchange=()=>draw();
 const atlasPathTargetLabel=atlasElement('label','Shortest path to',atlasBar);atlasPathTargetLabel.htmlFor='atlas-path-target';
 const atlasPathTarget=atlasElement('select',undefined,atlasBar);atlasPathTarget.id='atlas-path-target';atlasElement('option','Choose a target family (optional)',atlasPathTarget).value='';
 for(const id of new Set([...DATA.families.map(f=>f.id),...(DATA.special||[]).flatMap(e=>[e.a,e.b])])){const option=atlasElement('option',id,atlasPathTarget);option.value=id}atlasPathTarget.onchange=()=>draw();
@@ -396,9 +421,16 @@ if(atlasNetworkToggles&&typeof filteredData==='function'){
  };
  atlasConnectedOnly.onchange=()=>{needsFit=true;draw()};
 }
-const atlasFitButton=document.getElementById('reset'),atlasToolButtons=document.querySelector('.toolbuttons');if(atlasFitButton&&atlasToolButtons){atlasFitButton.textContent='Fit all';atlasFitButton.onclick=()=>{atlasReadingView=false;fitView()};const read=atlasElement('button','Read labels',atlasToolButtons);read.className='btn';read.title='Readable labels: drag the canvas to pan. Fit all shows the complete network.';read.onclick=()=>{atlasReadingView=true;atlasReadLabels()};atlasReadLabels()}
-window.addEventListener('resize',()=>{if(atlasReadingView)atlasReadLabels()});
-if(atlasConnectedOnly?.checked){needsFit=true;draw()}else atlasActivateNodes();
+const atlasFitButton=document.getElementById('reset'),atlasToolButtons=document.querySelector('.toolbuttons');if(atlasFitButton&&atlasToolButtons){atlasFitButton.textContent='Fit all';atlasFitButton.onclick=()=>{atlasReadingView=false;fitView()};const read=atlasElement('button','Core modules',atlasToolButtons);read.className='btn';read.title='Focus on integrin αβ and the four adhesion modules. Drag to explore additional families.';read.onclick=()=>{atlasReadingView=true;atlasReadLabels()}}
+function atlasResizeMap(){
+ const canvas=document.getElementById('network');if(!canvas||!canvas.getBoundingClientRect().width)return;
+ if(atlasCompactMap(canvas)!==(atlasCoreView.w<620)){needsFit=true;draw()}
+ else if(atlasReadingView)atlasReadLabels();
+}
+const atlasCanvas=document.getElementById('network');
+if(atlasCanvas&&typeof ResizeObserver==='function')new ResizeObserver(atlasResizeMap).observe(atlasCanvas);
+else window.addEventListener('resize',atlasResizeMap);
+needsFit=true;draw();
 if(atlasProfileConfig.focus_candidate&&!window.atlasSelectCandidate(atlasProfileConfig.focus_candidate)&&atlasConnectedOnly?.checked){
  atlasConnectedOnly.checked=false;
  needsFit=true;

@@ -246,6 +246,7 @@ def map_family_ids(html):
 def refresh_family_html(html,candidates,root,literature=None,*,connected_only=False,include_family='',compact=False):
     """Refresh only data/grade adapters; keep authored controls, special evidence and styling."""
     from functional_categories import CATALOGUE_GRADES,CATEGORIES,support_state
+    from plot_family_groups import catalogue_family_names,short_family_label
     start,end,old=_data_span(html);snapshot=refresh_derived(candidates,root,persist=False)
     inventory=snapshot['inventory'];reference=snapshot['reference'];active=set(candidates.family)
     aliases=family_index(active)
@@ -255,12 +256,21 @@ def refresh_family_html(html,candidates,root,literature=None,*,connected_only=Fa
     for member in memberships.drop_duplicates(['family','sequence_id']).itertuples(index=False):
         grouped[member.family].append(member)
     species_names=sorted(memberships.species.unique())
+    common_names=catalogue_family_names(sorted(active))
+    short_names={family:short_family_label(common_names[family]) for family in active}
+    labels_by_name=Counter(short_names.values())
     for row in inventory.to_dict('records'):
-        members=grouped[row['family']]
+        family=row['family']
+        members=grouped[family]
         counts=Counter(member.species for member in members)
         grades=Counter(member.grade for member in members)
         species_grades=Counter((member.species,member.grade) for member in members)
-        families.append(dict(id=row['family'],zone=row['visual_group'],n=int(row['total']),
+        role=common_names[family]
+        if family_key(family).startswith('zyxin family'):role='Zyxin'
+        label=short_names[family] if role==common_names[family] else role
+        if labels_by_name[short_names[family]]>1 and family.lower().startswith(('incomplete ','truncated ','partial ')):
+            label+=' (partial)'
+        families.append(dict(id=family,label=label,role=role,zone=row['visual_group'],n=int(row['total']),
             supported_n=int(row['supported_proteins']),unsupported_n=int(row['unsupported_proteins']),
             support_counts=dict(Counter(member.support for member in members)),
             counts={s:counts[s] for s in species_names},
