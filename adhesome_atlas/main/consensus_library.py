@@ -11,7 +11,13 @@ from library_refresh import CONSENSUS_EXPORTS, family_key
 
 
 def consensus_paths(root):
-    return tuple(compressed_path(consensus_root(root)/CONSENSUS_EXPORTS[k]) for k in ('nodes','edges'))
+    folder=consensus_root(root)
+    paths=tuple(folder/CONSENSUS_EXPORTS[key] for key in ('nodes','edges'))
+    compressed=tuple(path.with_suffix(path.suffix+'.gz') for path in paths)
+    # The packaged audited pair takes precedence over uncompressed snapshots.
+    if all(path.is_file() for path in compressed):
+        return compressed
+    return tuple(compressed_path(path) for path in paths)
 
 
 def curated_available(root):

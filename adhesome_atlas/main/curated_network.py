@@ -19,13 +19,16 @@ from evidence_display import project_evidence
 NET=consensus_root(ROOT)
 PROJECTION_VERSION='consensus-projection-6'
 
+def _join_values(values):
+    return ' | '.join(sorted(set(values.dropna().astype(str)) - {''}))
+
+
 def catalogue_nodes(candidates):
     members=candidates[candidates.orthogroup.str.fullmatch(r'OG\d+',na=False)].copy()
-    join=lambda values:' | '.join(sorted(set(values.dropna().astype(str))-{''}))
-    nodes=members.groupby('orthogroup').agg(Family=('family',join),species=('species',join),
+    nodes=members.groupby('orthogroup').agg(Family=('family',_join_values),species=('species',_join_values),
       member_count=('sequence_id','nunique'),species_count=('species','nunique'),
-      member_ids=('sequence_id',join),annotation=('candidate_annotation',join),layer=('module',join),
-      grades=('grade',join)).reset_index().rename(columns={'orthogroup':'identifier'})
+      member_ids=('sequence_id',_join_values),annotation=('candidate_annotation',_join_values),layer=('module',_join_values),
+      grades=('grade',_join_values)).reset_index().rename(columns={'orthogroup':'identifier'})
     nodes['node']=nodes.identifier
     # Keep all node members; transfer family edges only through supported identities.
     eligible=members[supported_mask(members)].copy()
@@ -33,7 +36,7 @@ def catalogue_nodes(candidates):
                         **{label:field for field,label in CURATED_CLASSIFICATION.items()}}.items():
         if field in eligible:
             value=assigned_context(eligible[field]).replace('',pd.NA)
-            nodes[label]=nodes.identifier.map(value.groupby(eligible.orthogroup).agg(join)).fillna('')
+            nodes[label]=nodes.identifier.map(value.groupby(eligible.orthogroup).agg(_join_values)).fillna('')
     nodes['Supported members']=nodes.identifier.map(eligible.groupby('orthogroup').sequence_id.nunique()).fillna(0).astype(int)
     return nodes,members,eligible
 
@@ -59,14 +62,14 @@ def build_consensus(candidates,reference=None,*,root=ROOT,include_all=False):
             source=source[source.species.isin(shared)];target=target[target.species.isin(shared)]
             a,b=sorted([left,right])
             first,second=(source,target) if a==left else (target,source)
-            records.append(dict(node1_string_id=a,node2_string_id=b,source_family=join(first.family),target_family=join(second.family),
+            records.append(dict(node1_string_id=a,node2_string_id=b,source_family=_join_values(first.family),target_family=_join_values(second.family),
               reference_source_family=row['family_A'] if a==left else row['family_B'],
               reference_target_family=row['family_B'] if a==left else row['family_A'],
               shared_species=' | '.join(shared),shared_species_count=len(shared),
               evidence='Metazoan reference family projection',relation=row['interaction_types'],effects=row['effects'],
               reference_pairs=row['human_reference_pairs'],reference_rows=row['original_rows'],PMIDs=row['PMIDs'],
-              sources=row['data_sources'],reference_symbols=row['human_symbol_pairs'],source_candidates=join(first.sequence_id),target_candidates=join(second.sequence_id),
-              source_protein_names=join(first.candidate_annotation),target_protein_names=join(second.candidate_annotation)))
+              sources=row['data_sources'],reference_symbols=row['human_symbol_pairs'],source_candidates=_join_values(first.sequence_id),target_candidates=_join_values(second.sequence_id),
+              source_protein_names=_join_values(first.candidate_annotation),target_protein_names=_join_values(second.candidate_annotation)))
     edges=pd.DataFrame(records,columns=['node1_string_id','node2_string_id','source_family','target_family',
         'reference_source_family','reference_target_family','shared_species','shared_species_count',
         'evidence','relation','effects','reference_pairs','reference_rows','PMIDs','sources','reference_symbols','source_candidates','target_candidates',
