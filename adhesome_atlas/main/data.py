@@ -6,7 +6,7 @@ from zipfile import BadZipFile, ZipFile
 import pandas as pd
 from library_refresh import DERIVED_FILES, ORTHOGROUP_EXPORT, _write_changed, module_annotations,refresh_derived
 from atlas_paths import CANDIDATE_WORKBOOK, MAIN_LIBRARY, WEIGHTED_LIBRARY, candidate_workbook
-from motif_library import load_specific, motif_rows
+from motif_library import CANDIDATE_FEATURE_FILE, load_specific, motif_rows
 from orthogroup_profile import PROFILE_CLASS, PROFILE_FILE, annotate_taxonomy, load_profiles
 ROOT=Path(__file__).resolve().parents[1]
 SCHEMA_VERSION='atlas-data-12'
@@ -84,7 +84,8 @@ def fingerprint(root=None):
     # Generated mirrors cannot trigger a self-refresh cycle; primary inputs still do.
     signature=[]
     content_sensitive={candidate_workbook(base).relative_to(base).as_posix(),
-                       PROFILE_FILE,'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}
+                       PROFILE_FILE,CANDIDATE_FEATURE_FILE,CANDIDATE_FEATURE_FILE+'.gz',
+                       'files/Schisto_adhesome_focused_literature_crosswalk.xlsx','notes/Target_prioritization.md'}
     for path in sorted(files):
         if path.name in DERIVED_FILES or path.name.startswith('~$') or path.suffix.lower() in {'.tmp','.pyc'}:continue
         try:stat=path.stat()

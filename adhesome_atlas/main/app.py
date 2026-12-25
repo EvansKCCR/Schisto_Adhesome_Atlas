@@ -21,7 +21,8 @@ from data import (ROOT,SCHEMA_VERSION,load_catalogue,load_sequences,dossier_evid
                   optional_candidate_sheet,fingerprint,source_files,fasta_export,family_audit_table,
                   annotate_motif_sites,remove_absence_flags)
 from atlas_paths import WEIGHTED_LIBRARY,compressed_path,consensus_root,read_text_asset
-from motif_library import EVOLUTIONARY_REPORT,general_inventory,general_members,load_evolutionary,read_general,specific_files
+from motif_library import (CANDIDATE_FEATURE_FILE,CANDIDATE_FEATURE_SECTIONS,EVOLUTIONARY_REPORT,
+                           general_inventory,general_members,load_candidate_features,load_evolutionary,read_general,specific_files)
 from evidence_display import project_evidence,motif_tables
 from figure_exports import plotly_chart,figure_download_settings
 from curated_network import consensus_panel
@@ -100,6 +101,10 @@ def cached_dossier(signature,protein):return dossier_evidence(protein)
 
 @st.cache_data(show_spinner='Reading motif evidence…',max_entries=1)
 def cached_motifs(signature,_candidates,protein=None):return catalogue_motifs(_candidates,ROOT,protein)
+
+
+@st.cache_data(show_spinner=False,max_entries=2)
+def cached_candidate_features(signature):return load_candidate_features(ROOT)
 
 
 @st.cache_data(show_spinner='Reading protein sequences…',max_entries=1)
@@ -274,10 +279,57 @@ def evolutionary_motif_view(rows,key):
     motif_evidence_tables(rows,key+'_evolutionary_motifs.csv','Download complete evolutionary motif records')
 
 
+def candidate_feature_view(pool,key,protein):
+    st.subheader('Candidate motif and catalytic library')
+    try:
+        library=cached_candidate_features(loaded_signature)
+    except (OSError,ValueError) as error:
+        st.info(f'The candidate motif and catalytic library needs a readable source table. {error}')
+        return
+    if library is None:
+        st.info('The candidate motif and catalytic library is unavailable.')
+        return
+    rows=library[library.candidate_id.isin(pool.sequence_id)]
+    if protein is None:
+        filters=(('species','Species'),('audited_family','Family'),('candidate_id','Candidate'))
+        labels=rows.drop_duplicates('candidate_id').set_index('candidate_id').candidate_name.to_dict()
+        for column,(field,label) in zip(st.columns(3),filters):
+            options=sorted(rows[field].unique())
+            widget_key=f'{key}_candidate_features_{field}'
+            if widget_key in st.session_state:
+                st.session_state[widget_key]=[value for value in st.session_state[widget_key] if value in options]
+            kwargs={'format_func':lambda pid: f'{pid} · {labels[pid]}'} if field=='candidate_id' else {}
+            selected_values=column.multiselect(label,options,key=widget_key,**kwargs)
+            if selected_values:
+                rows=rows[rows[field].isin(selected_values)]
+    st.caption('The evidence tier describes support for the recorded site or signature. Interpretation limits and sources are included in the exports.')
+    tabs=st.tabs([label for label,_ in CANDIDATE_FEATURE_SECTIONS.values()],key=key+'_candidate_feature_tiers')
+    for tab,(tier,(label,filename)) in zip(tabs,CANDIDATE_FEATURE_SECTIONS.items()):
+        with tab:
+            subset=rows[rows.evidence_tier.eq(tier)]
+            if subset.empty:
+                st.info('No records in this evidence tier match the selection.')
+                continue
+            st.caption(f'{len(subset):,} records across {subset.candidate_id.nunique():,} candidates')
+            primary=['candidate_id','species','audited_family','motif','motif_sequence','start_aa','end_aa','probable_function']
+            table(subset[primary].rename(columns={'candidate_id':'sequence_id','audited_family':'Family',
+                'motif':'Motif or signature','motif_sequence':'Peptide','probable_function':'Probable function'}),clean=False)
+            with st.expander('Molecular context, interpretation and sources'):
+                supporting=['candidate_id','rule_id','start_aa','end_aa','motif_context','domain_context',
+                            'ordered_signature_set','interpretation_limit','literature_url','evidence_source']
+                detail=subset[supporting]
+                table(detail.loc[:,detail.ne('').any()],clean=False)
+            download(subset,'candidate_motif_'+filename+'.csv',f'Download {label.lower()} CSV')
+
+
 def motif_workspace(sites,pool,key,protein=None):
     collections=['Specific evidence','General screen']
     if specific_files(ROOT,EVOLUTIONARY_REPORT):collections.insert(1,'Evolutionary variants')
+    if compressed_path(ROOT/CANDIDATE_FEATURE_FILE).is_file():collections.insert(0,'Candidate motif and catalytic library')
     collection=st.radio('Motif library',collections,horizontal=True,key=key+'_library')
+    if collection=='Candidate motif and catalytic library':
+        candidate_feature_view(pool,key,protein)
+        return
     if collection=='Evolutionary variants':
         rows=evolutionary_motifs(loaded_signature)
         evolutionary_motif_view(rows[rows.sequence_id.isin(pool.sequence_id)],key)

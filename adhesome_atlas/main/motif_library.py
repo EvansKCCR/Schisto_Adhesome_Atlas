@@ -13,6 +13,18 @@ from atlas_paths import compressed_path
 
 GENERAL = 'files/motif_library/general'
 SPECIFIC = 'files/motif_library/specific'
+CANDIDATE_FEATURE_FILE = 'files/motif_library/candidate_function_motif_catalytic.csv'
+CANDIDATE_FEATURE_SECTIONS = {
+    'Context-supported locus': ('Context-supported loci', 'context_supported_loci'),
+    'Ordered signatures in one domain': ('Ordered catalytic signatures', 'ordered_catalytic_signatures'),
+    'Context-matched, provisional': ('Provisional findings', 'provisional_findings'),
+}
+CANDIDATE_FEATURE_FIELDS = [
+    'candidate_id', 'candidate_name', 'species', 'audited_family', 'orthogroup', 'motif',
+    'rule_id', 'evidence_type', 'evidence_tier', 'motif_sequence', 'start_aa', 'end_aa',
+    'motif_context', 'domain_context', 'ordered_signature_set', 'probable_function',
+    'interpretation_limit', 'literature_url', 'evidence_source',
+]
 EVOLUTIONARY_REPORT = 'evolutionary_motifs.tsv'
 ALIASES = {
     'sequence_id': ('protein_id',), 'motif_id': ('rule_id',),
@@ -24,6 +36,24 @@ ALIASES = {
     'topology': ('predicted_topology_segment',),
     'overlapping_domains': ('matched_domains',),
 }
+
+
+def load_candidate_features(root):
+    """Read the curated library with its reported evidence tiers and locus metadata."""
+    path = compressed_path(Path(root) / CANDIDATE_FEATURE_FILE)
+    if not path.is_file():
+        return None
+    frame = pd.read_csv(path, encoding='utf-8-sig', dtype=str, keep_default_na=False)
+    if missing := set(CANDIDATE_FEATURE_FIELDS).difference(frame):
+        raise ValueError(f'{path.name} is missing {", ".join(sorted(missing))}.')
+    for field in ('candidate_id', 'species', 'audited_family', 'evidence_tier'):
+        frame[field] = frame[field].str.strip()
+    unknown = set(frame.evidence_tier).difference(CANDIDATE_FEATURE_SECTIONS)
+    if unknown:
+        raise ValueError(f'{path.name} contains unrecognized evidence tiers: {", ".join(repr(tier) for tier in sorted(unknown))}.')
+    if frame[['candidate_id', 'species', 'audited_family']].eq('').any().any():
+        raise ValueError(f'{path.name} needs a candidate, species and family for each record.')
+    return frame
 
 
 def motif_rows(frame, source):

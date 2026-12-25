@@ -9,7 +9,8 @@ from design_system import network_style
 from literature import browser_evidence,browser_script
 from data import CANDIDATE_FILE, CANDIDATE_SHEET, CDD_FILE, CDD_SHEET, DIRECT_FILE, TOPOLOGY_FILE
 from hypothesis_layout import LAYOUT_SCRIPT
-from motif_library import CATALYTIC_FIELDS,SPECIFIC,VERIFIED_FIELDS,verified_profile_evidence
+from motif_library import (CANDIDATE_FEATURE_FILE,CANDIDATE_FEATURE_SECTIONS,CATALYTIC_FIELDS,
+                           SPECIFIC,VERIFIED_FIELDS,load_candidate_features,verified_profile_evidence)
 
 PROFILE_FIELDS=['sequence_id','species','family','module','module_basis','candidate_annotation','grade','audit_classification',
  'assignment_confidence','family_support_level','family_decision','annotation_resolution',
@@ -80,24 +81,37 @@ def profile_payload(candidates,books=None,motifs=None,root=None,literature=None)
     candidates=candidates.drop_duplicates('sequence_id')
     ids=set(candidates.sequence_id)
     def grouped(frame,key,fields):
-        selected=frame.loc[frame[key].isin(ids),[key,*[field for field in fields if field in frame]]]
+        columns=[key,*[field for field in fields if field in frame and field!=key]]
+        selected=frame.loc[frame[key].isin(ids),columns]
         rows=defaultdict(list)
         for identifier,record in zip(selected[key],_records(selected,fields)):
             rows[str(identifier)].append(record)
         return {'fields':fields,'rows':dict(rows)}
     domains=books[CDD_FILE][CDD_SHEET].drop_duplicates(['sequence_id','accession','start','end']) if books is not None else None
     direct=books[DIRECT_FILE]['Direct_orthologues'].drop_duplicates() if books is not None else None
-    verified,catalytic=verified_profile_evidence(root,candidates,motifs) if root is not None else (None,None)
+    library=None
+    library_unavailable=False
+    if root is not None:
+        try:
+            library=load_candidate_features(root)
+        except (OSError,ValueError):
+            library_unavailable=True
+    curated=grouped(library,'candidate_id',list(library.columns)) if library is not None else None
+    if curated is not None:
+        curated['sections']=[{'tier':tier,'label':label} for tier,(label,_) in CANDIDATE_FEATURE_SECTIONS.items()]
+    verified,catalytic=verified_profile_evidence(root,candidates,motifs) if root is not None and curated is None else (None,None)
     return {'fields':PROFILE_FIELDS,'candidates':_records(candidates,PROFILE_FIELDS),
       'literature':browser_evidence(literature,candidates),
       'domains':grouped(domains,'sequence_id',DOMAIN_FIELDS) if domains is not None else None,
       'motifs':grouped(motifs,'sequence_id',MOTIF_FIELDS) if motifs is not None else None,
+      'curated_motif_catalytic':curated,'curated_motif_library_unavailable':library_unavailable,
       'verified_motifs':grouped(verified,'sequence_id',VERIFIED_FIELDS) if verified is not None else None,
       'catalytic_signatures':grouped(catalytic,'sequence_id',CATALYTIC_FIELDS) if catalytic is not None else None,
       'orthology':grouped(direct,'candidate_id',ORTHOLOGY_FIELDS) if direct is not None else None,
       'sources':{'candidates':CANDIDATE_FILE+' / '+CANDIDATE_SHEET,
        'domains':CDD_FILE,
        'motifs':SPECIFIC+' / context_filtered.tsv',
+       **({'motif_catalytic_library':CANDIDATE_FEATURE_FILE} if curated is not None else {}),
        'orthology':DIRECT_FILE+' / Direct_orthologues',
        'topology':TOPOLOGY_FILE+' / Topology_predictions'}}
 
@@ -207,6 +221,31 @@ function atlasLocusEvidence(parent,section,id,title,fields){
   atlasKeyValues(item,record,fields);
  }
 }
+function atlasCuratedMotifEvidence(parent,id){
+ const library=atlasProfiles.curated_motif_catalytic;
+ if(!library)return;
+ const entries=(library.rows[id]||[]).map(values=>Object.fromEntries(library.fields.map((field,i)=>[field,values[i]])));
+ atlasElement('h3','Candidate motif and catalytic library',parent);
+ if(!entries.length){atlasElement('p','No curated motif or catalytic records are available for this candidate.',parent);return}
+ for(const {tier,label} of library.sections){
+  const hits=entries.filter(record=>record.evidence_tier===tier);
+  if(!hits.length)continue;
+  const details=atlasElement('details',undefined,parent);
+  details.open=tier!=='Context-matched, provisional';
+  atlasElement('summary',label+' ('+hits.length+')',details);
+  for(const record of hits){
+   const item=atlasElement('section',undefined,details);
+   atlasElement('h4',record.motif,item);
+   record.position=record.start_aa+'–'+record.end_aa;
+   atlasKeyValues(item,record,['rule_id','evidence_type','motif_sequence','position','motif_context',
+    'domain_context','ordered_signature_set','probable_function','interpretation_limit','evidence_source']);
+   if(/^https?:\/\//i.test(record.literature_url||'')){
+    const link=atlasElement('a','Supporting literature ↗',item);
+    link.href=record.literature_url;link.target='_blank';link.rel='noopener noreferrer';
+   }
+  }
+ }
+}
 function atlasDossierURL(id){if(!atlasProfileConfig.app_url)return '';const u=new URL(atlasProfileConfig.app_url);u.search='';u.hash='';u.searchParams.set('view','Protein dossier');u.searchParams.set('protein',id);return u.href}
 function atlasLiterature(record){
  const evidence=atlasProfiles.literature||{},direct=evidence.protein_links?.[record.sequence_id]||[];
@@ -216,7 +255,7 @@ function atlasLiterature(record){
 function atlasCandidateEvidence(id){const record=atlasProfileIndex.get(id);if(!record)return null;
  const rows=section=>section&&(section.rows[id]||[]).map(values=>Object.fromEntries(section.fields.map((field,index)=>[field,values[index]])));
  const links=atlasLiterature(record),references=Object.fromEntries(links.map(link=>[link.reference_id,atlasProfiles.literature.references[link.reference_id]]));
- return {candidate:record,domains:rows(atlasProfiles.domains),motifs:rows(atlasProfiles.motifs),verified_motifs:rows(atlasProfiles.verified_motifs),catalytic_signatures:rows(atlasProfiles.catalytic_signatures),orthologues:rows(atlasProfiles.orthology),sources:atlasProfiles.sources,literature:{links,references}};
+ return {candidate:record,domains:rows(atlasProfiles.domains),motifs:rows(atlasProfiles.motifs),curated_motif_catalytic:rows(atlasProfiles.curated_motif_catalytic),verified_motifs:rows(atlasProfiles.verified_motifs),catalytic_signatures:rows(atlasProfiles.catalytic_signatures),orthologues:rows(atlasProfiles.orthology),sources:atlasProfiles.sources,literature:{links,references}};
 }
 function atlasProfileDownload(id){const profile=atlasCandidateEvidence(id);if(!profile)return;
  const blob=new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id+'_candidate_profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -236,8 +275,12 @@ function atlasRenderProfile(parent,id){parent.replaceChildren();const record=atl
  }
  const architecture=atlasElement('details',undefined,parent);architecture.open=true;atlasElement('summary','Architecture & localization',architecture);atlasKeyValues(architecture,record,['architecture','NCBI_CDD_architecture','DeepLoc_2.1','DeepTMHMM','SignalP.v6.0']);
  const evidence=atlasElement('details',undefined,parent);atlasElement('summary','Integrated evidence & family decision',evidence);atlasKeyValues(evidence,record,['total_score_0_10','domain_score_0_4','orthology_raw_score_0_3','orthology_score_0_3','motif_score_0_2','localization_score_0_1','Orthology_benchmark_status','Orthology_benchmark_weight','Orthology_reference_support','identity_rule','identity_competitors','alternative_family_hypotheses','equally_ranked_hypotheses']);
- atlasLocusEvidence(parent,atlasProfiles.verified_motifs,id,'Context-verified functional motifs',['rule_id','position','residues','context','source']);
- atlasLocusEvidence(parent,atlasProfiles.catalytic_signatures,id,'Domain-verified catalytic signatures',['rule_id','domain','signatures','context_status','source']);
+ if(atlasProfiles.curated_motif_catalytic)atlasCuratedMotifEvidence(parent,id);
+ else {
+  if(atlasProfiles.curated_motif_library_unavailable)atlasElement('p','The candidate motif and catalytic library is currently unavailable.',parent);
+  atlasLocusEvidence(parent,atlasProfiles.verified_motifs,id,'Context-verified functional motifs',['rule_id','position','residues','context','source']);
+  atlasLocusEvidence(parent,atlasProfiles.catalytic_signatures,id,'Domain-verified catalytic signatures',['rule_id','domain','signatures','context_status','source']);
+ }
  atlasEvidenceTable(parent,atlasProfiles.domains,id,'CDD domain hits');atlasEvidenceTable(parent,atlasProfiles.motifs,id,'Motif context evidence');atlasEvidenceTable(parent,atlasProfiles.orthology,id,'Reference orthologues');
  atlasElement('small','Profile sources: '+Object.values(atlasProfiles.sources).join(' · '),parent)
 }
