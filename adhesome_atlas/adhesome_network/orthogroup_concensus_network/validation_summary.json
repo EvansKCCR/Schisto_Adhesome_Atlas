@@ -1,0 +1,78 @@
+{
+  "schema_version": "orthogroup_consensus_v1.0",
+  "source_contract_sha256": "efecff5b8835b4d7584fb4a0a8ce047aff89173598f2d197d85b581e67f00fce",
+  "reassessment": "Replayed sealed categorical candidate and pair assessment; validated all current memberships, reference rows, endpoint orientation and same-species combinations.",
+  "source_orthogroups": 1084,
+  "source_edge_records": 499,
+  "source_candidate_observations": 9263,
+  "source_candidate_pair_assessments": 11660,
+  "current_orthogroups": 1084,
+  "current_edge_records": 499,
+  "eligible_edge_records": 77,
+  "eligible_candidate_pairs": 912,
+  "matching_candidate_records": 9263,
+  "unmatched_current_members": 0,
+  "reconciled_family_metadata_candidate_ids": [
+    "Sbovis__SBOV2_23360",
+    "Scura__SCUR1_23760",
+    "Shae__MS3_00004561",
+    "Shae__MS3_00009738",
+    "Sinter__SINT2_22740",
+    "Sjap__EWB00_007056",
+    "Sman__Smp_171040",
+    "Srhoda__SRDH2_24220"
+  ],
+  "candidate_compatibility_status_counts": {
+    "UNASSESSED": 8366,
+    "PARTIALLY_COMPATIBLE": 872,
+    "INCOMPATIBLE": 25
+  },
+  "compatibility_status_counts": {
+    "MECHANISM_UNRESOLVED": 294,
+    "PARTIALLY_COMPATIBLE": 205
+  },
+  "candidate_pair_status_counts": {
+    "PARTIALLY_COMPATIBLE": 3256,
+    "INCOMPATIBLE": 356,
+    "MECHANISM_UNRESOLVED": 7999,
+    "UNASSESSED": 49
+  },
+  "weighted_evidence_cross_reference": {
+    "basis": "Exact candidate IDs and species; OT-to-ET template correspondence; scored family must match current family. Weighted evidence does not determine consensus eligibility.",
+    "candidate_nodes_linked": 3085,
+    "node_scores_withheld_for_changed_scored_family": [
+      "Shae__MS3_00004561"
+    ],
+    "weighted_edge_rows_linked": 245,
+    "consensus_candidate_pairs_with_linked_weighted_edges": 245,
+    "feature_requirements_linked": 772,
+    "weighted_protein_pair_records_excluded_for_scored_family_mismatch": [
+      "ET027_420ec45cb9e0be29",
+      "ET027_c729173c805f8e58",
+      "ET027_ce2a6afd21463427",
+      "ET027_db0e4f2bd8de31a7",
+      "ET027_fcb1cbb61df4d26b",
+      "HAEMATOBIUM_ET027"
+    ]
+  },
+  "default_ui_scope": {
+    "orthogroups": 424,
+    "eligible_edge_records": 77
+  },
+  "compressed_size_bytes": {
+    "atlas_consensus_orthogroup_nodes.tsv.gz": 3097945,
+    "atlas_consensus_reference_edges.tsv.gz": 633217
+  },
+  "inputs_sha256": {
+    "files/main_library/adhesome_candidates_list.xlsx": "cab417a7888f6a97fcdb127770dc0e3e50c1c507f5c21aba13bac20a79de5c52",
+    "adhesome_network/evidence_based_weighted/weighted_node_library.csv": "04dcf8c2c7b1534ed86b01716e2606f5dd62c292b2747098cd870cde8fcb9fd3",
+    "adhesome_network/evidence_based_weighted/weighted_edge_library.csv": "cfe4b9fe86a1b3a4920134bb014c0448ed870c183796baf263ff6f5ac5eea179",
+    "adhesome_network/evidence_based_weighted/edge_feature_evidence.csv": "d07b515f8cd6e4f1123115283d22ce2253d523ee264c9dbe0b3d1c4810a12b04",
+    "adhesome_network/orthogroup_concensus_network/interactions.csv": "fd3314c05035ca6c48cd3c9508f12a52d5d8c54bc66aed37bde07a7cb42db000",
+    "adhesome_network/orthogroup_concensus_network/Schistosome_human_gene_family_crosswalk.csv": "d5c47aa4d77f326f965118d6b271327c1e146d5678ec91cd9a8d70dd57bc8757"
+  },
+  "outputs_sha256": {
+    "adhesome_network/orthogroup_concensus_network/atlas_consensus_orthogroup_nodes.tsv.gz": "3abf8d41601e40f051c88c4e09fb8490366ac358df0c62a91ae5fa1a0ecc80d2",
+    "adhesome_network/orthogroup_concensus_network/atlas_consensus_reference_edges.tsv.gz": "2d0d86d2c4f8f6f3f4ed8696d1e677611f79610ec99355974155615470448500"
+  }
+}

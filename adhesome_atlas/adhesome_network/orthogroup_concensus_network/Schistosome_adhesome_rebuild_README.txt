@@ -18,13 +18,18 @@ schistosome_integrin_adhesome_hypothesis_simulator.html
 
 NETWORK TABLES
 
-atlas_consensus_orthogroup_nodes.tsv
-  Orthogroup IDs, candidate membership counts, supported protein names, and
-  functional classifications.
+atlas_consensus_orthogroup_nodes.tsv.gz
+  Orthogroup membership, current candidate annotations and candidate-specific
+  assessments. Linked weighted node evidence records the scored family and
+  its match to the catalogue.
 
-atlas_consensus_reference_edges.tsv
-  Projected orthogroup pairs with mapped families, shared species, supporting
-  candidate accessions, and reference evidence.
+atlas_consensus_reference_edges.tsv.gz
+  Curated reference relationships, mechanism requirements and same-species
+  candidate-pair assessments. Where the candidate IDs, species and mechanism
+  template agree, records link to weighted edges and feature evidence.
+
+  Use the two compressed tables together. Their shared source contract and
+  validation_summary.json identify the assessment and reconciliation inputs.
 
 Schistosome_adhesome_family_inventory.csv
   Family counts by species, with supported protein counts and grades.
@@ -40,9 +45,10 @@ Schistosome_human_gene_family_crosswalk.csv maps reference genes to candidate
 families. Schistosome_human_reference_family_edges.csv summarizes the reference
 relationships and publications by family pair.
 
-Projected orthogroup edges require supported family identities in a shared
-species. For experimentally documented associations, use the Atlas Citations
-page or the literature links in the candidate dossiers.
+The default network displays relationships with at least one eligible
+same-species candidate pair under the curated mechanism assessment. Weighted
+scores provide separate evidence for the linked pair. For experimentally
+documented associations, use Citations or the candidate dossier literature.
 
 For analyses based on these files, record the repository commit, selected
 accessions or orthogroups, and the filters used.
